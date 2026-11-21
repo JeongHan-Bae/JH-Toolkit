@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <stdexcept>
 #include <string>
@@ -16,7 +16,7 @@ namespace {
     using exit_one_launcher = jh::sync::ipc::process_launcher<"tdd_unit_process_launcher_exit_one">;
     using missing_launcher = jh::sync::ipc::process_launcher<"tdd_ipc_missing_exec_fixture">;
     using arguments_launcher = jh::sync::ipc::process_launcher<"tdd_unit_process_launcher_arguments">;
-}
+} // anonymous namespace
 
 namespace test {
     void process_launcher_exec_failure_contracts() {
@@ -59,7 +59,7 @@ namespace test {
         }
     }
 
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"process launcher reports exec failure">
@@ -85,4 +85,4 @@ struct jh::test::tiny_test::session<"process_launcher">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"process_launcher"> process_launcher_session{};
-}
+} // namespace test

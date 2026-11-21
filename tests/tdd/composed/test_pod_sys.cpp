@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <array>
 #include <string>
@@ -29,7 +29,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((a[2] == 42)), "a[2] == 42");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array basic construction and access">
     : jh::test::tiny_test::test_definition<"pod::array basic construction and access", &::test::tiny_test_case_1> {};
@@ -40,7 +40,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -54,7 +54,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect_not(static_cast<bool>((mutable_values.at(3))), "mutable_values.at(3)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array checked at access">
     : jh::test::tiny_test::test_definition<"pod::array checked at access", &::test::tiny_test_case_2> {};
@@ -65,7 +65,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -94,7 +94,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((result.value() == 41)), "result.value() == 41");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"jh::meta::expected value and error assignment">
     : jh::test::tiny_test::test_definition<"jh::meta::expected value and error assignment", &::test::tiny_test_case_3> {};
@@ -105,7 +105,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -121,7 +121,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((s == "abc")), "s == \"abc\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array supports range-based iteration">
     : jh::test::tiny_test::test_definition<"pod::array supports range-based iteration", &::test::tiny_test_case_4> {};
@@ -132,7 +132,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -146,7 +146,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect_not(static_cast<bool>((a == c)), "a == c");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array equality comparison works">
     : jh::test::tiny_test::test_definition<"pod::array equality comparison works", &::test::tiny_test_case_5> {};
@@ -157,7 +157,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 5"> registration_5{};
-}
+} // namespace test
 
 
 
@@ -199,7 +199,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((f.count() == 0)), "f.count() == 0");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bitflags basic API (native uint backend)">
     : jh::test::tiny_test::test_definition<"bitflags basic API (native uint backend)", &::test::tiny_test_case_6> {};
@@ -210,7 +210,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 6"> registration_6{};
-}
+} // namespace test
 
 
 
@@ -238,7 +238,7 @@ void tiny_test_case_7() {
     jh::test::tiny_test::expect(static_cast<bool>((f.count() == 24)), "f.count() == 24");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bitflags full API (bytes backend)">
     : jh::test::tiny_test::test_definition<"bitflags full API (bytes backend)", &::test::tiny_test_case_7> {};
@@ -249,7 +249,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 7"> registration_7{};
-}
+} // namespace test
 
 
 
@@ -328,7 +328,7 @@ void tiny_test_case_8_section_2() { tiny_test_case_8_body(2); }
 void tiny_test_case_8_section_3() { tiny_test_case_8_body(3); }
 void tiny_test_case_8_section_4() { tiny_test_case_8_body(4); }
 void tiny_test_case_8_section_5() { tiny_test_case_8_body(5); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view basic reinterpret and comparison / from std::array and compare views">
     : jh::test::tiny_test::test_definition<"bytes_view basic reinterpret and comparison / from std::array and compare views", &::test::tiny_test_case_8_section_1> {};
@@ -339,7 +339,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 8"> registration_8{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view basic reinterpret and comparison / reinterpret as struct using at<T>()">
     : jh::test::tiny_test::test_definition<"bytes_view basic reinterpret and comparison / reinterpret as struct using at<T>()", &::test::tiny_test_case_8_section_2> {};
@@ -350,7 +350,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 9"> registration_9{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view basic reinterpret and comparison / clone to pod::array<int, N>">
     : jh::test::tiny_test::test_definition<"bytes_view basic reinterpret and comparison / clone to pod::array<int, N>", &::test::tiny_test_case_8_section_3> {};
@@ -361,7 +361,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 10"> registration_10{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view basic reinterpret and comparison / fetch reports out-of-bounds access">
     : jh::test::tiny_test::test_definition<"bytes_view basic reinterpret and comparison / fetch reports out-of-bounds access", &::test::tiny_test_case_8_section_4> {};
@@ -372,7 +372,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 11"> registration_11{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view basic reinterpret and comparison / clone reports a length mismatch">
     : jh::test::tiny_test::test_definition<"bytes_view basic reinterpret and comparison / clone reports a length mismatch", &::test::tiny_test_case_8_section_5> {};
@@ -383,7 +383,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 12"> registration_12{};
-}
+} // namespace test
 
 
 
@@ -404,7 +404,7 @@ void tiny_test_case_9() {
     }
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view clone from std::array to pod::array">
     : jh::test::tiny_test::test_definition<"bytes_view clone from std::array to pod::array", &::test::tiny_test_case_9> {};
@@ -415,7 +415,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 13"> registration_13{};
-}
+} // namespace test
 
 
 
@@ -474,7 +474,7 @@ void tiny_test_case_10_section_2() { tiny_test_case_10_body(2); }
 void tiny_test_case_10_section_3() { tiny_test_case_10_body(3); }
 void tiny_test_case_10_section_4() { tiny_test_case_10_body(4); }
 void tiny_test_case_10_section_5() { tiny_test_case_10_body(5); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional basic behavior / Default constructed is empty">
     : jh::test::tiny_test::test_definition<"pod::optional basic behavior / Default constructed is empty", &::test::tiny_test_case_10_section_1> {};
@@ -485,7 +485,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 14"> registration_14{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional basic behavior / store sets value and has() returns true">
     : jh::test::tiny_test::test_definition<"pod::optional basic behavior / store sets value and has() returns true", &::test::tiny_test_case_10_section_2> {};
@@ -496,7 +496,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 15"> registration_15{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional basic behavior / clear resets the optional">
     : jh::test::tiny_test::test_definition<"pod::optional basic behavior / clear resets the optional", &::test::tiny_test_case_10_section_3> {};
@@ -507,7 +507,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 16"> registration_16{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional basic behavior / make_optional returns filled optional">
     : jh::test::tiny_test::test_definition<"pod::optional basic behavior / make_optional returns filled optional", &::test::tiny_test_case_10_section_4> {};
@@ -518,7 +518,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 17"> registration_17{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional basic behavior / copy from existing pod type">
     : jh::test::tiny_test::test_definition<"pod::optional basic behavior / copy from existing pod type", &::test::tiny_test_case_10_section_5> {};
@@ -529,7 +529,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 18">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 18"> registration_18{};
-}
+} // namespace test
 
 
 
@@ -569,7 +569,7 @@ void tiny_test_case_11_body(const int selected_section) {
 void tiny_test_case_11_section_1() { tiny_test_case_11_body(1); }
 void tiny_test_case_11_section_2() { tiny_test_case_11_body(2); }
 void tiny_test_case_11_section_3() { tiny_test_case_11_body(3); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional value_or behavior / Returns fallback when empty">
     : jh::test::tiny_test::test_definition<"pod::optional value_or behavior / Returns fallback when empty", &::test::tiny_test_case_11_section_1> {};
@@ -580,7 +580,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 19">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 19"> registration_19{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional value_or behavior / Returns stored value when present">
     : jh::test::tiny_test::test_definition<"pod::optional value_or behavior / Returns stored value when present", &::test::tiny_test_case_11_section_2> {};
@@ -591,7 +591,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 20">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 20"> registration_20{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional value_or behavior / Works with trivial struct">
     : jh::test::tiny_test::test_definition<"pod::optional value_or behavior / Works with trivial struct", &::test::tiny_test_case_11_section_3> {};
@@ -602,7 +602,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 21">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 21"> registration_21{};
-}
+} // namespace test
 
 
 
@@ -676,7 +676,7 @@ void tiny_test_case_12_section_1() { tiny_test_case_12_body(1); }
 void tiny_test_case_12_section_2() { tiny_test_case_12_body(2); }
 void tiny_test_case_12_section_3() { tiny_test_case_12_body(3); }
 void tiny_test_case_12_section_4() { tiny_test_case_12_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array of optional<T> usage / Initially all optionals are empty">
     : jh::test::tiny_test::test_definition<"pod::array of optional<T> usage / Initially all optionals are empty", &::test::tiny_test_case_12_section_1> {};
@@ -687,7 +687,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 22">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 22"> registration_22{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array of optional<T> usage / Storing values into some elements">
     : jh::test::tiny_test::test_definition<"pod::array of optional<T> usage / Storing values into some elements", &::test::tiny_test_case_12_section_2> {};
@@ -698,7 +698,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 23">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 23"> registration_23{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array of optional<T> usage / Clear values selectively">
     : jh::test::tiny_test::test_definition<"pod::array of optional<T> usage / Clear values selectively", &::test::tiny_test_case_12_section_3> {};
@@ -709,7 +709,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 24">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 24"> registration_24{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array of optional<T> usage / Use with algorithm-like access">
     : jh::test::tiny_test::test_definition<"pod::array of optional<T> usage / Use with algorithm-like access", &::test::tiny_test_case_12_section_4> {};
@@ -720,7 +720,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 25">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 25"> registration_25{};
-}
+} // namespace test
 
 
 
@@ -765,7 +765,7 @@ void tiny_test_case_13_section_1() { tiny_test_case_13_body(1); }
 void tiny_test_case_13_section_2() { tiny_test_case_13_body(2); }
 void tiny_test_case_13_section_3() { tiny_test_case_13_body(3); }
 void tiny_test_case_13_section_4() { tiny_test_case_13_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional equality semantics / default vs value-initialized 0">
     : jh::test::tiny_test::test_definition<"pod::optional equality semantics / default vs value-initialized 0", &::test::tiny_test_case_13_section_1> {};
@@ -776,7 +776,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 26">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 26"> registration_26{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional equality semantics / different stored values are not equal">
     : jh::test::tiny_test::test_definition<"pod::optional equality semantics / different stored values are not equal", &::test::tiny_test_case_13_section_2> {};
@@ -787,7 +787,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 27">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 27"> registration_27{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional equality semantics / same stored values are equal">
     : jh::test::tiny_test::test_definition<"pod::optional equality semantics / same stored values are equal", &::test::tiny_test_case_13_section_3> {};
@@ -798,7 +798,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 28">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 28"> registration_28{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::optional equality semantics / clear makes them equal">
     : jh::test::tiny_test::test_definition<"pod::optional equality semantics / clear makes them equal", &::test::tiny_test_case_13_section_4> {};
@@ -809,7 +809,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 29">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 29"> registration_29{};
-}
+} // namespace test
 
 
 
@@ -833,7 +833,7 @@ void tiny_test_case_14_body(const int selected_section) {
 
 }
 void tiny_test_case_14_section_1() { tiny_test_case_14_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array of optional equality semantics / cleared optional equals default optional inside array">
     : jh::test::tiny_test::test_definition<"pod::array of optional equality semantics / cleared optional equals default optional inside array", &::test::tiny_test_case_14_section_1> {};
@@ -844,7 +844,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 30">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 30"> registration_30{};
-}
+} // namespace test
 
 
 
@@ -912,7 +912,7 @@ void tiny_test_case_15_section_1() { tiny_test_case_15_body(1); }
 void tiny_test_case_15_section_2() { tiny_test_case_15_body(2); }
 void tiny_test_case_15_section_3() { tiny_test_case_15_body(3); }
 void tiny_test_case_15_section_4() { tiny_test_case_15_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::span works with pod::array / Basic span properties">
     : jh::test::tiny_test::test_definition<"pod::span works with pod::array / Basic span properties", &::test::tiny_test_case_15_section_1> {};
@@ -923,7 +923,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 31">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 31"> registration_31{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::span works with pod::array / Range-for iteration over span">
     : jh::test::tiny_test::test_definition<"pod::span works with pod::array / Range-for iteration over span", &::test::tiny_test_case_15_section_2> {};
@@ -934,7 +934,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 32">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 32"> registration_32{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::span works with pod::array / sub(), first(), last() slicing">
     : jh::test::tiny_test::test_definition<"pod::span works with pod::array / sub(), first(), last() slicing", &::test::tiny_test_case_15_section_3> {};
@@ -945,7 +945,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 33">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 33"> registration_33{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::span works with pod::array / Equality comparison">
     : jh::test::tiny_test::test_definition<"pod::span works with pod::array / Equality comparison", &::test::tiny_test_case_15_section_4> {};
@@ -956,7 +956,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 34">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 34"> registration_34{};
-}
+} // namespace test
 
 
 
@@ -992,7 +992,7 @@ void tiny_test_case_16_body(const int selected_section) {
 }
 void tiny_test_case_16_section_1() { tiny_test_case_16_body(1); }
 void tiny_test_case_16_section_2() { tiny_test_case_16_body(2); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span supports direct pod::array input / non-const pod::array">
     : jh::test::tiny_test::test_definition<"pod::to_span supports direct pod::array input / non-const pod::array", &::test::tiny_test_case_16_section_1> {};
@@ -1003,7 +1003,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 35">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 35"> registration_35{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span supports direct pod::array input / const pod::array">
     : jh::test::tiny_test::test_definition<"pod::to_span supports direct pod::array input / const pod::array", &::test::tiny_test_case_16_section_2> {};
@@ -1014,7 +1014,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 36">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 36"> registration_36{};
-}
+} // namespace test
 
 
 
@@ -1093,7 +1093,7 @@ void tiny_test_case_17_section_3() { tiny_test_case_17_body(3); }
 void tiny_test_case_17_section_4() { tiny_test_case_17_body(4); }
 void tiny_test_case_17_section_5() { tiny_test_case_17_body(5); }
 void tiny_test_case_17_section_6() { tiny_test_case_17_body(6); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span from array and containers / T[N] raw array">
     : jh::test::tiny_test::test_definition<"pod::to_span from array and containers / T[N] raw array", &::test::tiny_test_case_17_section_1> {};
@@ -1104,7 +1104,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 37">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 37"> registration_37{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span from array and containers / const T[N] raw array">
     : jh::test::tiny_test::test_definition<"pod::to_span from array and containers / const T[N] raw array", &::test::tiny_test_case_17_section_2> {};
@@ -1115,7 +1115,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 38">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 38"> registration_38{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span from array and containers / pod::array<T, N>">
     : jh::test::tiny_test::test_definition<"pod::to_span from array and containers / pod::array<T, N>", &::test::tiny_test_case_17_section_3> {};
@@ -1126,7 +1126,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 39">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 39"> registration_39{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span from array and containers / const pod::array<T, N>">
     : jh::test::tiny_test::test_definition<"pod::to_span from array and containers / const pod::array<T, N>", &::test::tiny_test_case_17_section_4> {};
@@ -1137,7 +1137,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 40">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 40"> registration_40{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span from array and containers / to_span with vector-like struct">
     : jh::test::tiny_test::test_definition<"pod::to_span from array and containers / to_span with vector-like struct", &::test::tiny_test_case_17_section_5> {};
@@ -1148,7 +1148,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 41">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 41"> registration_41{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::to_span from array and containers / const container concept with data/size">
     : jh::test::tiny_test::test_definition<"pod::to_span from array and containers / const container concept with data/size", &::test::tiny_test_case_17_section_6> {};
@@ -1159,7 +1159,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 42">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 42"> registration_42{};
-}
+} // namespace test
 
 
 
@@ -1258,7 +1258,7 @@ void tiny_test_case_18_section_5() { tiny_test_case_18_body(5); }
 void tiny_test_case_18_section_6() { tiny_test_case_18_body(6); }
 void tiny_test_case_18_section_7() { tiny_test_case_18_body(7); }
 void tiny_test_case_18_section_8() { tiny_test_case_18_body(8); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Correct length and data">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Correct length and data", &::test::tiny_test_case_18_section_1> {};
@@ -1269,7 +1269,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 43">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 43"> registration_43{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Equality comparison">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Equality comparison", &::test::tiny_test_case_18_section_2> {};
@@ -1280,7 +1280,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 44">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 44"> registration_44{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Subrange works">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Subrange works", &::test::tiny_test_case_18_section_3> {};
@@ -1291,7 +1291,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 45">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 45"> registration_45{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Starts with / Ends with">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Starts with / Ends with", &::test::tiny_test_case_18_section_4> {};
@@ -1302,7 +1302,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 46">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 46"> registration_46{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Find character">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Find character", &::test::tiny_test_case_18_section_5> {};
@@ -1313,7 +1313,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 47">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 47"> registration_47{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Hash is deterministic and non-zero">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Hash is deterministic and non-zero", &::test::tiny_test_case_18_section_6> {};
@@ -1324,7 +1324,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 48">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 48"> registration_48{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Copy to buffer">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Copy to buffer", &::test::tiny_test_case_18_section_7> {};
@@ -1335,7 +1335,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 49">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 49"> registration_49{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view basic usage / Three-way comparison and compare() consistency">
     : jh::test::tiny_test::test_definition<"pod::string_view basic usage / Three-way comparison and compare() consistency", &::test::tiny_test_case_18_section_8> {};
@@ -1346,7 +1346,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 50">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 50"> registration_50{};
-}
+} // namespace test
 
 
 
@@ -1370,7 +1370,7 @@ void tiny_test_case_19() {
     jh::test::tiny_test::expect(static_cast<bool>((sv_long == string_view{"hello_pod_world", std::strlen("hello_pod_world")})), "sv_long == string_view{\"hello_pod_world\", std::strlen(\"hello_pod_world\")}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"string_view from_literal correctness">
     : jh::test::tiny_test::test_definition<"string_view from_literal correctness", &::test::tiny_test_case_19> {};
@@ -1381,7 +1381,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 51">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 51"> registration_51{};
-}
+} // namespace test
 
 
 
@@ -1415,7 +1415,7 @@ void tiny_test_case_20() {
     jh::test::tiny_test::expect(static_cast<bool>((a1 == a2)), "a1 == a2");  // different memories but same semantics
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array<pod::string_view> comparison">
     : jh::test::tiny_test::test_definition<"pod::array<pod::string_view> comparison", &::test::tiny_test_case_20> {};
@@ -1426,7 +1426,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 52">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 52"> registration_52{};
-}
+} // namespace test
 
 
 
@@ -1493,7 +1493,7 @@ void tiny_test_case_21_section_1() { tiny_test_case_21_body(1); }
 void tiny_test_case_21_section_2() { tiny_test_case_21_body(2); }
 void tiny_test_case_21_section_3() { tiny_test_case_21_body(3); }
 void tiny_test_case_21_section_4() { tiny_test_case_21_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view hash reflects exact byte content / Equal content produces same hash">
     : jh::test::tiny_test::test_definition<"bytes_view hash reflects exact byte content / Equal content produces same hash", &::test::tiny_test_case_21_section_1> {};
@@ -1504,7 +1504,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 53">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 53"> registration_53{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view hash reflects exact byte content / Different content produces different hash">
     : jh::test::tiny_test::test_definition<"bytes_view hash reflects exact byte content / Different content produces different hash", &::test::tiny_test_case_21_section_2> {};
@@ -1515,7 +1515,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 54">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 54"> registration_54{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view hash reflects exact byte content / Same layout different values changes hash">
     : jh::test::tiny_test::test_definition<"bytes_view hash reflects exact byte content / Same layout different values changes hash", &::test::tiny_test_case_21_section_3> {};
@@ -1526,7 +1526,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 55">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 55"> registration_55{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bytes_view hash reflects exact byte content / pod::string_view vs bytes_view with same content">
     : jh::test::tiny_test::test_definition<"bytes_view hash reflects exact byte content / pod::string_view vs bytes_view with same content", &::test::tiny_test_case_21_section_4> {};
@@ -1537,7 +1537,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 56">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 56"> registration_56{};
-}
+} // namespace test
 
 
 
@@ -1601,7 +1601,7 @@ void tiny_test_case_22_section_1() { tiny_test_case_22_body(1); }
 void tiny_test_case_22_section_2() { tiny_test_case_22_body(2); }
 void tiny_test_case_22_section_3() { tiny_test_case_22_body(3); }
 void tiny_test_case_22_section_4() { tiny_test_case_22_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"string_view hash reflects exact character content / Equal content produces same hash">
     : jh::test::tiny_test::test_definition<"string_view hash reflects exact character content / Equal content produces same hash", &::test::tiny_test_case_22_section_1> {};
@@ -1612,7 +1612,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 57">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 57"> registration_57{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"string_view hash reflects exact character content / Different content produces different hash">
     : jh::test::tiny_test::test_definition<"string_view hash reflects exact character content / Different content produces different hash", &::test::tiny_test_case_22_section_2> {};
@@ -1623,7 +1623,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 58">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 58"> registration_58{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"string_view hash reflects exact character content / Hash consistency across methods">
     : jh::test::tiny_test::test_definition<"string_view hash reflects exact character content / Hash consistency across methods", &::test::tiny_test_case_22_section_3> {};
@@ -1634,7 +1634,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 59">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 59"> registration_59{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"string_view hash reflects exact character content / string_view vs bytes_view from same buffer">
     : jh::test::tiny_test::test_definition<"string_view hash reflects exact character content / string_view vs bytes_view from same buffer", &::test::tiny_test_case_22_section_4> {};
@@ -1645,7 +1645,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 60">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 60"> registration_60{};
-}
+} // namespace test
 
 
 namespace user_override {
@@ -1678,7 +1678,7 @@ void tiny_test_case_23_body(const int selected_section) {
 }
 void tiny_test_case_23_section_1() { tiny_test_case_23_body(1); }
 void tiny_test_case_23_section_2() { tiny_test_case_23_body(2); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"User-defined operator<< overrides default inline / user override active">
     : jh::test::tiny_test::test_definition<"User-defined operator<< overrides default inline / user override active", &::test::tiny_test_case_23_section_1> {};
@@ -1689,7 +1689,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 61">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 61"> registration_61{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"User-defined operator<< overrides default inline / default inline remains active when no override">
     : jh::test::tiny_test::test_definition<"User-defined operator<< overrides default inline / default inline remains active when no override", &::test::tiny_test_case_23_section_2> {};
@@ -1700,7 +1700,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 62">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 62"> registration_62{};
-}
+} // namespace test
 
 
 
@@ -1829,7 +1829,7 @@ void tiny_test_case_24_section_8() { tiny_test_case_24_body(8); }
 void tiny_test_case_24_section_9() { tiny_test_case_24_body(9); }
 void tiny_test_case_24_section_10() { tiny_test_case_24_body(10); }
 void tiny_test_case_24_section_11() { tiny_test_case_24_body(11); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / array<T, N> general printable">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / array<T, N> general printable", &::test::tiny_test_case_24_section_1> {};
@@ -1840,7 +1840,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 63">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 63"> registration_63{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / array<char, N> as escaped JSON string">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / array<char, N> as escaped JSON string", &::test::tiny_test_case_24_section_2> {};
@@ -1851,7 +1851,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 64">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 64"> registration_64{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / pair<T1, T2>">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / pair<T1, T2>", &::test::tiny_test_case_24_section_3> {};
@@ -1862,7 +1862,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 65">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 65"> registration_65{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / optional<T> with and without value">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / optional<T> with and without value", &::test::tiny_test_case_24_section_4> {};
@@ -1873,7 +1873,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 66">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 66"> registration_66{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / bitflags<N> output in hex format">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / bitflags<N> output in hex format", &::test::tiny_test_case_24_section_5> {};
@@ -1884,7 +1884,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 67">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 67"> registration_67{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / bitflags<N> output in binary format">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / bitflags<N> output in binary format", &::test::tiny_test_case_24_section_6> {};
@@ -1895,7 +1895,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 68">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 68"> registration_68{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / bytes_view outputs base64">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / bytes_view outputs base64", &::test::tiny_test_case_24_section_7> {};
@@ -1906,7 +1906,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 69">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 69"> registration_69{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / span<T> prints container-like output">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / span<T> prints container-like output", &::test::tiny_test_case_24_section_8> {};
@@ -1917,7 +1917,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 70">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 70"> registration_70{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / string_view outputs quoted content">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / string_view outputs quoted content", &::test::tiny_test_case_24_section_9> {};
@@ -1928,7 +1928,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 71">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 71"> registration_71{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / typed::monostate prints as null">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / typed::monostate prints as null", &::test::tiny_test_case_24_section_10> {};
@@ -1939,7 +1939,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 72">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 72"> registration_72{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::ostream << overloads for built-in and custom POD types / pod::tuple ostream output formats correctly">
     : jh::test::tiny_test::test_definition<"pod::ostream << overloads for built-in and custom POD types / pod::tuple ostream output formats correctly", &::test::tiny_test_case_24_section_11> {};
@@ -1950,7 +1950,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 73">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 73"> registration_73{};
-}
+} // namespace test
 
 
 
@@ -2000,7 +2000,7 @@ void tiny_test_case_25_section_1() { tiny_test_case_25_body(1); }
 void tiny_test_case_25_section_2() { tiny_test_case_25_body(2); }
 void tiny_test_case_25_section_3() { tiny_test_case_25_body(3); }
 void tiny_test_case_25_section_4() { tiny_test_case_25_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bitflags native ops with auto deduction behave correctly / bitflags<8>">
     : jh::test::tiny_test::test_definition<"bitflags native ops with auto deduction behave correctly / bitflags<8>", &::test::tiny_test_case_25_section_1> {};
@@ -2011,7 +2011,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 74">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 74"> registration_74{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bitflags native ops with auto deduction behave correctly / bitflags<16>">
     : jh::test::tiny_test::test_definition<"bitflags native ops with auto deduction behave correctly / bitflags<16>", &::test::tiny_test_case_25_section_2> {};
@@ -2022,7 +2022,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 75">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 75"> registration_75{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bitflags native ops with auto deduction behave correctly / bitflags<32>">
     : jh::test::tiny_test::test_definition<"bitflags native ops with auto deduction behave correctly / bitflags<32>", &::test::tiny_test_case_25_section_3> {};
@@ -2033,7 +2033,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 76">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 76"> registration_76{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bitflags native ops with auto deduction behave correctly / bitflags<64>">
     : jh::test::tiny_test::test_definition<"bitflags native ops with auto deduction behave correctly / bitflags<64>", &::test::tiny_test_case_25_section_4> {};
@@ -2044,7 +2044,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 77">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 77"> registration_77{};
-}
+} // namespace test
 
 
 
@@ -2063,7 +2063,7 @@ void tiny_test_case_26() {
     jh::test::tiny_test::expect(static_cast<bool>((result == std::vector<int>{20, 40, 60})), "result == std::vector<int>{20, 40, 60}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array works with std::views pipelines">
     : jh::test::tiny_test::test_definition<"pod::array works with std::views pipelines", &::test::tiny_test_case_26> {};
@@ -2074,7 +2074,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 78">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 78"> registration_78{};
-}
+} // namespace test
 
 
 
@@ -2092,7 +2092,7 @@ void tiny_test_case_27() {
     jh::test::tiny_test::expect(static_cast<bool>((arr[0] == 42)), "arr[0] == 42");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::array supports structured bindings">
     : jh::test::tiny_test::test_definition<"pod::array supports structured bindings", &::test::tiny_test_case_27> {};
@@ -2103,7 +2103,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 79">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 79"> registration_79{};
-}
+} // namespace test
 
 
 
@@ -2118,7 +2118,7 @@ void tiny_test_case_28() {
     jh::test::tiny_test::expect(static_cast<bool>((p1 == p2)), "p1 == p2");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::make_pair and direct pair construction produce same result">
     : jh::test::tiny_test::test_definition<"pod::make_pair and direct pair construction produce same result", &::test::tiny_test_case_28> {};
@@ -2129,7 +2129,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 80">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 80"> registration_80{};
-}
+} // namespace test
 
 
 
@@ -2144,7 +2144,7 @@ void tiny_test_case_29() {
     jh::test::tiny_test::expect(static_cast<bool>((t1 == t2)), "t1 == t2");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::tuple construction: nested braces vs make_tuple">
     : jh::test::tiny_test::test_definition<"pod::tuple construction: nested braces vs make_tuple", &::test::tiny_test_case_29> {};
@@ -2155,7 +2155,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 81">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 81"> registration_81{};
-}
+} // namespace test
 
 
 
@@ -2190,7 +2190,7 @@ void tiny_test_case_30_body(const int selected_section) {
 void tiny_test_case_30_section_1() { tiny_test_case_30_body(1); }
 void tiny_test_case_30_section_2() { tiny_test_case_30_body(2); }
 void tiny_test_case_30_section_3() { tiny_test_case_30_body(3); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view explicit conversion and to_std() behave identically / Data pointer and size must match">
     : jh::test::tiny_test::test_definition<"pod::string_view explicit conversion and to_std() behave identically / Data pointer and size must match", &::test::tiny_test_case_30_section_1> {};
@@ -2201,7 +2201,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 82">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 82"> registration_82{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view explicit conversion and to_std() behave identically / Content equality check">
     : jh::test::tiny_test::test_definition<"pod::string_view explicit conversion and to_std() behave identically / Content equality check", &::test::tiny_test_case_30_section_2> {};
@@ -2212,7 +2212,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 83">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 83"> registration_83{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pod::string_view explicit conversion and to_std() behave identically / Both produce same hash via std::hash">
     : jh::test::tiny_test::test_definition<"pod::string_view explicit conversion and to_std() behave identically / Both produce same hash via std::hash", &::test::tiny_test_case_30_section_3> {};
@@ -2223,7 +2223,7 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 84">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 84"> registration_84{};
-}
+} // namespace test
 
 
 namespace test {
@@ -2231,4 +2231,4 @@ namespace test {
         constexpr auto t = jh::pod::make_tuple(1, 2, 3);
         return get<0>(t) + get<1>(t) + get<2>(t);
     }
-}
+} // namespace test

@@ -54,4 +54,4 @@ void zip_move_only_input_iterators() {
         (void)b;
     }
 }
-#endif
+#endif // guard: project zip-view fallback contracts

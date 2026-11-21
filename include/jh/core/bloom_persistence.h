@@ -49,7 +49,7 @@ namespace jh {
         template<typename T, std::size_t Modulo, typename Allocator, auto... Hashers>
         struct is_bloom_filter<jh::bloom_filter<T, Modulo, Allocator, Hashers...>>
                 : std::true_type {};
-    }
+    } // namespace detail
 
     template<jh::meta::TStr Signature, typename BloomFilter>
     requires detail::is_bloom_filter<BloomFilter>::value

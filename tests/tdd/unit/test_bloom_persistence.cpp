@@ -20,7 +20,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     struct first_hash {
@@ -466,7 +466,7 @@ namespace test {
         test_immovable_stream_sentinel();
         test_controlled_persistence_interleaving();
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"bloom persistence fixed layout">
@@ -479,4 +479,4 @@ struct jh::test::tiny_test::session<"test module test_bloom_persistence">
           jh::test::tiny_test::test<"bloom persistence fixed layout">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_bloom_persistence"> registration{};
-}
+} // namespace test

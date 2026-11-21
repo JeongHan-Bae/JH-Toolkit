@@ -10,7 +10,7 @@ using namespace jh::meta;
 namespace test {
     template<TStr S>
     struct tag {};
-}
+} // namespace test
 
 #define JH_STATIC_REQUIRE(...) static_assert(__VA_ARGS__)
 #define JH_STATIC_REQUIRE_FALSE(...) static_assert(!(__VA_ARGS__))

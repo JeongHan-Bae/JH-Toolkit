@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <random>
 #include <stdexcept>
@@ -47,7 +47,7 @@ void tiny_test_case_1_body(const int selected_section) {
 
 }
 void tiny_test_case_1_section_1() { tiny_test_case_1_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI Encode/Decode Roundtrip / section 1">
     : jh::test::tiny_test::test_definition<"URI Encode/Decode Roundtrip / section 1", &::test::tiny_test_case_1_section_1> {};
@@ -58,7 +58,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -103,7 +103,7 @@ void tiny_test_case_2_body(const int selected_section) {
 }
 void tiny_test_case_2_section_1() { tiny_test_case_2_body(1); }
 void tiny_test_case_2_section_2() { tiny_test_case_2_body(2); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI Encode/Decode Known Pairs / section 1">
     : jh::test::tiny_test::test_definition<"URI Encode/Decode Known Pairs / section 1", &::test::tiny_test_case_2_section_1> {};
@@ -114,7 +114,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 2"> registration_2{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI Encode/Decode Known Pairs / section 2">
     : jh::test::tiny_test::test_definition<"URI Encode/Decode Known Pairs / section 2", &::test::tiny_test_case_2_section_2> {};
@@ -125,7 +125,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -158,7 +158,7 @@ void tiny_test_case_3_body(const int selected_section) {
 void tiny_test_case_3_section_1() { tiny_test_case_3_body(1); }
 void tiny_test_case_3_section_2() { tiny_test_case_3_body(2); }
 void tiny_test_case_3_section_3() { tiny_test_case_3_body(3); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI Invalid Percent Encoding Detection / Incomplete percent encoding">
     : jh::test::tiny_test::test_definition<"URI Invalid Percent Encoding Detection / Incomplete percent encoding", &::test::tiny_test_case_3_section_1> {};
@@ -169,7 +169,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 4"> registration_4{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI Invalid Percent Encoding Detection / Invalid hex digits">
     : jh::test::tiny_test::test_definition<"URI Invalid Percent Encoding Detection / Invalid hex digits", &::test::tiny_test_case_3_section_2> {};
@@ -180,7 +180,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 5"> registration_5{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI Invalid Percent Encoding Detection / Invalid URI characters">
     : jh::test::tiny_test::test_definition<"URI Invalid Percent Encoding Detection / Invalid URI characters", &::test::tiny_test_case_3_section_3> {};
@@ -191,7 +191,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 6"> registration_6{};
-}
+} // namespace test
 
 
 
@@ -231,7 +231,7 @@ void tiny_test_case_4_body(const int selected_section) {
 void tiny_test_case_4_section_1() { tiny_test_case_4_body(1); }
 void tiny_test_case_4_section_2() { tiny_test_case_4_body(2); }
 void tiny_test_case_4_section_3() { tiny_test_case_4_body(3); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Valid UTF-8 passes">
     : jh::test::tiny_test::test_definition<"URI URL-safe Encode legality checks / Valid UTF-8 passes", &::test::tiny_test_case_4_section_1> {};
@@ -242,7 +242,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 7"> registration_7{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Control characters rejected">
     : jh::test::tiny_test::test_definition<"URI URL-safe Encode legality checks / Control characters rejected", &::test::tiny_test_case_4_section_2> {};
@@ -253,7 +253,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 8"> registration_8{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Illegal UTF-8 rejected">
     : jh::test::tiny_test::test_definition<"URI URL-safe Encode legality checks / Illegal UTF-8 rejected", &::test::tiny_test_case_4_section_3> {};
@@ -264,7 +264,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 9"> registration_9{};
-}
+} // namespace test
 
 
 
@@ -278,7 +278,7 @@ void tiny_test_case_5_body(const int selected_section) {
 
 }
 void tiny_test_case_5_section_1() { tiny_test_case_5_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI safe decode rejects malformed or unsafe output / Decoded control characters are rejected">
     : jh::test::tiny_test::test_definition<"URI safe decode rejects malformed or unsafe output / Decoded control characters are rejected", &::test::tiny_test_case_5_section_1> {};
@@ -289,7 +289,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 10"> registration_10{};
-}
+} // namespace test
 
 
 
@@ -305,7 +305,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((decode("%2F") == "/")), "decode(\"%2F\") == \"/\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI decode handles lowercase hex">
     : jh::test::tiny_test::test_definition<"URI decode handles lowercase hex", &::test::tiny_test_case_6> {};
@@ -316,7 +316,7 @@ struct jh::test::tiny_test::session<"test module test_uri case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 11"> registration_11{};
-}
+} // namespace test
 
 
 
@@ -334,7 +334,7 @@ void tiny_test_case_7() {
     jh::test::tiny_test::expect(static_cast<bool>((decoded == raw)), "decoded == raw");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"URI decode with embedded nulls">
     : jh::test::tiny_test::test_definition<"URI decode with embedded nulls", &::test::tiny_test_case_7> {};
@@ -345,5 +345,5 @@ struct jh::test::tiny_test::session<"test module test_uri case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 12"> registration_12{};
-}
+} // namespace test
 

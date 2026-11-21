@@ -91,7 +91,7 @@
 #include "ensure_output.h"  // NOLINT for Windows output
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 // -----------------------------------------------------------------------------
 // Shared process-level primitives (compile-time names + singleton instances)

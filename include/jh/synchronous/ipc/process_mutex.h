@@ -124,7 +124,7 @@
 
 #ifndef JH_PROCESS_MUTEX_SHARED
 #define JH_PROCESS_MUTEX_SHARED false
-#endif
+#endif // guard: default process-mutex sharing policy
 
 #include "jh/metax/t_str.h"
 #include "jh/macros/platform.h"
@@ -145,7 +145,7 @@
 #include <fcntl.h>
 #include <cerrno>
 
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
 
 #if !IS_WINDOWS
 
@@ -155,7 +155,7 @@ namespace jh::sync::ipc::detail {
     static constexpr mode_t process_mutex_permissions =
             JH_PROCESS_MUTEX_SHARED ? static_cast<mode_t>(0666) : static_cast<mode_t>(0644);
 } // namespace jh::sync::ipc::detail
-#endif
+#endif // guard: POSIX semaphore helper definitions
 
 
 namespace jh::sync::ipc {
@@ -226,7 +226,7 @@ namespace jh::sync::ipc {
 #else
         sem_t *sem_{}; ///< POSIX semaphore handle
         static constexpr auto full_name_ = jh::meta::TStr{"/"} + S;
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
 
     public:
         /// @brief Get OS-visible name.
@@ -294,7 +294,7 @@ namespace jh::sync::ipc {
             if (sem_wait(sem_) == -1) {
                 throw std::runtime_error("sem_wait failed for " + std::string{name()});
             }
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
         }
 
         /// @brief Try acquire without blocking.
@@ -309,7 +309,7 @@ namespace jh::sync::ipc {
             if (rc == 0) return true;
             if (errno == EAGAIN) return false;
             throw std::runtime_error("sem_trywait failed for " + std::string{name()});
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
         }
 
         /**
@@ -344,7 +344,7 @@ namespace jh::sync::ipc {
             throw std::runtime_error("WaitForSingleObject(ms) failed for " + std::string{name()});
 #else
             return try_lock_until(std::chrono::system_clock::now() + d);
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
         }
 
         /**
@@ -398,7 +398,7 @@ namespace jh::sync::ipc {
                                    std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::milliseconds(5)));
             }
             return false;
-#endif
+#endif // branches: Windows timed wait, POSIX timed wait, and polling fallback
         }
 
         /**
@@ -440,7 +440,7 @@ namespace jh::sync::ipc {
             if (sem_post(sem_) == -1) {
                 throw std::runtime_error("sem_post failed for " + std::string{name()});
             }
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
         }
 
         /**
@@ -490,7 +490,7 @@ namespace jh::sync::ipc {
                         " (errno=" + std::to_string(errno) + ")"
                 );
             }
-#endif
+#endif // branches: Windows no-op and POSIX semaphore unlink
         }
 
         /// Disabled if HighPriv == false. Non-privileged mutexes cannot call unlink().
@@ -509,7 +509,7 @@ namespace jh::sync::ipc {
             if (sem_ == SEM_FAILED) {
                 throw std::runtime_error("sem_open failed for " + std::string{name()});
             }
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
         }
 
         /// Private destructor: close handle.
@@ -518,7 +518,7 @@ namespace jh::sync::ipc {
             if (handle_) CloseHandle(handle_);
 #else
             if (sem_) sem_close(sem_);
-#endif
+#endif // branches: Windows and POSIX semaphore implementations
         }
     };
 

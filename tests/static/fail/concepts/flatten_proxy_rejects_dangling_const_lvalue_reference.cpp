@@ -6,4 +6,4 @@
 namespace {
     [[maybe_unused]] std::tuple<const int &> materialized =
         std::move(jh::meta::flatten_proxy{std::tuple{42}});
-}
+} // anonymous namespace

@@ -1,25 +1,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { libraryVersions, type LibraryVersions } from './metadata_version.ts';
+import { libraryVersions } from './metadata_version.ts';
+import { defaultDescription, renderDoxyfile, renderPage, repositoryName } from './doxyfile_core.ts';
 
-export const defaultDescription = 'C++ Toolkit for software engineering';
-const defaultRepository = 'JeongHan-Bae/JH-Toolkit';
+export { renderDoxyfile, renderPage, repositoryName } from './doxyfile_core.ts';
 
-export function repositoryName(value: string | undefined): string {
-  if (!value) return defaultRepository;
-  if (!value.startsWith('http')) return value;
-  const url = new URL(value);
-  if (url.hostname !== 'github.com') throw new Error('GITHUB_REPOSITORY must identify a GitHub repository');
-  return url.pathname.replace(/^\/+|\/+$/g, '');
-}
-
-export async function repositoryDescription(repository: string, token?: string): Promise<string> {
+export async function repositoryDescription(repository: string, token?: string,
+                                            request: typeof fetch = fetch, timeoutMs = 5000): Promise<string> {
   try {
-    const response = await fetch(`https://api.github.com/repos/${repository}`, {
+    const response = await request(`https://api.github.com/repos/${repository}`, {
       headers: {
         Accept: 'application/vnd.github+json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) return defaultDescription;
     const data: unknown = await response.json();
@@ -28,28 +22,6 @@ export async function repositoryDescription(repository: string, token?: string):
   } catch {
     return defaultDescription;
   }
-}
-
-export function renderDoxyfile(template: string, settings: Record<string, string>): string {
-  const replacements: Record<string, string> = {
-    __VERSION__: settings.version,
-    __DESCRIPTION__: settings.description,
-    __GENERATE_HTML__: settings.html,
-    __GENERATE_XML__: settings.xml,
-    __SOURCE_ROOTS__: settings.sourceRoots,
-  };
-  for (const [marker, value] of Object.entries(replacements)) {
-    if (!template.includes(marker)) throw new Error(`Doxyfile template is missing ${marker}`);
-    template = template.replaceAll(marker, value.replaceAll('|', '\\|'));
-  }
-  return template;
-}
-
-export function renderPage(template: string, versions: LibraryVersions): string {
-  return template
-    .replaceAll('__TOOLKIT_VERSION__', `v${versions['jh-toolkit']}`)
-    .replaceAll('__CUCUMBER_VERSION__', `v${versions['jh-simple-cucumber']}`)
-    .replaceAll('__TINY_TEST_VERSION__', `v${versions['jh-tiny-test']}`);
 }
 
 export async function generateDoxyfile(root: string, options: { html: boolean; xml: boolean; repository?: string; token?: string }): Promise<string> {

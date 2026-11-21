@@ -32,7 +32,7 @@
 #define JH_HAS_ATOMIC_SMART_PTR 1
 #else
 #define JH_HAS_ATOMIC_SMART_PTR 0
-#endif
+#endif // branches: atomic shared-pointer feature detection and fallback
 
 namespace jh::atomic {
     /**
@@ -48,7 +48,7 @@ namespace jh::atomic {
         static constexpr bool is_always_lock_free = std::atomic<value_type>::is_always_lock_free;
 #else
         static constexpr bool is_always_lock_free = false;
-#endif
+#endif // branches: atomic lock-free trait and false fallback
 
         /// @brief Construct an empty atomic slot.
         shared_ptr() noexcept = default;
@@ -73,7 +73,7 @@ namespace jh::atomic {
             return value_.is_lock_free();
 #else
             return std::atomic_is_lock_free(&value_);
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Acquire an owning snapshot using a valid load order.
@@ -82,7 +82,7 @@ namespace jh::atomic {
             return value_.load(order);
 #else
             return std::atomic_load_explicit(&value_, order);
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Read an owning snapshot with sequential consistency.
@@ -94,7 +94,7 @@ namespace jh::atomic {
             value_.store(std::move(desired), order);
 #else
             std::atomic_store_explicit(&value_, std::move(desired), order);
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Publish a handle and return this slot.
@@ -116,7 +116,7 @@ namespace jh::atomic {
             return value_.exchange(std::move(desired), order);
 #else
             return std::atomic_exchange_explicit(&value_, std::move(desired), order);
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Attempt a weak replacement, updating expected on failure.
@@ -126,7 +126,7 @@ namespace jh::atomic {
             return value_.compare_exchange_weak(expected, std::move(desired), success, failure);
 #else
             return std::atomic_compare_exchange_weak_explicit(&value_, &expected, std::move(desired), success, failure);
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Attempt a weak replacement using the standard derived failure order.
@@ -136,7 +136,7 @@ namespace jh::atomic {
             return value_.compare_exchange_weak(expected, std::move(desired), order);
 #else
             return compare_exchange_weak(expected, std::move(desired), order, failure_order(order));
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Attempt a strong replacement, updating expected on failure.
@@ -147,7 +147,7 @@ namespace jh::atomic {
 #else
             return std::atomic_compare_exchange_strong_explicit(&value_, &expected, std::move(desired), success,
                                                                 failure);
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
         /// @brief Attempt a strong replacement using the standard derived failure order.
@@ -157,7 +157,7 @@ namespace jh::atomic {
             return value_.compare_exchange_strong(expected, std::move(desired), order);
 #else
             return compare_exchange_strong(expected, std::move(desired), order, failure_order(order));
-#endif
+#endif // branches: atomic shared-pointer specialization and free-function fallback
         }
 
     private:
@@ -170,6 +170,6 @@ namespace jh::atomic {
         std::atomic<value_type> value_;
 #else
         value_type value_;
-#endif
+#endif // branches: atomic and plain shared-pointer storage
     };
-}
+} // namespace jh::atomic

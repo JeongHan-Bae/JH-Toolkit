@@ -15,7 +15,7 @@ namespace throwing_access_test {
         static_assert(I == 0);
         return (std::forward<T>(source).value);
     }
-}
+} // namespace throwing_access_test
 
 template<>
 struct std::tuple_size<throwing_access_test::tuple>

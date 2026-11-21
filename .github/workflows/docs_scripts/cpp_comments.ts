@@ -10,16 +10,9 @@ export async function cppComments(): Promise<CommentPort> {
     hasCopyright(source) {
       const tree = parser.parse(source);
       if (!tree) throw new Error('Could not parse C++ header');
-      const cursor = tree.walk();
-      do {
-        if (cursor.nodeType === 'comment' && cursor.nodeText.includes('@copyright')) return true;
-      } while (cursor.gotoFirstChild() || (function next(): boolean {
-        while (!cursor.gotoNextSibling()) {
-          if (!cursor.gotoParent()) return false;
-        }
-        return true;
-      })());
-      return false;
+      const first = tree.rootNode.namedChildren[0];
+      return first?.type === 'comment' && first.text.startsWith('/**') &&
+        first.text.includes('@copyright') && source.slice(0, first.startIndex).trim() === '';
     },
   };
 }

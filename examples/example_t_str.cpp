@@ -29,7 +29,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 #include <iostream>
 #include <string>
@@ -82,7 +82,7 @@ namespace example {
         constexpr jh::meta::t_str rel_parent{"../assets/logo.svg"};
         static_assert(rel_path.is_valid_relative_path());
         static_assert(rel_parent.is_valid_relative_path<true>());
-#endif
+#endif // guard: relative-path checks on newer compilers
 
         std::cout << "key.val()      : " << key.val() << "\n";
         std::cout << "key.size()     : " << key.size() << "\n";

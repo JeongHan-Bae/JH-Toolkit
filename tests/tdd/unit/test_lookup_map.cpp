@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <array>
 #include <string>
@@ -45,7 +45,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(map[jh::immutable_str<false>("blue")] == 3, "raw policy key is accepted");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"lookup_map accepts immutable_str runtime keys">
     : jh::test::tiny_test::test_definition<"lookup_map accepts immutable_str runtime keys", &::test::tiny_test_case_1> {};
@@ -56,7 +56,7 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -89,7 +89,7 @@ void tiny_test_case_2() {
     }
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<" Compile-Time Construction with Runtime Verification">
     : jh::test::tiny_test::test_definition<" Compile-Time Construction with Runtime Verification", &::test::tiny_test_case_2> {};
@@ -100,7 +100,7 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -131,7 +131,7 @@ void tiny_test_case_3() {
     }
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Runtime Construction (CTAD) with Runtime Verification">
     : jh::test::tiny_test::test_definition<"Runtime Construction (CTAD) with Runtime Verification", &::test::tiny_test_case_3> {};
@@ -142,7 +142,7 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -163,7 +163,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((map[purple] == -1)), "map[purple] == -1");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"lookup_map accepts runtime TStr and std::string keys">
     : jh::test::tiny_test::test_definition<"lookup_map accepts runtime TStr and std::string keys", &::test::tiny_test_case_4> {};
@@ -174,7 +174,7 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -213,7 +213,7 @@ void tiny_test_case_5() {
             "purple -> -1\n")), "out.str() ==\n            \"red -> 1\\n\"\n            \"green -> 2\\n\"\n            \"blue -> 3\\n\"\n            \"purple -> -1\\n\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Simulated output with ostringstream">
     : jh::test::tiny_test::test_definition<"Simulated output with ostringstream", &::test::tiny_test_case_5> {};
@@ -224,7 +224,7 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 5"> registration_5{};
-}
+} // namespace test
 
 
 
@@ -248,7 +248,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((m[array<char, 6>{"xxxxx"}] == -2)), "m[array<char, 6>{\"xxxxx\"}] == -2");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"POD array key with brute hash">
     : jh::test::tiny_test::test_definition<"POD array key with brute hash", &::test::tiny_test_case_6> {};
@@ -259,5 +259,5 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 6"> registration_6{};
-}
+} // namespace test
 

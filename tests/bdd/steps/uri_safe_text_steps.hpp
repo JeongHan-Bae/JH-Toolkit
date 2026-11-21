@@ -115,4 +115,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "safe decoding rejects the result", &UriSafeTextSteps::decoding_rejects_result>
     >;
-}
+} // namespace jh_toolkit_bdd

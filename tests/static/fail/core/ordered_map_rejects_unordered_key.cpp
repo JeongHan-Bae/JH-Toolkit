@@ -7,4 +7,4 @@ struct unordered_key final {
 namespace {
     using invalid_map = jh::ordered_map<unordered_key, int>;
     invalid_map map{};
-}
+} // anonymous namespace

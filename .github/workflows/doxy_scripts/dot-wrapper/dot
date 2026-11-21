@@ -20,9 +20,11 @@ trap 'rm -f "$temporary_dot"' EXIT
 awk '
   {
     lines[NR] = $0
-    if ($1 ~ /^Node[0-9]+$/ && $2 == "->" && $3 ~ /^Node[0-9]+$/) {
+    target_node = $3
+    sub(/;$/, "", target_node)
+    if ($1 ~ /^Node[0-9]+$/ && $2 == "->" && target_node ~ /^Node[0-9]+$/) {
       source[++edge_count] = $1
-      target[edge_count] = $3
+      target[edge_count] = target_node
       edge_line[NR] = edge_count
     } else if ($1 ~ /^Node[0-9]+$/ && $2 ~ /^\[/) {
       node_line[NR] = $1

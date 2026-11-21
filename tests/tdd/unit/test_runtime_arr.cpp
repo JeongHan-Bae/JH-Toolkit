@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <cmath>
 #include <memory_resource>
@@ -74,7 +74,7 @@ void tiny_test_case_1_section_1() { tiny_test_case_1_body(1); }
 void tiny_test_case_1_section_2() { tiny_test_case_1_body(2); }
 void tiny_test_case_1_section_3() { tiny_test_case_1_body(3); }
 void tiny_test_case_1_section_4() { tiny_test_case_1_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int> full test / set and verify values">
     : jh::test::tiny_test::test_definition<"runtime_arr<int> full test / set and verify values", &::test::tiny_test_case_1_section_1> {};
@@ -85,7 +85,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 1"> registration_1{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int> full test / reset_all clears to zero">
     : jh::test::tiny_test::test_definition<"runtime_arr<int> full test / reset_all clears to zero", &::test::tiny_test_case_1_section_2> {};
@@ -96,7 +96,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 2"> registration_2{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int> full test / move constructor">
     : jh::test::tiny_test::test_definition<"runtime_arr<int> full test / move constructor", &::test::tiny_test_case_1_section_3> {};
@@ -107,7 +107,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 3"> registration_3{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int> full test / conversion to vector">
     : jh::test::tiny_test::test_definition<"runtime_arr<int> full test / conversion to vector", &::test::tiny_test_case_1_section_4> {};
@@ -118,7 +118,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -178,7 +178,7 @@ void tiny_test_case_2_section_1() { tiny_test_case_2_body(1); }
 void tiny_test_case_2_section_2() { tiny_test_case_2_body(2); }
 void tiny_test_case_2_section_3() { tiny_test_case_2_body(3); }
 void tiny_test_case_2_section_4() { tiny_test_case_2_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<MyPod> full test / initialize values">
     : jh::test::tiny_test::test_definition<"runtime_arr<MyPod> full test / initialize values", &::test::tiny_test_case_2_section_1> {};
@@ -189,7 +189,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 5"> registration_5{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<MyPod> full test / reset_all to zero">
     : jh::test::tiny_test::test_definition<"runtime_arr<MyPod> full test / reset_all to zero", &::test::tiny_test_case_2_section_2> {};
@@ -200,7 +200,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 6"> registration_6{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<MyPod> full test / move to vector<MyPod>">
     : jh::test::tiny_test::test_definition<"runtime_arr<MyPod> full test / move to vector<MyPod>", &::test::tiny_test_case_2_section_3> {};
@@ -211,7 +211,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 7"> registration_7{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<MyPod> full test / move construction keeps values">
     : jh::test::tiny_test::test_definition<"runtime_arr<MyPod> full test / move construction keeps values", &::test::tiny_test_case_2_section_4> {};
@@ -222,7 +222,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 8"> registration_8{};
-}
+} // namespace test
 
 
 
@@ -247,7 +247,7 @@ void tiny_test_case_3_body(const int selected_section) {
 }
 void tiny_test_case_3_section_1() { tiny_test_case_3_body(1); }
 void tiny_test_case_3_section_2() { tiny_test_case_3_body(2); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, test_allocator> behavior / set and get">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, test_allocator> behavior / set and get", &::test::tiny_test_case_3_section_1> {};
@@ -258,7 +258,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 9"> registration_9{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, test_allocator> behavior / reset_all and verify">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, test_allocator> behavior / reset_all and verify", &::test::tiny_test_case_3_section_2> {};
@@ -269,7 +269,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 10"> registration_10{};
-}
+} // namespace test
 
 
 
@@ -298,7 +298,7 @@ void tiny_test_case_4_body(const int selected_section) {
 }
 void tiny_test_case_4_section_1() { tiny_test_case_4_body(1); }
 void tiny_test_case_4_section_2() { tiny_test_case_4_body(2); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<tuple> structured ops / set and access via get">
     : jh::test::tiny_test::test_definition<"runtime_arr<tuple> structured ops / set and access via get", &::test::tiny_test_case_4_section_1> {};
@@ -309,7 +309,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 11"> registration_11{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<tuple> structured ops / move to vector">
     : jh::test::tiny_test::test_definition<"runtime_arr<tuple> structured ops / move to vector", &::test::tiny_test_case_4_section_2> {};
@@ -320,7 +320,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 12"> registration_12{};
-}
+} // namespace test
 
 
 
@@ -357,7 +357,7 @@ void tiny_test_case_5_body(const int selected_section) {
 }
 void tiny_test_case_5_section_1() { tiny_test_case_5_body(1); }
 void tiny_test_case_5_section_2() { tiny_test_case_5_body(2); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<T> as_span() and const variant / as_span() non-const reflects underlying data">
     : jh::test::tiny_test::test_definition<"runtime_arr<T> as_span() and const variant / as_span() non-const reflects underlying data", &::test::tiny_test_case_5_section_1> {};
@@ -368,7 +368,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 13"> registration_13{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<T> as_span() and const variant / as_span() const returns read-only view">
     : jh::test::tiny_test::test_definition<"runtime_arr<T> as_span() and const variant / as_span() const returns read-only view", &::test::tiny_test_case_5_section_2> {};
@@ -379,7 +379,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 14"> registration_14{};
-}
+} // namespace test
 
 
 
@@ -445,7 +445,7 @@ void tiny_test_case_6_section_1() { tiny_test_case_6_body(1); }
 void tiny_test_case_6_section_2() { tiny_test_case_6_body(2); }
 void tiny_test_case_6_section_3() { tiny_test_case_6_body(3); }
 void tiny_test_case_6_section_4() { tiny_test_case_6_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<bool> full test / set bits randomly and test">
     : jh::test::tiny_test::test_definition<"runtime_arr<bool> full test / set bits randomly and test", &::test::tiny_test_case_6_section_1> {};
@@ -456,7 +456,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 15"> registration_15{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<bool> full test / reset_all and verify zeroed">
     : jh::test::tiny_test::test_definition<"runtime_arr<bool> full test / reset_all and verify zeroed", &::test::tiny_test_case_6_section_2> {};
@@ -467,7 +467,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 16"> registration_16{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<bool> full test / unset and test specific bits">
     : jh::test::tiny_test::test_definition<"runtime_arr<bool> full test / unset and test specific bits", &::test::tiny_test_case_6_section_3> {};
@@ -478,7 +478,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 17"> registration_17{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<bool> full test / raw_data and raw_word_count structure">
     : jh::test::tiny_test::test_definition<"runtime_arr<bool> full test / raw_data and raw_word_count structure", &::test::tiny_test_case_6_section_4> {};
@@ -489,7 +489,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 18">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 18"> registration_18{};
-}
+} // namespace test
 
 
 
@@ -540,7 +540,7 @@ void tiny_test_case_7_section_1() { tiny_test_case_7_body(1); }
 void tiny_test_case_7_section_2() { tiny_test_case_7_body(2); }
 void tiny_test_case_7_section_3() { tiny_test_case_7_body(3); }
 void tiny_test_case_7_section_4() { tiny_test_case_7_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr initializer_list construction / int version">
     : jh::test::tiny_test::test_definition<"runtime_arr initializer_list construction / int version", &::test::tiny_test_case_7_section_1> {};
@@ -551,7 +551,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 19">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 19"> registration_19{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr initializer_list construction / pmr<int> version">
     : jh::test::tiny_test::test_definition<"runtime_arr initializer_list construction / pmr<int> version", &::test::tiny_test_case_7_section_2> {};
@@ -562,7 +562,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 20">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 20"> registration_20{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr initializer_list construction / bit-packed bool version">
     : jh::test::tiny_test::test_definition<"runtime_arr initializer_list construction / bit-packed bool version", &::test::tiny_test_case_7_section_3> {};
@@ -573,7 +573,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 21">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 21"> registration_21{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr initializer_list construction / flat bool version (byte-based allocator)">
     : jh::test::tiny_test::test_definition<"runtime_arr initializer_list construction / flat bool version (byte-based allocator)", &::test::tiny_test_case_7_section_4> {};
@@ -584,7 +584,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 22">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 22"> registration_22{};
-}
+} // namespace test
 
 
 
@@ -659,7 +659,7 @@ void tiny_test_case_8_section_2() { tiny_test_case_8_body(2); }
 void tiny_test_case_8_section_3() { tiny_test_case_8_body(3); }
 void tiny_test_case_8_section_4() { tiny_test_case_8_body(4); }
 void tiny_test_case_8_section_5() { tiny_test_case_8_body(5); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, std::allocator<double>> rebind behavior / basic construction and write/read">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, std::allocator<double>> rebind behavior / basic construction and write/read", &::test::tiny_test_case_8_section_1> {};
@@ -670,7 +670,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 23">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 23"> registration_23{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, std::allocator<double>> rebind behavior / reset_all works">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, std::allocator<double>> rebind behavior / reset_all works", &::test::tiny_test_case_8_section_2> {};
@@ -681,7 +681,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 24">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 24"> registration_24{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, std::allocator<double>> rebind behavior / initializer_list construction works">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, std::allocator<double>> rebind behavior / initializer_list construction works", &::test::tiny_test_case_8_section_3> {};
@@ -692,7 +692,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 25">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 25"> registration_25{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, std::allocator<double>> rebind behavior / move construction keeps values">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, std::allocator<double>> rebind behavior / move construction keeps values", &::test::tiny_test_case_8_section_4> {};
@@ -703,7 +703,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 26">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 26"> registration_26{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr<int, std::allocator<double>> rebind behavior / conversion to vector<int> still works">
     : jh::test::tiny_test::test_definition<"runtime_arr<int, std::allocator<double>> rebind behavior / conversion to vector<int> still works", &::test::tiny_test_case_8_section_5> {};
@@ -714,7 +714,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 27">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 27"> registration_27{};
-}
+} // namespace test
 
 
 
@@ -804,7 +804,7 @@ void tiny_test_case_9_section_2() { tiny_test_case_9_body(2); }
 void tiny_test_case_9_section_3() { tiny_test_case_9_body(3); }
 void tiny_test_case_9_section_4() { tiny_test_case_9_body(4); }
 void tiny_test_case_9_section_5() { tiny_test_case_9_body(5); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr allocator-aware constructors from vector and iterators / vector with different allocator -> runtime_arr with custom allocator">
     : jh::test::tiny_test::test_definition<"runtime_arr allocator-aware constructors from vector and iterators / vector with different allocator -> runtime_arr with custom allocator", &::test::tiny_test_case_9_section_1> {};
@@ -815,7 +815,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 28">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 28"> registration_28{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr allocator-aware constructors from vector and iterators / vector with pmr allocator -> runtime_arr with std::allocator">
     : jh::test::tiny_test::test_definition<"runtime_arr allocator-aware constructors from vector and iterators / vector with pmr allocator -> runtime_arr with std::allocator", &::test::tiny_test_case_9_section_2> {};
@@ -826,7 +826,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 29">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 29"> registration_29{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr allocator-aware constructors from vector and iterators / vector<T, Alloc> constructor using vec.get_allocator()">
     : jh::test::tiny_test::test_definition<"runtime_arr allocator-aware constructors from vector and iterators / vector<T, Alloc> constructor using vec.get_allocator()", &::test::tiny_test_case_9_section_3> {};
@@ -837,7 +837,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 30">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 30"> registration_30{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr allocator-aware constructors from vector and iterators / iterator + allocator constructor">
     : jh::test::tiny_test::test_definition<"runtime_arr allocator-aware constructors from vector and iterators / iterator + allocator constructor", &::test::tiny_test_case_9_section_4> {};
@@ -848,7 +848,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 31">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 31"> registration_31{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr allocator-aware constructors from vector and iterators / iterator + allocator reset_all behavior">
     : jh::test::tiny_test::test_definition<"runtime_arr allocator-aware constructors from vector and iterators / iterator + allocator reset_all behavior", &::test::tiny_test_case_9_section_5> {};
@@ -859,7 +859,7 @@ struct jh::test::tiny_test::session<"test module test_runtime_arr case 32">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_runtime_arr case 32"> registration_32{};
-}
+} // namespace test
 
 
 namespace test {
@@ -877,7 +877,7 @@ void runtime_arr_default_empty() {
                       empty_bits.raw_data() == nullptr,
                       "default-constructed packed boolean array is empty");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"runtime_arr default empty">
     : jh::test::tiny_test::test_definition<"runtime_arr default empty", &::test::runtime_arr_default_empty> {};
@@ -888,4 +888,4 @@ struct jh::test::tiny_test::session<"runtime_arr default construction">
           jh::test::tiny_test::test<"runtime_arr default empty">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"runtime_arr default construction"> registered_default_empty{};
-}
+} // namespace test

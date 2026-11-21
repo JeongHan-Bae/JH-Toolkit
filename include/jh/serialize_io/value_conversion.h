@@ -46,7 +46,7 @@ namespace jh::serio {
                 setg(first, first, first + text.size());
             }
         };
-    }
+    } // namespace detail
 
     /**
      * @brief Converts a value to string through the String or output Stream protocol.

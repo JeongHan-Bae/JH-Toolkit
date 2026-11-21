@@ -253,7 +253,7 @@
  */
 #ifndef JH_IMMUTABLE_STR_AUTO_TRIM
 #define JH_IMMUTABLE_STR_AUTO_TRIM true
-#endif
+#endif // guard: default immutable-string trimming policy
 
 #include <algorithm>        // for std::max
 #include <memory>           // for std::unique_ptr, std::shared_ptr
@@ -831,7 +831,7 @@ namespace jh {
         return true;
 #else
         return false;
-#endif
+#endif // branches: static-library and header-only implementation modes
     }
 
 
@@ -1261,6 +1261,6 @@ namespace jh::detail {
 
 } // namespace jh::detail
 
-#endif // JH_INTERNAL_SHOULD_DEFINE
+#endif // guard: implementation definitions in header-only or implementation builds
 
 #include "jh/macros/header_end.h"

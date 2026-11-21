@@ -82,7 +82,7 @@ namespace jh::test::cucumber {
             diagnostic->message.assign(message);
             diagnostic->location = location;
         }
-    }
+    } // anonymous namespace
 
     jh::meta::expected<Feature, gherkin_error> parse_feature(
         const std::string_view uri,
@@ -214,4 +214,4 @@ namespace jh::test::cucumber {
 
         return parse_feature(path, source, diagnostic);
     }
-}
+} // namespace jh::test::cucumber

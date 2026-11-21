@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <random>
 #include <stdexcept>
@@ -105,7 +105,7 @@ void tiny_test_case_1() {
     verify_correctness_4<"serio_huff256can", jh::serio::huff_algo::huff256_canonical>(N);
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Huffman ASCII correctness">
     : jh::test::tiny_test::test_definition<"Huffman ASCII correctness", &::test::tiny_test_case_1> {};
@@ -116,7 +116,7 @@ struct jh::test::tiny_test::session<"test module test_huffman case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_huffman case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -128,7 +128,7 @@ void tiny_test_case_2() {
     verify_correctness_4<"serio_huff256can", jh::serio::huff_algo::huff256_canonical>(N, false);
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Huffman BYTE correctness">
     : jh::test::tiny_test::test_definition<"Huffman BYTE correctness", &::test::tiny_test_case_2> {};
@@ -139,7 +139,7 @@ struct jh::test::tiny_test::session<"test module test_huffman case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_huffman case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -151,7 +151,7 @@ void tiny_test_case_3() {
     verify_single_symbol_roundtrip<"single_huff256_canonical", jh::serio::huff_algo::huff256_canonical>();
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Huffman preserves a payload containing one repeated symbol">
     : jh::test::tiny_test::test_definition<"Huffman preserves a payload containing one repeated symbol", &::test::tiny_test_case_3> {};
@@ -162,7 +162,7 @@ struct jh::test::tiny_test::session<"test module test_huffman case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_huffman case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -200,7 +200,7 @@ void tiny_test_case_4() {
     }
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 + Huff128Canonical roundtrip">
     : jh::test::tiny_test::test_definition<"Base64 + Huff128Canonical roundtrip", &::test::tiny_test_case_4> {};
@@ -211,7 +211,7 @@ struct jh::test::tiny_test::session<"test module test_huffman case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_huffman case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -227,7 +227,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(Decompress::decompress(ss)); }, "throws std::runtime_error: Decompress::decompress(ss)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Huffman signature mismatch is rejected">
     : jh::test::tiny_test::test_definition<"Huffman signature mismatch is rejected", &::test::tiny_test_case_5> {};
@@ -238,7 +238,7 @@ struct jh::test::tiny_test::session<"test module test_huffman case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_huffman case 5"> registration_5{};
-}
+} // namespace test
 
 
 __attribute__((noinline))
@@ -295,7 +295,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((vec == vec2)), "vec == vec2");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"POD Payload roundtrip via huff256_canonical (binary o/istringstream)">
     : jh::test::tiny_test::test_definition<"POD Payload roundtrip via huff256_canonical (binary o/istringstream)", &::test::tiny_test_case_6> {};
@@ -306,5 +306,5 @@ struct jh::test::tiny_test::session<"test module test_huffman case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_huffman case 6"> registration_6{};
-}
+} // namespace test
 

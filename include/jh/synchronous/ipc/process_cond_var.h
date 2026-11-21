@@ -121,7 +121,7 @@
 #include <cstring>
 #include <pthread.h>
 
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
 
 namespace jh::sync::ipc {
 
@@ -217,7 +217,7 @@ namespace jh::sync::ipc {
 
         int fd_ = -1;
         cond_data *data_ = nullptr;
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
 
         process_cond_var() {
 #if IS_WINDOWS
@@ -273,7 +273,7 @@ namespace jh::sync::ipc {
                 pthread_mutexattr_destroy(&mattr);
                 pthread_condattr_destroy(&cattr);
             }
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
         ~process_cond_var() noexcept {
@@ -281,7 +281,7 @@ namespace jh::sync::ipc {
             if (event_) ::CloseHandle(event_);
 #else
             if (data_) ::munmap(data_, sizeof(cond_data));
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
     public:
@@ -312,7 +312,7 @@ namespace jh::sync::ipc {
             pthread_mutex_lock(&data_->mutex);
             pthread_cond_wait(&data_->cond, &data_->mutex);
             pthread_mutex_unlock(&data_->mutex);
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
         /**
@@ -351,7 +351,7 @@ namespace jh::sync::ipc {
             int rc = pthread_cond_timedwait(&data_->cond, &data_->mutex, &ts);
             pthread_mutex_unlock(&data_->mutex);
             return (rc == 0);
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
         /**
@@ -399,7 +399,7 @@ namespace jh::sync::ipc {
             pthread_mutex_unlock(&data_->mutex);
             lock.lock();
             return rc == 0;
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
         /**
@@ -436,7 +436,7 @@ namespace jh::sync::ipc {
             }
             if (pthread_mutex_unlock(&data_->mutex) != 0)
                 throw std::runtime_error("process_cond_var: pthread_mutex_unlock failed");
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
         /**
@@ -496,7 +496,7 @@ namespace jh::sync::ipc {
             if (pthread_mutex_unlock(&data_->mutex) != 0)
                 throw std::runtime_error("process_cond_var: pthread_mutex_unlock failed");
             return ready;
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
         /**
@@ -513,7 +513,7 @@ namespace jh::sync::ipc {
             pthread_mutex_lock(&data_->mutex);
             pthread_cond_signal(&data_->cond);
             pthread_mutex_unlock(&data_->mutex);
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
         }
 
 #if IS_WINDOWS
@@ -559,7 +559,7 @@ namespace jh::sync::ipc {
             pthread_mutex_unlock(&data_->mutex);
         }
 
-#endif
+#endif // branches: Windows event and POSIX shared-memory condition-variable paths
 
         /**
          * @brief Remove the condition variable's shared-memory backing (POSIX only).
@@ -603,7 +603,7 @@ namespace jh::sync::ipc {
                         "shm_unlink failed for " + std::string{shm_name_.val()} +
                         " (errno=" + std::to_string(errno) + ")");
             process_mutex<S, HighPriv>::unlink();
-#endif
+#endif // branches: Windows no-op and POSIX condition-variable unlink
         }
 
         /// Disabled if HighPriv == false. Non-privileged variants cannot call unlink().

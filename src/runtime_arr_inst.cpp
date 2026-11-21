@@ -50,4 +50,4 @@
 namespace jh {
     template
     class runtime_arr<bool, runtime_arr_helper::bool_flat_alloc>;
-}
+} // namespace jh

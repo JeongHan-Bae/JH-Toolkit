@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <vector>
 #include <string>
@@ -105,7 +105,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "100:0 101:1 102:2 103:3 104:4 ")), "out.str() == \"100:0 101:1 102:2 103:3 104:4 \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enumerate read only seq">
     : jh::test::tiny_test::test_definition<"enumerate read only seq", &::test::tiny_test_case_1> {};
@@ -116,7 +116,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 1"> registration_1{};
-}
+} // namespace test
 
 
 /// @brief test for non-standard write sequence
@@ -138,7 +138,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "100:1000 101:1010 102:1020 103:1030 104:1040 ")), "out.str() == \"100:1000 101:1010 102:1020 103:1030 104:1040 \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enumerate write then read">
     : jh::test::tiny_test::test_definition<"enumerate write then read", &::test::tiny_test_case_2> {};
@@ -149,7 +149,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 2"> registration_2{};
-}
+} // namespace test
 
 
 /// @brief test for immovable range
@@ -170,7 +170,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "0:1 1:2 2:3 ")), "out.str() == \"0:1 1:2 2:3 \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enumerate immovable seq">
     : jh::test::tiny_test::test_definition<"enumerate immovable seq", &::test::tiny_test_case_3> {};
@@ -181,7 +181,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -204,7 +204,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((i == nums.size())), "i == nums.size()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"zip two seq">
     : jh::test::tiny_test::test_definition<"zip two seq", &::test::tiny_test_case_4> {};
@@ -215,7 +215,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -238,7 +238,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((i == expect.size())), "i == expect.size()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"zip trunc to shorter">
     : jh::test::tiny_test::test_definition<"zip trunc to shorter", &::test::tiny_test_case_5> {};
@@ -249,7 +249,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 5"> registration_5{};
-}
+} // namespace test
 
 
 /// @brief test for multi-sequence zip (diff lengths)
@@ -279,7 +279,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((seen_idx == std::vector<int>{0, 1, 2})), "seen_idx == std::vector<int>{0, 1, 2}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"zip multi trunc">
     : jh::test::tiny_test::test_definition<"zip multi trunc", &::test::tiny_test_case_6> {};
@@ -290,7 +290,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 6"> registration_6{};
-}
+} // namespace test
 
 
 /// @brief Combined test for enumerate + zip adaptors using pipe syntax.
@@ -356,7 +356,7 @@ void tiny_test_case_7() {
             "[200:10:ten] [201:20:twenty] [202:30:thirty] [203:40:forty] [204:50:fifty] ")), "out2.str() ==\n            \"[200:10:ten] [201:20:twenty] [202:30:thirty] [203:40:forty] [204:50:fifty] \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enumerate and zip combined with pipes">
     : jh::test::tiny_test::test_definition<"enumerate and zip combined with pipes", &::test::tiny_test_case_7> {};
@@ -367,7 +367,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 7"> registration_7{};
-}
+} // namespace test
 
 
 /// @brief Complex pipeline test: zip with four sequences of different lengths.
@@ -420,7 +420,7 @@ void tiny_test_case_8() {
             "(102,30,carrot,3.3,C) ")), "out.str() ==\n            \"(100,10,apple,1.1,A) \"\n            \"(101,20,banana,2.2,B) \"\n            \"(102,30,carrot,3.3,C) \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"zip multiple sequences with pipes">
     : jh::test::tiny_test::test_definition<"zip multiple sequences with pipes", &::test::tiny_test_case_8> {};
@@ -431,7 +431,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 8"> registration_8{};
-}
+} // namespace test
 
 
 
@@ -452,7 +452,7 @@ void tiny_test_case_9() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "10 20 30 ")), "out.str() == \"10 20 30 \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"adapt runtime_arr streamable">
     : jh::test::tiny_test::test_definition<"adapt runtime_arr streamable", &::test::tiny_test_case_9> {};
@@ -463,7 +463,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 9"> registration_9{};
-}
+} // namespace test
 
 
 
@@ -491,7 +491,7 @@ void tiny_test_case_10() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "(100,10,Alice) (101,20,Bob) (102,30,Carol) ")), "out.str() == \"(100,10,Alice) (101,20,Bob) (102,30,Carol) \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten after enumerate+zip_pipe">
     : jh::test::tiny_test::test_definition<"flatten after enumerate+zip_pipe", &::test::tiny_test_case_10> {};
@@ -502,7 +502,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 10"> registration_10{};
-}
+} // namespace test
 
 
 
@@ -521,17 +521,17 @@ void tiny_test_case_11() {
 #if IS_GCC
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdangling-reference"
-#endif
+#endif // guard: suppress GCC dangling-reference warning for this test
     std::ostringstream out2;
     for (auto x: arr | jh::ranges::adapt()) out2 << x << " ";
 #if IS_GCC
 #pragma GCC diagnostic pop
-#endif
+#endif // guard: restore GCC diagnostics after the ranges test
     jh::test::tiny_test::expect(static_cast<bool>((out1.str() == out2.str())), "out1.str() == out2.str()");
     jh::test::tiny_test::expect(static_cast<bool>((out1.str() == "10 20 30 ")), "out1.str() == \"10 20 30 \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"adapt: direct call vs pipe form equivalence">
     : jh::test::tiny_test::test_definition<"adapt: direct call vs pipe form equivalence", &::test::tiny_test_case_11> {};
@@ -542,7 +542,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 11"> registration_11{};
-}
+} // namespace test
 
 
 
@@ -563,7 +563,7 @@ void tiny_test_case_12() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str().empty())), "out.str().empty()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"adapt empty runtime_arr stays empty">
     : jh::test::tiny_test::test_definition<"adapt empty runtime_arr stays empty", &::test::tiny_test_case_12> {};
@@ -574,7 +574,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 12"> registration_12{};
-}
+} // namespace test
 
 
 
@@ -613,7 +613,7 @@ void tiny_test_case_13() {
     jh::test::tiny_test::expect(static_cast<bool>((out1.str() == "(100,10,A) (101,20,B) (102,30,C) ")), "out1.str() == \"(100,10,A) (101,20,B) (102,30,C) \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten: direct call vs pipe form equivalence">
     : jh::test::tiny_test::test_definition<"flatten: direct call vs pipe form equivalence", &::test::tiny_test_case_13> {};
@@ -624,7 +624,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 13"> registration_13{};
-}
+} // namespace test
 
 
 
@@ -662,7 +662,7 @@ void tiny_test_case_14() {
             "(100,10,A,10,10,10,20,30) (101,20,B,11,20,40,50,60) (102,30,C,12,30,70,80,90) ")), "out.str() ==\n            \"(100,10,A,10,10,10,20,30) (101,20,B,11,20,40,50,60) (102,30,C,12,30,70,80,90) \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten deep nested enumerate+zip_pipe">
     : jh::test::tiny_test::test_definition<"flatten deep nested enumerate+zip_pipe", &::test::tiny_test_case_14> {};
@@ -673,7 +673,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 14"> registration_14{};
-}
+} // namespace test
 
 
 
@@ -700,7 +700,7 @@ void tiny_test_case_15() {
     jh::test::tiny_test::expect(static_cast<bool>((flattened_count == 0)), "flattened_count == 0");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"zip_pipe truncates to empty when one range is empty">
     : jh::test::tiny_test::test_definition<"zip_pipe truncates to empty when one range is empty", &::test::tiny_test_case_15> {};
@@ -711,7 +711,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 15"> registration_15{};
-}
+} // namespace test
 
 
 
@@ -734,7 +734,7 @@ void tiny_test_case_16() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "1,2,3,4,5,6,7")), "out.str() == \"1,2,3,4,5,6,7\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten_proxy recursion and tuple_materialize">
     : jh::test::tiny_test::test_definition<"flatten_proxy recursion and tuple_materialize", &::test::tiny_test_case_16> {};
@@ -745,7 +745,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 16"> registration_16{};
-}
+} // namespace test
 
 
 
@@ -772,7 +772,7 @@ void tiny_test_case_17() {
     jh::test::tiny_test::expect(static_cast<bool>((calls == 6)), "calls == 6");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"vis_transform remains non-consuming across repeated passes">
     : jh::test::tiny_test::test_definition<"vis_transform remains non-consuming across repeated passes", &::test::tiny_test_case_17> {};
@@ -783,7 +783,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 17"> registration_17{};
-}
+} // namespace test
 
 
 // =======================================================
@@ -859,7 +859,7 @@ void tiny_test_case_18() {
     jh::test::tiny_test::expect(static_cast<bool>((i0 == 100)), "i0 == 100");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"collect and to dynamic examples">
     : jh::test::tiny_test::test_definition<"collect and to dynamic examples", &::test::tiny_test_case_18> {};
@@ -870,7 +870,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 18">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 18"> registration_18{};
-}
+} // namespace test
 
 
 
@@ -918,7 +918,7 @@ void tiny_test_case_19() {
     jh::test::tiny_test::expect(static_cast<bool>((result.find("(carrot,30)") != std::string::npos)), "result.find(\"(carrot,30)\") != std::string::npos");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"collect to unordered_map from vector of tuple">
     : jh::test::tiny_test::test_definition<"collect to unordered_map from vector of tuple", &::test::tiny_test_case_19> {};
@@ -929,7 +929,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 19">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 19"> registration_19{};
-}
+} // namespace test
 
 
 
@@ -959,7 +959,7 @@ void tiny_test_case_20() {
     jh::test::tiny_test::expect(static_cast<bool>((result[2] == "cherry")), "result[2] == \"cherry\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"collect+to continuous chain to pmr::unordered_map">
     : jh::test::tiny_test::test_definition<"collect+to continuous chain to pmr::unordered_map", &::test::tiny_test_case_20> {};
@@ -970,7 +970,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 20">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 20"> registration_20{};
-}
+} // namespace test
 
 
 
@@ -999,7 +999,7 @@ void tiny_test_case_21() {
     jh::test::tiny_test::expect(static_cast<bool>((result[2] == std::make_tuple(102, 30, "Carol"))), "result[2] == std::make_tuple(102, 30, \"Carol\")");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten + to vector of tuple">
     : jh::test::tiny_test::test_definition<"flatten + to vector of tuple", &::test::tiny_test_case_21> {};
@@ -1010,7 +1010,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 21">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 21"> registration_21{};
-}
+} // namespace test
 
 
 namespace demo {
@@ -1027,7 +1027,7 @@ namespace demo {
             return {static_cast<int>(index), name + ":(" + std::to_string(value) + ", " + std::to_string(id) + ")"};
         }
     };
-}
+} // namespace demo
 
 
 namespace test {
@@ -1065,7 +1065,7 @@ void tiny_test_case_22() {
     jh::test::tiny_test::expect(*first == 8, "single-pass iterator copies share one position");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"common preserves repeated traversal on already common ranges">
     : jh::test::tiny_test::test_definition<"common preserves repeated traversal on already common ranges", &::test::tiny_test_case_22> {};
@@ -1076,7 +1076,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 22">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 22"> registration_22{};
-}
+} // namespace test
 
 
 
@@ -1119,7 +1119,7 @@ void tiny_test_case_23() {
     jh::test::tiny_test::expect(static_cast<bool>((pmr_map.at(102) == "Carol:(300, 30)")), "pmr_map.at(102) == \"Carol:(300, 30)\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten + collect + to pmr unordered_map">
     : jh::test::tiny_test::test_definition<"flatten + collect + to pmr unordered_map", &::test::tiny_test_case_23> {};
@@ -1130,7 +1130,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 23">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 23"> registration_23{};
-}
+} // namespace test
 
 
 
@@ -1153,7 +1153,7 @@ void tiny_test_case_24() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == "2 4 6 8 10 12 ")), "out.str() == \"2 4 6 8 10 12 \"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"vis_transform pipeline closable with to<vector>">
     : jh::test::tiny_test::test_definition<"vis_transform pipeline closable with to<vector>", &::test::tiny_test_case_24> {};
@@ -1164,7 +1164,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 24">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 24"> registration_24{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_25() {
@@ -1192,7 +1192,7 @@ void tiny_test_case_25() {
     tiny_test::expect(converted_temporary == std::vector<int>{10, 11},
                       "to_range owns a temporary standard range");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"adapt preserves lvalue identity and owns rvalues">
     : jh::test::tiny_test::test_definition<
@@ -1204,7 +1204,7 @@ struct jh::test::tiny_test::session<"test module test_ranges case 25">
           jh::test::tiny_test::test<"adapt preserves lvalue identity and owns rvalues">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 25"> registration_25{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_26() {
@@ -1232,7 +1232,7 @@ void tiny_test_case_26() {
     for (auto [index, value] : enumerated) enumerated_sum += static_cast<int>(index) + value;
     tiny_test::expect(enumerated_sum == 38, "enumerate owns its temporary input");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"zip owns temporary sequence inputs">
     : jh::test::tiny_test::test_definition<
@@ -1244,4 +1244,4 @@ struct jh::test::tiny_test::session<"test module test_ranges case 26">
           jh::test::tiny_test::test<"zip owns temporary sequence inputs">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ranges case 26"> registration_26{};
-}
+} // namespace test

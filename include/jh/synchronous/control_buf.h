@@ -98,7 +98,7 @@
  */
 #ifndef JH_CTRL_BUFFER_BLOCK_SIZE
 #define JH_CTRL_BUFFER_BLOCK_SIZE 64
-#endif
+#endif // guard: default control-buffer block size
 
 
 namespace jh::sync {

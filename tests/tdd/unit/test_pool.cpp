@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include "jh/pool"
 #include "jh/macros/platform.h"
@@ -82,7 +82,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 2)), "pool.size() == 2"); // The pool should contain only two unique objects
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pointer_pool basic functionality">
     : jh::test::tiny_test::test_definition<"pointer_pool basic functionality", &::test::tiny_test_case_1> {};
@@ -93,7 +93,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -110,7 +110,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 2)), "pool.size() == 2"); // The pool should contain only two unique objects
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool basic functionality">
     : jh::test::tiny_test::test_definition<"observe_pool basic functionality", &::test::tiny_test_case_2> {};
@@ -121,7 +121,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 2"> registration_2{};
-}
+} // namespace test
 
 
 // Cleanup Test (Effect of Eq)
@@ -145,7 +145,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 0)), "pool.size() == 0"); // The pool should now be empty
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pointer_pool cleanup">
     : jh::test::tiny_test::test_definition<"pointer_pool cleanup", &::test::tiny_test_case_3> {};
@@ -156,7 +156,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 3"> registration_3{};
-}
+} // namespace test
 
 
 // Cleanup Test (Effect of Eq)
@@ -180,7 +180,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 0)), "pool.size() == 0"); // The pool should now be empty
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool cleanup">
     : jh::test::tiny_test::test_definition<"observe_pool cleanup", &::test::tiny_test_case_4> {};
@@ -191,7 +191,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 4"> registration_4{};
-}
+} // namespace test
 
 
 // Dynamic Expansion & Contraction Test
@@ -220,7 +220,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(pool.capacity() == 16, "explicit shrink halves capacity");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pointer_pool dynamic expansion and contraction">
     : jh::test::tiny_test::test_definition<"pointer_pool dynamic expansion and contraction", &::test::tiny_test_case_5> {};
@@ -231,7 +231,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 5"> registration_5{};
-}
+} // namespace test
 
 
 // Dynamic Expansion & Contraction Test
@@ -260,7 +260,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(pool.capacity() == 16, "explicit shrink halves capacity");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool dynamic expansion and contraction">
     : jh::test::tiny_test::test_definition<"observe_pool dynamic expansion and contraction", &::test::tiny_test_case_6> {};
@@ -271,7 +271,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 6"> registration_6{};
-}
+} // namespace test
 
 
 // Move Semantics Test
@@ -300,7 +300,7 @@ void tiny_test_case_7() {
     jh::test::tiny_test::expect(static_cast<bool>((pool3.capacity() == test::CustomizedPool::MIN_RESERVED_SIZE)), "pool3.capacity() == test::CustomizedPool::MIN_RESERVED_SIZE"); // reserved_size should be reset
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pointer_pool move semantics">
     : jh::test::tiny_test::test_definition<"pointer_pool move semantics", &::test::tiny_test_case_7> {};
@@ -311,7 +311,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 7"> registration_7{};
-}
+} // namespace test
 
 
 
@@ -339,7 +339,7 @@ void tiny_test_case_8() {
     jh::test::tiny_test::expect(static_cast<bool>((pool3.capacity() == test::DeducedPool::MIN_RESERVED_SIZE)), "pool3.capacity() == test::DeducedPool::MIN_RESERVED_SIZE"); // reserved_size should be reset
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool move semantics">
     : jh::test::tiny_test::test_definition<"observe_pool move semantics", &::test::tiny_test_case_8> {};
@@ -350,7 +350,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 8"> registration_8{};
-}
+} // namespace test
 
 
 
@@ -383,7 +383,7 @@ void tiny_test_case_9() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 0)), "pool.size() == 0");   // after cleanup, pool becomes empty
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool with std::string">
     : jh::test::tiny_test::test_definition<"observe_pool with std::string", &::test::tiny_test_case_9> {};
@@ -394,7 +394,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 9"> registration_9{};
-}
+} // namespace test
 
 
 
@@ -446,7 +446,7 @@ void tiny_test_case_10() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.empty())), "pool.empty()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"resource_pool_set single-thread basic usage">
     : jh::test::tiny_test::test_definition<"resource_pool_set single-thread basic usage", &::test::tiny_test_case_10> {};
@@ -457,7 +457,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 10"> registration_10{};
-}
+} // namespace test
 
 
 
@@ -490,7 +490,7 @@ void tiny_test_case_11() {
     jh::test::tiny_test::expect(static_cast<bool>((check1 == false)), "check1 == false");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"resource_pool single-thread key-value">
     : jh::test::tiny_test::test_definition<"resource_pool single-thread key-value", &::test::tiny_test_case_11> {};
@@ -501,7 +501,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pool case 11"> registration_11{};
-}
+} // namespace test
 
 
 
@@ -576,7 +576,7 @@ namespace test {
         jh::test::tiny_test::expect(pool.capacity() >= pool.size(),
                                     "capacity covers all stored objects");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"concurrent pool capacity">
     : jh::test::tiny_test::test_definition<
@@ -587,7 +587,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 12">
           "test module test_pool case 12", jh::test::tiny_test::test<"concurrent pool capacity">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 12"> registration_12{};
-}
+} // namespace test
 
 namespace test {
     struct blocking_pool_value {
@@ -643,7 +643,7 @@ namespace test {
         auto observed_item = observed.acquire(13);
         jh::test::tiny_test::expect(*observed_item == 13, "observer alias accepts an injected RW mutex");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"injected pool RW mutex">
     : jh::test::tiny_test::test_definition<
@@ -654,7 +654,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 13">
           "test module test_pool case 13", jh::test::tiny_test::test<"injected pool RW mutex">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 13"> registration_13{};
-}
+} // namespace test
 
 namespace test {
     void observed_handle_uses_configured_mutex() {
@@ -669,7 +669,7 @@ namespace test {
         jh::test::tiny_test::expect(observed_mutex::exclusive_calls.load() > before_release,
                                     "releasing an observed handle uses the configured mutex");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observed handle uses configured mutex">
     : jh::test::tiny_test::test_definition<
@@ -680,7 +680,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 14">
           "test module test_pool case 14", jh::test::tiny_test::test<"observed handle uses configured mutex">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 14"> registration_14{};
-}
+} // namespace test
 
 namespace test {
     struct collision_hash {
@@ -713,7 +713,7 @@ namespace test {
         jh::test::tiny_test::expect(held->value == 10, "handle remains valid after pool destruction");
         held.reset();
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observed handle lifetime and collisions">
     : jh::test::tiny_test::test_definition<
@@ -724,7 +724,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 15">
           "test module test_pool case 15", jh::test::tiny_test::test<"observed handle lifetime and collisions">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 15"> registration_15{};
-}
+} // namespace test
 
 namespace test {
     struct counting_hash {
@@ -753,7 +753,7 @@ namespace test {
         jh::test::tiny_test::expect(counting_hash::calls.load() == 3,
                                     "release and cleanup reuse cached hashes");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"pointer pool caches candidate hashes">
     : jh::test::tiny_test::test_definition<
@@ -764,7 +764,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 16">
           "test module test_pool case 16", jh::test::tiny_test::test<"pointer pool caches candidate hashes">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 16"> registration_16{};
-}
+} // namespace test
 
 namespace test {
     struct tracked_observed_value {
@@ -809,7 +809,7 @@ namespace test {
         jh::test::tiny_test::expect(tracked_observed_value::live.load() == 0,
                                     "all observed objects are destroyed after their handles");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observed slots reuse different hashes">
     : jh::test::tiny_test::test_definition<
@@ -820,7 +820,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 17">
           "test module test_pool case 17", jh::test::tiny_test::test<"observed slots reuse different hashes">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 17"> registration_17{};
-}
+} // namespace test
 
 namespace test {
     void observed_sorted_slots_keep_identity_across_reuse() {
@@ -867,7 +867,7 @@ namespace test {
         jh::test::tiny_test::expect(tracked_observed_value::live.load() == 0,
                                     "sparse slot test releases every object");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observed sorted slots preserve identity">
     : jh::test::tiny_test::test_definition<
@@ -878,7 +878,7 @@ struct jh::test::tiny_test::session<"test module test_pool case 18">
           "test module test_pool case 18", jh::test::tiny_test::test<"observed sorted slots preserve identity">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 18"> registration_18{};
-}
+} // namespace test
 
 namespace test {
     struct state_switch_mutex {
@@ -962,7 +962,7 @@ namespace test {
         jh::test::tiny_test::expect(held == duplicate && pool.size() == 0,
                                     "clearing preserves existing handles and starts a fresh index");
     }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"clear and acquire share the configured mutex">
     : jh::test::tiny_test::test_definition<
@@ -973,4 +973,4 @@ struct jh::test::tiny_test::session<"test module test_pool case 19">
           "test module test_pool case 19", jh::test::tiny_test::test<"clear and acquire share the configured mutex">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_pool case 19"> registration_19{};
-}
+} // namespace test

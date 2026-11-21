@@ -46,10 +46,10 @@ namespace {
     static_assert(jh::sync::ipc::process_exit_is_signal(core_dumped_exit));
     static_assert(jh::sync::ipc::process_exit_signal_number(core_dumped_exit) == SIGSEGV);
     static_assert(jh::sync::ipc::process_exit_has_core_dump(core_dumped_exit));
-#endif
+#endif // guard: POSIX process behavior checks
 
     using generator_range = decltype(jh::to_range([]() -> jh::async::generator<int> {
         co_yield 0;
     }));
     static_assert(std::ranges::range<generator_range>);
-}
+} // anonymous namespace

@@ -13,7 +13,7 @@
 
 namespace test::cucumber {
     using namespace jh::test::cucumber;
-}
+} // namespace test::cucumber
 
 namespace test::fail {
     class ConversionSteps final {
@@ -102,4 +102,4 @@ namespace test::fail {
         TableAttachmentSteps,
         ConstTableBinding
     >;
-}
+} // namespace test::fail

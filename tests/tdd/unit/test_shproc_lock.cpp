@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <iostream>
 #include <thread>
@@ -46,7 +46,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect_not(static_cast<bool>((result.load())), "result.load()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"shared_process_mutex try_lock_for behavior">
     : jh::test::tiny_test::test_definition<"shared_process_mutex try_lock_for behavior", &::test::tiny_test_case_1> {};
@@ -57,7 +57,7 @@ struct jh::test::tiny_test::session<"test module test_shproc_lock case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_shproc_lock case 1"> registration_1{};
-}
+} // namespace test
 
 
 // --------------------------
@@ -84,7 +84,7 @@ void tiny_test_case_2() {
     std::cout << "[Reentrancy] OK\n";
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"shared_process_mutex reentrancy">
     : jh::test::tiny_test::test_definition<"shared_process_mutex reentrancy", &::test::tiny_test_case_2> {};
@@ -95,7 +95,7 @@ struct jh::test::tiny_test::session<"test module test_shproc_lock case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_shproc_lock case 2"> registration_2{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_3() {
@@ -122,7 +122,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(entrance_open_after_timeout,
                                 "failed timed lock releases the entrance gate");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"shared_process_mutex releases entrance after failed priority lock">
     : jh::test::tiny_test::test_definition<
@@ -134,7 +134,7 @@ struct jh::test::tiny_test::session<"test module test_shproc_lock case 3">
           jh::test::tiny_test::test<"shared_process_mutex releases entrance after failed priority lock">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_shproc_lock case 3"> registration_3{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_4() {
@@ -172,7 +172,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(completed.load(),
                                 "predicate wait observes a notification after its first check");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"process_cond_var predicate wait preserves notification">
     : jh::test::tiny_test::test_definition<
@@ -184,5 +184,5 @@ struct jh::test::tiny_test::session<"test module test_shproc_lock case 4">
           jh::test::tiny_test::test<"process_cond_var predicate wait preserves notification">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_shproc_lock case 4"> registration_4{};
-}
+} // namespace test
 

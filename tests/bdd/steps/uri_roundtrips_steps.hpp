@@ -165,4 +165,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the recovered URI component matches the original", &UriSteps::component_matches>
     >;
-}
+} // namespace jh_toolkit_bdd

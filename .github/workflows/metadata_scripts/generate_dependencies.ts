@@ -24,13 +24,13 @@ import { serializeReport } from './toml_serializer.ts';
 import { populateInstallProfiles } from './cmake_file_api.ts';
 import { repositorySource, ciSupportedPlatforms } from './metadata_sources.ts';
 import { loadMetadataConfig } from './metadata_config.ts';
+import { rootArgument } from './cli_args.ts';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const args = process.argv.slice(2);
 if (args.includes('--get-version') || args.includes('--get-versions'))
   throw new Error('Use get_version.ts to read library versions.');
-const readArg = (key: string): string | undefined => { const i = args.indexOf(key); return i < 0 ? undefined : args[i + 1]; };
-const root = resolve(readArg('--root') ?? scriptRoot);
+const root = rootArgument(args, scriptRoot);
 const check = args.includes('--check');
 const fetchExternal = args.includes('--fetch-external');
 const scanCached = args.includes('--scan-cached');

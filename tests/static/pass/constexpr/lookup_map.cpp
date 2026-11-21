@@ -41,7 +41,7 @@ static_assert(standard_map[string_view::from_literal("yellow")] == -1);
 #if IS_CLANG
 static_assert(standard_map[jh::meta::TStr{"green"}] == 2);
 static_assert(standard_map[std::string{"purple"}] == -1);
-#endif
+#endif // guard: Clang compile-time lookup check
 
 using ArrayKey = jh::pod::array<char, 6>;
 constexpr auto explicit_hash_map = jh::meta::make_lookup_map<brute_hash<>>(

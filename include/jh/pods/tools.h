@@ -89,7 +89,7 @@ static_assert(false,
                   #NAME " must be trivially copyable, "           \
                   "standard layout, and contain only POD-compatible members.")
 
-#endif
+#endif // branches: POD macro validation and structure generation
 
 /**
  * @brief Compile-time assertion to ensure a type is POD-like, according to <code>jh::pod::pod_like</code>.

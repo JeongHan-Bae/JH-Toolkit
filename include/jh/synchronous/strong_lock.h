@@ -157,7 +157,7 @@ namespace jh::sync {
     template<jh::concepts::shared_lockable Mtx>
     using posix_smtx_shared_lock = std::shared_lock<Mtx>;
 
-#endif
+#endif // branches: fenced Windows locks and standard locks elsewhere
 
 
 } // namespace jh::sync

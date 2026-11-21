@@ -60,4 +60,4 @@
  * establishes a cohesive foundation for closed-world, heap-free,
  * and runtime-independent computation during template instantiation.
  */
-namespace jh::meta {}
+namespace jh::meta {} // namespace jh::meta

@@ -79,7 +79,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 /**
  * @page Mimicking Python requests.Response.iter_content() in C++20
@@ -269,7 +269,7 @@ namespace example::concepts {
         { s.seekg(0, std::ios::cur) };
         { s.tellg() } -> std::convertible_to<std::streampos>;
     };
-}
+} // namespace example::concepts
 
 namespace example::simulated {
     struct MemoryFile : std::istream {
@@ -279,7 +279,7 @@ namespace example::simulated {
                 : std::istream(&buffer),
                   buffer(data) {}
     };
-}
+} // namespace example::simulated
 
 namespace example {
     template<typename Raw>
@@ -433,7 +433,7 @@ namespace example {
         std::cout << "\n===== end lambda-based generator demo =====\n";
     }
 
-}
+} // namespace example
 
 #include <numeric>
 #include <ranges>
@@ -871,7 +871,7 @@ namespace example {
 
         std::cout << "\n===== end generator_range demo =====\n";
     }
-}
+} // namespace example
 
 /**
  * @page Generator_Namespace_and_Policy jh::generator Namespace Elevation and Execution Policy
@@ -1052,7 +1052,7 @@ namespace example::simulated {
         if (s.size() >= width) return s;
         return std::string(width - s.size(), ' ') + s;
     }
-}
+} // namespace example::simulated
 
 namespace example {
     jh::generator<std::shared_ptr<simulated::Employee>,
@@ -1063,13 +1063,13 @@ namespace example {
 #if IS_GCC
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
-#endif
+#endif // guard: suppress GCC maybe-uninitialized warning for this example
             // NOLINTNEXTLINE(readability-static-accessed-through-instance)
             auto [age, service, name] =
                     co_await std::tuple<unsigned int, unsigned int, std::string>{};
 #if IS_GCC
 #pragma GCC diagnostic pop
-#endif
+#endif // guard: restore GCC diagnostics after the generator example
             auto person = std::make_shared<simulated::Employee>();
 
             if (age < 18) {
@@ -1157,7 +1157,7 @@ namespace example {
 
         std::cout << "\n===== end multi-input demo =====\n";
     }
-}
+} // namespace example
 
 /**
  * @page Generator_Make_Generator_Sequence_vs_Range make_generator() — Sequence vs Range Overloads
@@ -1353,7 +1353,7 @@ namespace example {
         std::cout << "\n===== end make_generator demo =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page Generator_Eager_Materialization Eager Materialization — Python-style list(gen) Semantics
@@ -1609,7 +1609,7 @@ namespace example {
 
         std::cout << "\n===== end eager materialization demo =====\n";
     }
-}
+} // namespace example
 
 
 /**
@@ -1752,7 +1752,7 @@ namespace example::simulated {
             return {static_cast<int>(index), name + ":(" + std::to_string(value) + ", " + std::to_string(id) + ")"};
         }
     };
-}
+} // namespace example::simulated
 
 namespace example {
 
@@ -1812,7 +1812,7 @@ namespace example {
         std::cout << "\n===== end generator_range pipeline demo =====\n";
     }
 
-}
+} // namespace example
 
 int main() {
     example::example_generate_chunks();

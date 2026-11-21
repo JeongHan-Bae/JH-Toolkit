@@ -8,6 +8,9 @@ endfunction()
 add_tiny_composed_test(tdd_composed_enum_case test_enum_case.cpp tdd.composed.enum_case jh-toolkit-static)
 add_tiny_composed_test(tdd_composed_huffman test_huffman.cpp tdd.composed.huffman jh-toolkit)
 add_tiny_composed_test(tdd_composed_immutable_str test_immutable_str.cpp tdd.composed.immutable_str jh-toolkit-static)
+add_tiny_composed_test(tdd_composed_immutable_str_no_trim test_immutable_str.cpp
+    tdd.composed.immutable_str.no_trim jh-toolkit)
+target_compile_definitions(tdd_composed_immutable_str_no_trim PRIVATE JH_IMMUTABLE_STR_AUTO_TRIM=false)
 
 foreach(_policy_mode IN ITEMS header static)
     foreach(_policy_default IN ITEMS true false)

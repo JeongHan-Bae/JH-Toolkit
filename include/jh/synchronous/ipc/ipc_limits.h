@@ -76,7 +76,7 @@
  */
 #ifndef JH_INTERPROCESS_ALLOW_PARENT_PATH
 #define JH_INTERPROCESS_ALLOW_PARENT_PATH 0
-#endif
+#endif // guard: default parent-path allowance
 
 /**
  * @brief Forces IPC object names to use the strict BSD length limit
@@ -84,7 +84,7 @@
  */
 #ifndef JH_FORCE_SHORT_SEM_NAME
 #define JH_FORCE_SHORT_SEM_NAME 0
-#endif
+#endif // guard: default semaphore name-length policy
 
 /**
  * @brief Compile-time constraint and validation utilities for
@@ -104,7 +104,7 @@ namespace jh::sync::ipc::limits {
 #else
     // Linux, Windows, WASM: more permissive; keep it conservative but practical
     inline constexpr std::size_t max_name_length = 128;
-#endif
+#endif // branches: short and standard semaphore-name limits
 
     namespace detail {
         /// Check if a character is valid in an IPC object name.
@@ -184,7 +184,7 @@ namespace jh::sync::ipc::limits {
             i += 3;
         }
         if (i == S.size()) return false; // path cannot be only ../
-#endif // JH_INTERPROCESS_ALLOW_PARENT_PATH
+#endif // guard: validation of permitted parent-path segments
 
         for (; i < S.size(); ++i) {
             if (!jh::meta::detail::is_path_char(S.val()[i]))
@@ -201,8 +201,8 @@ namespace jh::sync::ipc::limits {
         return S.template is_valid_relative_path<true>();
 #else // JH_INTERPROCESS_ALLOW_PARENT_PATH == 0
         return S.template is_valid_relative_path<false>();
-#endif // JH_INTERPROCESS_ALLOW_PARENT_PATH
-#endif // JH_GCC_LE_13
+#endif // branches: parent-path allowance and rejection rules
+#endif // branches: GCC 13 path-validation workaround and modern path
     }
 
 } // namespace jh::sync::ipc::limits

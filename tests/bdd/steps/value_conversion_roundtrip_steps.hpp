@@ -103,4 +103,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the parsed value is 42 and the source text is unchanged", &ValueConversionRoundtripSteps::numeric_text_preserved>
     >;
-}
+} // namespace jh_toolkit_bdd

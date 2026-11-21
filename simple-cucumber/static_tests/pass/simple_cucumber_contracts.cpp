@@ -61,4 +61,4 @@ namespace {
         TableAttachmentSteps,
         MutableTableBinding
     >());
-}
+} // anonymous namespace

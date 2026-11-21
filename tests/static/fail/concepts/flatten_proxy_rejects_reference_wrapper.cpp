@@ -8,4 +8,4 @@ namespace {
     // Proxy construction is valid; only retaining a wrapper in the materialized tuple is rejected.
     [[maybe_unused]] jh::meta::flatten_proxy proxy{std::tuple{std::tuple{std::ref(value)}}};
     [[maybe_unused]] std::tuple<std::reference_wrapper<int>> materialized = proxy;
-}
+} // anonymous namespace

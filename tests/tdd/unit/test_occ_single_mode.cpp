@@ -34,7 +34,7 @@ void occ_single_mode() {
     expect(moved.read([](const int &v) { return v; }) == 2, "move preserves state");
     expect(box.read([](const int &v) { return v; }) == 2, "move leaves source state");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ single mode">
     : jh::test::tiny_test::test_definition<"occ single mode", &::test::occ_single_mode> {};
@@ -43,4 +43,4 @@ struct jh::test::tiny_test::session<"occ single mode module">
     : jh::test::tiny_test::session_definition<"occ single mode module", jh::test::tiny_test::test<"occ single mode">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"occ single mode module"> registration{};
-}
+} // namespace test

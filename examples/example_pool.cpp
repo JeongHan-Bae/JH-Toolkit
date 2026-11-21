@@ -45,7 +45,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 #include <chrono>
 #include <iostream>
@@ -271,7 +271,7 @@ namespace example {
         std::cout << "pool.capacity() after clear + resize_pool: " << pool.capacity() << "\n";
     }
 
-#endif
+#endif // guard: multithreaded pool demo on non-Windows systems
 
 } // namespace example
 
@@ -287,7 +287,7 @@ int main() {
 #else
     std::cout << "\n===== multithread demos skipped on Windows =====\n";
     std::cout << "This follows the same policy used in test_pool.cpp.\n";
-#endif
+#endif // branches: multithreaded pool demo and Windows skip message
 
     return 0;
 }

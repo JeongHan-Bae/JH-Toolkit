@@ -293,6 +293,6 @@ namespace jh::serio::uri {
 
 } // namespace jh::serio::uri
 
-#endif // JH_INTERNAL_SHOULD_DEFINE
+#endif // guard: implementation definitions in header-only or implementation builds
 
 #include "jh/macros/header_end.h"

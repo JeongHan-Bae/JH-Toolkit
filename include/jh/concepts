@@ -94,4 +94,4 @@
  * ad-hoc SFINAE logic or implementation-specific checks.
  * </p>
  */
-namespace jh::concepts {}
+namespace jh::concepts {} // namespace jh::concepts

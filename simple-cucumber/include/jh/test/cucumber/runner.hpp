@@ -169,7 +169,7 @@ namespace jh::test::cucumber {
             }
             return result;
         }
-    }
+    } // namespace detail
 
     /**
      * @brief Executes a parsed feature using the specified step definitions.
@@ -311,4 +311,4 @@ namespace jh::test::cucumber {
 
         return output.str();
     }
-}
+} // namespace jh::test::cucumber

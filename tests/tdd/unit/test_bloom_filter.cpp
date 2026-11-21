@@ -19,7 +19,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
 
@@ -145,7 +145,7 @@ namespace test {
             return group.second;
         }
     }
-}
+} // namespace test
 
 namespace std {
     template<>
@@ -153,7 +153,7 @@ namespace std {
 
     template<size_t I>
     struct tuple_element<I, test::counted_group> { using type = size_t; };
-}
+} // namespace std
 
 namespace test {
 
@@ -418,7 +418,7 @@ namespace test {
         jh::test::tiny_test::expect(!restored.possibly_contains(64),
                                    "visitor exception releases the shared lock");
     }
-}
+} // namespace test
 
 namespace test {
     void run_bloom_filter_tests() {
@@ -427,7 +427,7 @@ namespace test {
         test_concurrent_snapshot();
         test_public_word_persistence_interface();
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"bloom_filter maps and checks hashes">
@@ -440,4 +440,4 @@ struct jh::test::tiny_test::session<"test module test_bloom_filter">
             jh::test::tiny_test::test<"bloom_filter maps and checks hashes">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_bloom_filter"> registration{};
-}
+} // namespace test

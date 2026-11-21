@@ -53,4 +53,4 @@ namespace test::ipc_state {
     [[nodiscard]] inline bool flow_has(const std::uint64_t bits) {
         return (flow_snapshot() & bits) == bits;
     }
-}
+} // namespace test::ipc_state

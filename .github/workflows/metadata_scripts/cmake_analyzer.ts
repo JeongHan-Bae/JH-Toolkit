@@ -6,6 +6,9 @@ import type { CMakeAstPort } from './cmake_ast.ts';
 import type { Evidence, Target, PackageDep, FetchDep, InstallProfile, Component, ScanCtx } from './report_types.ts';
 import type { CMakeNode, CMakeCommand } from './cmake_ast.ts';
 import type { MetadataConfig, ComponentConfig } from './metadata_config.ts';
+import { safeFetchName } from './fetch_safety.ts';
+import { parseCpmGithubUri } from './cpm_uri.ts';
+import { expandCMakeVariables, linkTargets } from './cmake_values.ts';
 
 export type AnalyzedCommand = { command: CMakeCommand; condition: string };
 
@@ -36,6 +39,16 @@ export function analyzeAst(nodes: CMakeNode[], outer: string[] = []): AnalyzedCo
 export function createMetadataAnalyzer(config: { root: string; astPort: CMakeAstPort; fetchExternal: boolean; scanCached: boolean; metadata: MetadataConfig }) {
   const { root, astPort, fetchExternal, scanCached, metadata } = config;
 const COMPONENTS = metadata.components;
+
+const analyzedFiles = new Map<string, AnalyzedCommand[]>();
+function commandsIn(file: string): AnalyzedCommand[] {
+  let commands = analyzedFiles.get(file);
+  if (!commands) {
+    commands = analyzeAst(astPort.parse(readFileSync(file, 'utf8'), file));
+    analyzedFiles.set(file, commands);
+  }
+  return commands;
+}
 
 const externalSources: Array<{ root: string; name: string }> = [];
 function rel(file: string): string {
@@ -72,29 +85,23 @@ class Scanner {
   evidence(file: string, cmd: CMakeCommand, cond: string): Evidence { return evidence(file, cmd.line, cond); }
   warn(message: string) { if (!this.warnings.includes(message)) this.warnings.push(message); }
   replace(s: string, ctx: ScanCtx): string {
-    let out = s;
     const vars = new Map(this.vars);
     vars.set('CMAKE_CURRENT_LIST_DIR', dirname(this.currentFile));
     vars.set('CMAKE_CURRENT_SOURCE_DIR', ctx.sourceDir);
     vars.set('PROJECT_SOURCE_DIR', ctx.projectDir);
-    for (let i = 0; i < 4; i++) {
-      const next = out.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)}/g, (full, key: string) => vars.has(key) ? vars.get(key)! : full);
-      if (next === out) break;
-      out = next;
-    }
-    return out;
+    return expandCMakeVariables(s, vars);
   }
   currentFile = '';
   validFile(file: string): boolean { return inside(root, file) || [...this.externalDirectories].some(dir => inside(dir, file)); }
   scan(file: string, ctx: ScanCtx) {
     file = resolve(file);
     if (!existsSync(file) || !this.validFile(file)) return;
-    const key = `${file}\0${ctx.extraConditions.join('&')}`;
+    const key = JSON.stringify([file, ctx.extraConditions]);
     if (this.scanned.has(key) || this.active.has(file)) return;
     if (this.scanned.size >= 1500) throw new Error('CMake source scan limit exceeded (1500 files)');
     this.active.add(file); this.scanned.add(key);
     try {
-      const cmds = analyzeAst(astPort.parse(readFileSync(file, 'utf8'), file));
+      const cmds = commandsIn(file);
       for (const { command: cmd, condition } of cmds) {
         this.currentFile = file;
         const cond = [...ctx.extraConditions, condition].filter(Boolean).join(' AND ');
@@ -186,9 +193,14 @@ class Scanner {
         }
         if (cmd.name === 'cpmaddpackage' || cmd.name === 'cpmfindpackage') {
           const kv = this.kv(a, ctx);
-          const name = kv.NAME ?? kv.GITHUB_REPOSITORY?.split('/').at(-1) ?? kv.GIT_REPOSITORY?.split('/').at(-1)?.replace(/\.git$/, '') ?? /^gh:([^@]+)@/.exec(kv.URI ?? '')?.[1].split('/').at(-1);
+          const uri = parseCpmGithubUri(kv.URI);
+          const name = kv.NAME ?? kv.GITHUB_REPOSITORY?.split('/').at(-1) ??
+            kv.GIT_REPOSITORY?.split('/').at(-1)?.replace(/\.git$/, '') ?? uri?.name;
           if (name) this.packages.set(`CPM:${name}:${ev.file}:${ev.line}`, {
-            name, version: kv.VERSION ?? kv.GIT_TAG ?? /^gh:[^@]+@([^#]+)/.exec(kv.URI ?? '')?.[1], method: cmd.name === 'cpmaddpackage' ? 'CPMAddPackage' : 'CPMFindPackage', repository: kv.GIT_REPOSITORY ?? (kv.GITHUB_REPOSITORY ? `https://github.com/${kv.GITHUB_REPOSITORY}` : /^gh:([^@]+)@/.exec(kv.URI ?? '') ? `https://github.com/${/^gh:([^@]+)@/.exec(kv.URI ?? '')![1]}` : undefined),
+            name, version: kv.VERSION ?? kv.GIT_TAG ?? uri?.version,
+            method: cmd.name === 'cpmaddpackage' ? 'CPMAddPackage' : 'CPMFindPackage',
+            repository: kv.GIT_REPOSITORY ?? (kv.GITHUB_REPOSITORY
+              ? `https://github.com/${kv.GITHUB_REPOSITORY}` : uri?.repository),
             condition: cond, file: ev.file, line: ev.line
           });
         }
@@ -231,10 +243,7 @@ class Scanner {
     return out;
   }
   expandLink(raw: string, ctx: ScanCtx): string[] {
-    let val = this.replace(raw, ctx);
-    if (/^\$<(?:BUILD_INTERFACE|INSTALL_INTERFACE|LINK_ONLY):(.+)>$/.test(val)) val = val.replace(/^\$<[^:]+:(.*)>$/, '$1');
-    if (/\$<|\$\{|^\$|^[-/]|^(?:\.|\d|::)/.test(val)) return [];
-    return val.split(';').filter(s => s && s !== 'NOTFOUND');
+    return linkTargets(this.replace(raw, ctx));
   }
   scanCachedFetch(dep: FetchDep, ctx: ScanCtx): void {
     const name = dep.name.toLowerCase();
@@ -253,9 +262,14 @@ class Scanner {
       this.warn(`Cannot safely fetch ${dep.name}: missing supported GitHub HTTPS repository or pinned GIT_TAG`);
       return;
     }
+    if (!safeFetchName(dep.name)) {
+      this.warn(`Cannot safely fetch ${dep.name}: dependency name is not a directory component`);
+      return;
+    }
     const tmp = mkdtempSync(join(tmpdir(), 'jh-cmake-'));
     this.temps.push(tmp);
-    const dest = join(tmp, dep.name);
+    const dest = resolve(tmp, dep.name);
+    if (!inside(tmp, dest) || dest === tmp) throw new Error(`Invalid fetch directory for ${dep.name}`);
     const cmake = resolve(dest, dep.sourceSubdir ?? '.', 'CMakeLists.txt');
     if (!inside(dest, cmake)) throw new Error(`Invalid SOURCE_SUBDIR for ${dep.name}`);
     try {
@@ -269,7 +283,7 @@ class Scanner {
   }
   releaseProfiles(): InstallProfile[] {
     const file = join(root, 'cmake', 'jh-toolkit-components.cmake');
-    const commands = analyzeAst(astPort.parse(readFileSync(file, 'utf8'), file)).map(item => item.command);
+    const commands = commandsIn(file).map(item => item.command);
     const command = commands.find(cmd => cmd.name === 'set_property' &&
       cmd.args[0]?.toUpperCase() === 'CACHE' && cmd.args[1] === 'JH_TOOLKIT_COMPONENTS' &&
       cmd.args[2]?.toUpperCase() === 'PROPERTY' && cmd.args[3]?.toUpperCase() === 'STRINGS');

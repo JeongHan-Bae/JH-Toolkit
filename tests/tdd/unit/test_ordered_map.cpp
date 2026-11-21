@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <memory_resource>
 #include <random>
@@ -34,7 +34,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((s.count(9) == 0)), "s.count(9) == 0");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"basic set insert and iteration">
     : jh::test::tiny_test::test_definition<"basic set insert and iteration", &::test::tiny_test_case_1> {};
@@ -45,7 +45,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -73,7 +73,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((it->second == 20)), "it->second == 20");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"basic map insert and operator[]">
     : jh::test::tiny_test::test_definition<"basic map insert and operator[]", &::test::tiny_test_case_2> {};
@@ -84,7 +84,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -106,7 +106,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((s.count(4) == 1)), "s.count(4) == 1");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"set erase and iterator behavior">
     : jh::test::tiny_test::test_definition<"set erase and iterator behavior", &::test::tiny_test_case_3> {};
@@ -117,7 +117,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -137,7 +137,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>(((r == s.end() || *r == 6))), "(r == s.end() || *r == 6)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bounds functions">
     : jh::test::tiny_test::test_definition<"bounds functions", &::test::tiny_test_case_4> {};
@@ -148,7 +148,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -164,7 +164,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((v == std::vector<int>{5, 4, 3, 2, 1})), "v == std::vector<int>{5, 4, 3, 2, 1}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"reverse iterator">
     : jh::test::tiny_test::test_definition<"reverse iterator", &::test::tiny_test_case_5> {};
@@ -175,7 +175,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 5"> registration_5{};
-}
+} // namespace test
 
 
 
@@ -195,7 +195,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((v == std::vector<int>{0, 1, 2, 3, 4})), "v == std::vector<int>{0, 1, 2, 3, 4}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"copy and move constructors">
     : jh::test::tiny_test::test_definition<"copy and move constructors", &::test::tiny_test_case_6> {};
@@ -206,7 +206,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 6"> registration_6{};
-}
+} // namespace test
 
 
 
@@ -237,7 +237,7 @@ void tiny_test_case_7() {
     })), "v == std::vector<std::pair<int, std::string>>{\n            {1, \"one\"},\n            {2, \"two\"}\n    }");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"map emplace">
     : jh::test::tiny_test::test_definition<"map emplace", &::test::tiny_test_case_7> {};
@@ -248,7 +248,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 7"> registration_7{};
-}
+} // namespace test
 
 
 
@@ -271,7 +271,7 @@ void tiny_test_case_8() {
     jh::test::tiny_test::expect(static_cast<bool>((v == std::vector<int>{1, 3})), "v == std::vector<int>{1, 3}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"set emplace">
     : jh::test::tiny_test::test_definition<"set emplace", &::test::tiny_test_case_8> {};
@@ -282,7 +282,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 8"> registration_8{};
-}
+} // namespace test
 
 
 
@@ -311,7 +311,7 @@ void tiny_test_case_9() {
     })), "v == std::vector<std::pair<int, int>>{\n            {1, 100},\n            {2, 20}\n    }");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"map insert_or_assign">
     : jh::test::tiny_test::test_definition<"map insert_or_assign", &::test::tiny_test_case_9> {};
@@ -322,7 +322,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 9"> registration_9{};
-}
+} // namespace test
 
 
 
@@ -403,7 +403,7 @@ void tiny_test_case_10() {
     }
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"from_sorted basic ordering and lookup">
     : jh::test::tiny_test::test_definition<"from_sorted basic ordering and lookup", &::test::tiny_test_case_10> {};
@@ -414,7 +414,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 10"> registration_10{};
-}
+} // namespace test
 
 
 
@@ -476,7 +476,7 @@ void tiny_test_case_11() {
     })), "v == std::vector<std::pair<int, std::string>>{\n            {1, \"one\"},\n            {2, \"two\"},\n            {3, \"three\"},\n            {4, \"four\"},\n            {5, \"five\"}\n    }");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"map insert with various pair-like types">
     : jh::test::tiny_test::test_definition<"map insert with various pair-like types", &::test::tiny_test_case_11> {};
@@ -487,7 +487,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 11"> registration_11{};
-}
+} // namespace test
 
 
 
@@ -516,7 +516,7 @@ void tiny_test_case_12() {
     })), "out == std::vector<std::pair<int, std::string>>{\n            {1, \"aaa\"},\n            {2, \"bbb\"},\n            {3, \"ccc\"},\n            {4, \"ddd\"}\n    }");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"map range construction follows insert semantics">
     : jh::test::tiny_test::test_definition<"map range construction follows insert semantics", &::test::tiny_test_case_12> {};
@@ -527,7 +527,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 12"> registration_12{};
-}
+} // namespace test
 
 
 
@@ -577,7 +577,7 @@ void tiny_test_case_13() {
     jh::test::tiny_test::expect(static_cast<bool>((mp.find(5) == mp.end())), "mp.find(5) == mp.end()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"map from_sorted with tuple<K,V> input">
     : jh::test::tiny_test::test_definition<"map from_sorted with tuple<K,V> input", &::test::tiny_test_case_13> {};
@@ -588,7 +588,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 13"> registration_13{};
-}
+} // namespace test
 
 
 
@@ -708,7 +708,7 @@ void tiny_test_case_14_section_4() { tiny_test_case_14_body(4); }
 void tiny_test_case_14_section_5() { tiny_test_case_14_body(5); }
 void tiny_test_case_14_section_6() { tiny_test_case_14_body(6); }
 void tiny_test_case_14_section_7() { tiny_test_case_14_body(7); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / ordered_set basic size/empty and clear behavior">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / ordered_set basic size/empty and clear behavior", &::test::tiny_test_case_14_section_1> {};
@@ -719,7 +719,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 14"> registration_14{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / ordered_map basic size/empty and clear behavior">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / ordered_map basic size/empty and clear behavior", &::test::tiny_test_case_14_section_2> {};
@@ -730,7 +730,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 15"> registration_15{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / reserve does not affect size or contents">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / reserve does not affect size or contents", &::test::tiny_test_case_14_section_3> {};
@@ -741,7 +741,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 16"> registration_16{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / reserve for map preserves elements">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / reserve for map preserves elements", &::test::tiny_test_case_14_section_4> {};
@@ -752,7 +752,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 17"> registration_17{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / shrink_to_fit does not change size or ordering">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / shrink_to_fit does not change size or ordering", &::test::tiny_test_case_14_section_5> {};
@@ -763,7 +763,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 18">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 18"> registration_18{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / shrink_to_fit for map preserves structure">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / shrink_to_fit for map preserves structure", &::test::tiny_test_case_14_section_6> {};
@@ -774,7 +774,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 19">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 19"> registration_19{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"container capacity-related utility functions / map at() throws for missing keys">
     : jh::test::tiny_test::test_definition<"container capacity-related utility functions / map at() throws for missing keys", &::test::tiny_test_case_14_section_7> {};
@@ -785,7 +785,7 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 20">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 20"> registration_20{};
-}
+} // namespace test
 
 
 
@@ -819,7 +819,7 @@ void tiny_test_case_15() {
     jh::test::tiny_test::expect(static_cast<bool>((from_map == expected)), "from_map == expected");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"string ordered_map basic ordering and uniqueness">
     : jh::test::tiny_test::test_definition<"string ordered_map basic ordering and uniqueness", &::test::tiny_test_case_15> {};
@@ -830,6 +830,6 @@ struct jh::test::tiny_test::session<"test module test_ordered_map case 21">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_ordered_map case 21"> registration_21{};
-}
+} // namespace test
 
 

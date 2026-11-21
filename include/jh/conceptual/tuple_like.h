@@ -116,7 +116,7 @@ namespace jh::concepts {
         constexpr bool tuple_like_impl(std::index_sequence<I...>) {
             return (tuple_element_compatible<U, I> && ...);
         }
-    }
+    } // namespace detail
 
     /**
      * @brief Concept recognizing <em>tuple-like</em> types.

@@ -2,11 +2,11 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     void duplicate_member_body() { tiny_test::expect(true); }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"duplicate member">

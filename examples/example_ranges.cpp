@@ -19,7 +19,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 #include <algorithm>
 #include <iostream>
@@ -50,7 +50,7 @@ namespace example::simulated {
             };
         }
     };
-}
+} // namespace example::simulated
 
 namespace example {
 

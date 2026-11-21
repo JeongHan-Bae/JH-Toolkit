@@ -64,4 +64,4 @@
  *
  * @see jh::pod::pod_like
  */
-namespace jh::pod {}
+namespace jh::pod {} // namespace jh::pod

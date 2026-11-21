@@ -92,4 +92,4 @@
 #else
 #  define JH_INTERNAL_SHOULD_DEFINE 1
 #  define JH_INLINE inline
-#endif
+#endif // branches: implementation build, declaration-only, and header-only modes

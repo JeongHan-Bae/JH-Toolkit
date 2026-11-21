@@ -6,4 +6,4 @@ namespace {
     using invalid_copy = decltype(
         jh::runtime_arr<int>(std::declval<const jh::runtime_arr<int> &>())
     );
-}
+} // anonymous namespace

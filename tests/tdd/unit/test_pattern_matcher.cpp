@@ -12,7 +12,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     using namespace jh;
@@ -320,7 +320,7 @@ namespace test {
                           !assigned.match("other"),
                           "move assignment replaces the matcher index");
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"routes and captures">
@@ -373,4 +373,4 @@ struct jh::test::tiny_test::session<"pattern matcher">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"pattern matcher"> registered_session{};
-}
+} // namespace test

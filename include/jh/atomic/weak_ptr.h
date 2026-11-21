@@ -40,7 +40,7 @@ namespace jh::atomic {
         static constexpr bool is_always_lock_free = std::atomic<value_type>::is_always_lock_free;
 #else
         static constexpr bool is_always_lock_free = false;
-#endif
+#endif // branches: atomic lock-free trait and false mutex fallback
 
         /// @brief Construct an empty slot.
         weak_ptr() noexcept = default;
@@ -65,7 +65,7 @@ namespace jh::atomic {
             return value_.is_lock_free();
 #else
             return false;
-#endif
+#endif // branches: atomic weak-pointer specialization and mutex fallback
         }
 
         /// @brief Read a weak snapshot using a valid load order.
@@ -76,7 +76,7 @@ namespace jh::atomic {
             (void) order;
             std::lock_guard<std::mutex> lock(mutex_);
             return value_;
-#endif
+#endif // branches: atomic weak-pointer specialization and mutex fallback
         }
 
         /// @brief Read a weak snapshot with sequential consistency.
@@ -90,7 +90,7 @@ namespace jh::atomic {
             (void) order;
             std::lock_guard<std::mutex> lock(mutex_);
             value_ = std::move(desired);
-#endif
+#endif // branches: atomic weak-pointer specialization and mutex fallback
         }
 
         /// @brief Publish a weak handle and return this slot.
@@ -108,7 +108,7 @@ namespace jh::atomic {
             std::lock_guard<std::mutex> lock(mutex_);
             value_.swap(desired);
             return desired;
-#endif
+#endif // branches: atomic weak-pointer specialization and mutex fallback
         }
 
     private:
@@ -117,6 +117,6 @@ namespace jh::atomic {
 #else
         mutable std::mutex mutex_;
         value_type value_;
-#endif
+#endif // branches: atomic and mutex-protected weak-pointer storage
     };
-}
+} // namespace jh::atomic

@@ -1230,7 +1230,7 @@ namespace jh {
             return true;
 #else
             return false;
-#endif // JH_IS_STATIC_BUILD
+#endif // branches: static-library and header-only build detection
         }
     };
 
@@ -2171,7 +2171,7 @@ namespace jh {
     extern template
     class runtime_arr<bool, runtime_arr_helper::bool_flat_alloc>;
 
-#endif
+#endif // guard: extern template declarations for static builds
 #if JH_INTERNAL_SHOULD_DEFINE
 
     // ---- ctor ----
@@ -2294,7 +2294,7 @@ namespace jh {
         std::size_t i = 0;
         for (bool v: init)
             set(i++, v);
-    }
+    } // namespace jh
 
     // ---- pseudo-range ----
 
@@ -2328,10 +2328,10 @@ namespace jh {
         return true;
 #else
         return false;
-#endif // JH_IS_STATIC_BUILD
+#endif // branches: static-library and header-only build detection
     }
 
-#endif // JH_INTERNAL_SHOULD_DEFINE
+#endif // guard: implementation definitions in header-only or implementation builds
 } // namespace jh
 
 #include "jh/macros/header_end.h"

@@ -417,4 +417,4 @@ namespace jh::meta {
     constexpr bool operator!=(const std::optional<E>& lhs, const enum_case_v<E>& rhs) {
         return !rhs.matches(lhs);
     }
-}
+} // namespace jh::meta

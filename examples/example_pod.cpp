@@ -50,7 +50,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 namespace example {
 

@@ -1,4 +1,3 @@
-import { posix } from 'node:path';
 import type { CommentPort, FilePort, HeaderIssue } from './ports.ts';
 
 export function missingDocumentation(files: FilePort): string[] {
@@ -6,7 +5,7 @@ export function missingDocumentation(files: FilePort): string[] {
     if (!path.endsWith('.h')) return false;
     if (path.startsWith('include/jh/detail/')) return false;
     if (path === 'include/jh/macros/header_begin.h' || path === 'include/jh/macros/header_end.h') return false;
-    const doc = posix.join('docs', path.slice('include/jh/'.length).replace(/\.h$/, '.md'));
+    const doc = `docs/${path.slice('include/jh/'.length).replace(/\.h$/, '.md')}`;
     return !files.exists(doc);
   });
 }

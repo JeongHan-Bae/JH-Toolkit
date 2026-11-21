@@ -1,15 +1,17 @@
 import { Parser, Language } from 'web-tree-sitter';
 import { getWasmPath } from 'tree-sitter-wasm';
+import type { CMakeLexerPort, CMakeSyntaxNode } from './cmake_ast.ts';
 
-export type SyntaxNode = {
-  type: string;
-  text: string;
-  namedChildren: SyntaxNode[];
-  startPosition: { row: number };
-  hasError: boolean;
-};
-
-export type CMakeLexerPort = { lex(source: string, filename: string): SyntaxNode };
+function adapt(node: import('web-tree-sitter').Node): CMakeSyntaxNode {
+  return {
+    kind: node.type,
+    text: node.text,
+    line: node.startPosition.row + 1,
+    startIndex: node.startIndex,
+    endIndex: node.endIndex,
+    children: node.namedChildren.map(adapt),
+  };
+}
 
 /** Initialize the npm WASM grammar and expose its syntax tree. */
 export async function createCMakeLexer(): Promise<CMakeLexerPort> {
@@ -20,7 +22,7 @@ export async function createCMakeLexer(): Promise<CMakeLexerPort> {
     lex(source, filename) {
       const tree = parser.parse(source);
       if (!tree || tree.rootNode.hasError) throw new Error(`Invalid CMake syntax in ${filename}`);
-      return tree.rootNode as SyntaxNode;
+      return adapt(tree.rootNode);
     },
   };
 }

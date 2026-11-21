@@ -150,7 +150,7 @@ namespace jh {
             -> decltype(hash(value)) {
             return hash(value);
         }
-    }
+    } // namespace hash_detail
 
     /**
      * @brief Behaviorally deduced hash functor.

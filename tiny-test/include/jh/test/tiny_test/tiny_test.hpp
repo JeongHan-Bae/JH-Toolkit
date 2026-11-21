@@ -261,7 +261,7 @@ namespace jh::test::tiny_test {
             ), ...);
             return unique_names(names);
         }
-    }
+    } // namespace detail
 
     /**
      * @brief Checks a condition and records a failure message in the active test result when false.
@@ -747,7 +747,7 @@ namespace jh::test::tiny_test {
         }
         return failures;
     }
-}
+} // namespace jh::test::tiny_test
 
 #ifdef TINY_TEST_MAIN
 /**
@@ -757,4 +757,4 @@ namespace jh::test::tiny_test {
 int main(int argc, char** argv) {
     return jh::test::tiny_test::tiny_main(argc, argv);
 }
-#endif
+#endif // guard: standalone tiny-test entry point

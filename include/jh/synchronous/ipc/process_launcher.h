@@ -183,7 +183,7 @@
 
 #ifndef JH_INTERPROCESS_ALLOW_PARENT_PATH
 #define JH_INTERPROCESS_ALLOW_PARENT_PATH 0
-#endif
+#endif // guard: default parent-path allowance
 
 #include "jh/macros/platform.h"
 #include "jh/metax/expected.h"
@@ -209,7 +209,7 @@
 #include <unistd.h>   // close, fork, execl, read, write, _exit
 #include <sys/wait.h> // waitpid
 
-#endif
+#endif // guard: Windows and POSIX process API handling
 
 
 namespace jh::sync::ipc {
@@ -225,8 +225,8 @@ namespace jh::sync::ipc {
             }
             return pid;
         }
-    }
-#endif
+    } // namespace detail
+#endif // guard: POSIX child-process and signal handling
 
     /**
      * @brief Describes why a launched process did not produce a normal exit value.
@@ -279,68 +279,68 @@ namespace jh::sync::ipc {
 #ifdef SIGBUS
         /// @brief POSIX signal number SIGBUS.
         signal_bus_error [[maybe_unused]] = SIGBUS,
-#endif
+#endif // guard: SIGBUS signal enumeration when available
 #ifdef SIGTRAP
         /// @brief Platform signal number SIGTRAP.
         signal_trap [[maybe_unused]] = SIGTRAP,
-#endif
+#endif // guard: SIGTRAP signal enumeration when available
 #ifdef SIGURG
         /// @brief Platform signal number SIGURG.
         signal_urgent_socket [[maybe_unused]] = SIGURG,
-#endif
+#endif // guard: SIGURG signal enumeration when available
 #ifdef SIGXCPU
         /// @brief Platform signal number SIGXCPU.
         signal_cpu_limit [[maybe_unused]] = SIGXCPU,
-#endif
+#endif // guard: SIGXCPU signal enumeration when available
 #ifdef SIGXFSZ
         /// @brief Platform signal number SIGXFSZ.
         signal_file_size_limit [[maybe_unused]] = SIGXFSZ,
-#endif
+#endif // guard: SIGXFSZ signal enumeration when available
 #ifdef SIGVTALRM
         /// @brief Platform signal number SIGVTALRM.
         signal_virtual_alarm [[maybe_unused]] = SIGVTALRM,
-#endif
+#endif // guard: SIGVTALRM signal enumeration when available
 #ifdef SIGPROF
         /// @brief Platform signal number SIGPROF.
         signal_profiling_alarm [[maybe_unused]] = SIGPROF,
-#endif
+#endif // guard: SIGPROF signal enumeration when available
 #ifdef SIGWINCH
         /// @brief Platform signal number SIGWINCH.
         signal_window_change [[maybe_unused]] = SIGWINCH,
-#endif
+#endif // guard: SIGWINCH signal enumeration when available
 #ifdef SIGPOLL
         /// @brief Platform signal number SIGPOLL.
         signal_poll [[maybe_unused]] = SIGPOLL,
-#endif
+#endif // guard: SIGPOLL signal enumeration when available
 #ifdef SIGSYS
         /// @brief Platform signal number SIGSYS.
         signal_bad_system_call [[maybe_unused]] = SIGSYS,
-#endif
+#endif // guard: SIGSYS signal enumeration when available
 #ifdef SIGEMT
         /// @brief Platform signal number SIGEMT.
         signal_emulator_trap [[maybe_unused]] = SIGEMT,
-#endif
+#endif // guard: SIGEMT signal enumeration when available
 #ifdef SIGINFO
         /// @brief Platform signal number SIGINFO.
         signal_information [[maybe_unused]] = SIGINFO,
-#endif
+#endif // guard: SIGINFO signal enumeration when available
 #ifdef SIGIOT
         /// @brief Platform signal number SIGIOT.
         signal_iot [[maybe_unused]] = SIGIOT,
-#endif
+#endif // guard: SIGIOT signal enumeration when available
 #ifdef SIGIO
         /// @brief Platform signal number SIGIO.
         signal_io [[maybe_unused]] = SIGIO,
-#endif
+#endif // guard: SIGIO signal enumeration when available
 #ifdef SIGPWR
         /// @brief Platform signal number SIGPWR.
         signal_power_failure [[maybe_unused]] = SIGPWR,
-#endif
+#endif // guard: SIGPWR signal enumeration when available
 #ifdef SIGSTKFLT
         /// @brief Platform signal number SIGSTKFLT.
         signal_stack_fault [[maybe_unused]] = SIGSTKFLT,
-#endif
-#endif
+#endif // guard: SIGSTKFLT signal enumeration when available
+#endif // guard: POSIX child-process and signal handling
         /// @brief The child stopped without returning a normal process exit code.
         abnormal_termination = 0x7FFFFFFEu,
         /// @brief The operating system could not provide a child process status.
@@ -383,7 +383,7 @@ namespace jh::sync::ipc {
         return process_exit_is_signal(error) &&
                (static_cast<std::uint32_t>(error) & process_exit_core_dump_mask) != 0;
     }
-#endif
+#endif // guard: POSIX child-process and signal handling
 
     /**
      * @brief Normal process exit code or an abnormal termination or wait error.
@@ -475,7 +475,7 @@ namespace jh::sync::ipc {
                     return false;
             }
         }
-#endif
+#endif // guard: Windows process API handling
 
     public:
         process_launcher() = delete;                                    ///< Not constructible.
@@ -551,7 +551,7 @@ namespace jh::sync::ipc {
 #if IS_WINDOWS
                 if (pi_.hProcess) CloseHandle(pi_.hProcess);
                 if (pi_.hThread)  CloseHandle(pi_.hThread);
-#endif
+#endif // guard: Windows process API handling
             }
 
             /**
@@ -612,13 +612,13 @@ namespace jh::sync::ipc {
                     auto error = static_cast<std::uint32_t>(WTERMSIG(status));
 #ifdef WCOREDUMP
                     if (WCOREDUMP(status)) error |= process_exit_core_dump_mask;
-#endif
+#endif // guard: core-dump status detection when supported
                     exit_result_ = jh::meta::unexpected{static_cast<process_exit_error>(error)};
                 } else {
                     exit_result_ = jh::meta::unexpected{process_exit_error::abnormal_termination};
                 }
                 return exit_result_;
-#endif
+#endif // guard: Windows and POSIX process API handling
             }
 
         private:
@@ -629,13 +629,13 @@ namespace jh::sync::ipc {
                     PROCESS_INFORMATION pi
 #else
                     pid_t pid
-#endif
+#endif // branches: Windows process handles and POSIX process identifiers
             )
 #if IS_WINDOWS
             : pi_(pi)
 #else
                     : pid_(pid)
-#endif
+#endif // branches: Windows process handles and POSIX process identifiers
             {}
 
             bool waited_{false};
@@ -645,7 +645,7 @@ namespace jh::sync::ipc {
             PROCESS_INFORMATION pi_{};
 #elif IS_POSIX
             pid_t pid_{};
-#endif
+#endif // guard: Windows and POSIX process API handling
 
             void move_from(handle &&other) noexcept {
                 // avoid moving from invalid or already-waited handles
@@ -662,7 +662,7 @@ namespace jh::sync::ipc {
 #elif IS_POSIX
                 pid_ = other.pid_;
                 other.pid_ = -1;
-#endif
+#endif // guard: Windows and POSIX process API handling
                 // mark source as waited
                 waited_ = false;
                 other.waited_ = true;
@@ -830,7 +830,7 @@ namespace jh::sync::ipc {
             }
 
             return handle{pid};
-#endif
+#endif // guard: Windows and POSIX process API handling
         }
     };
 

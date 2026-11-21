@@ -77,4 +77,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the original boolean values are restored", &RuntimeArrBoolSteps::values_match>
     >;
-}
+} // namespace jh_toolkit_bdd

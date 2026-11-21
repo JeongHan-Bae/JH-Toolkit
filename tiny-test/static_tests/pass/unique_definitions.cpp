@@ -2,12 +2,12 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     void unique_one() { tiny_test::expect(true); }
     void unique_two() { tiny_test::expect_not(false); }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"unique test one">

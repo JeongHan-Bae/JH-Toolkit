@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include "jh/concurrency"
 #include "jh/macros/platform.h"
@@ -46,7 +46,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((box.read([](const test::Counter &c) { return c.value; }) == 123)), "box.read([](const test::Counter &c) { return c.value; }) == 123");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ_box construct from shared_ptr">
     : jh::test::tiny_test::test_definition<"occ_box construct from shared_ptr", &::test::tiny_test_case_1> {};
@@ -57,7 +57,7 @@ struct jh::test::tiny_test::session<"test module test_occ case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_occ case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -88,7 +88,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((box.read([](const test::Counter &c) { return c.value; }) == 88)), "box.read([](const test::Counter &c) { return c.value; }) == 88");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ_box basic read/write">
     : jh::test::tiny_test::test_definition<"occ_box basic read/write", &::test::tiny_test_case_2> {};
@@ -99,7 +99,7 @@ struct jh::test::tiny_test::session<"test module test_occ case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_occ case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -112,7 +112,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((v2 > v1)), "v2 > v1");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ_box get_version increases">
     : jh::test::tiny_test::test_definition<"occ_box get_version increases", &::test::tiny_test_case_3> {};
@@ -123,7 +123,7 @@ struct jh::test::tiny_test::session<"test module test_occ case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_occ case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -148,7 +148,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((b.read([](const test::Counter &c) { return c.value; }) == 22)), "b.read([](const test::Counter &c) { return c.value; }) == 22");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ_box apply_to with two boxes">
     : jh::test::tiny_test::test_definition<"occ_box apply_to with two boxes", &::test::tiny_test_case_4> {};
@@ -159,7 +159,7 @@ struct jh::test::tiny_test::session<"test module test_occ case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_occ case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -191,7 +191,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((resB.name == "Bob-updated")), "resB.name == \"Bob-updated\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ_box apply_to_ptr with two boxes">
     : jh::test::tiny_test::test_definition<"occ_box apply_to_ptr with two boxes", &::test::tiny_test_case_5> {};
@@ -202,7 +202,7 @@ struct jh::test::tiny_test::session<"test module test_occ case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_occ case 5"> registration_5{};
-}
+} // namespace test
 
 
 
@@ -227,7 +227,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((b.read([](const test::Counter &c) { return c.value; }) == 10 + add_b)), "b.read([](const test::Counter &c) { return c.value; }) == 10 + add_b");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"occ_box apply_to with lambda captures">
     : jh::test::tiny_test::test_definition<"occ_box apply_to with lambda captures", &::test::tiny_test_case_6> {};
@@ -238,7 +238,7 @@ struct jh::test::tiny_test::session<"test module test_occ case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_occ case 6"> registration_6{};
-}
+} // namespace test
 
 
 namespace test {
@@ -330,7 +330,7 @@ namespace test {
         expect(second.try_read([](const int &value) { return value; }).has_value(),
                "callback failure releases second flag");
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"occ_box multi commit flags">
@@ -341,4 +341,4 @@ struct jh::test::tiny_test::session<"test module test_occ case 7">
           "test module test_occ case 7", jh::test::tiny_test::test<"occ_box multi commit flags">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"test module test_occ case 7"> registration_7{};
-}
+} // namespace test

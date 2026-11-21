@@ -222,4 +222,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the pear key remains definitely absent", &BloomFilterRoundtripSteps::source_value_absent>
     >;
-}
+} // namespace jh_toolkit_bdd

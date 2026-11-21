@@ -80,4 +80,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the restored flag set contains no enabled bits", &BitflagsSteps::no_bits_are_enabled>
     >;
-}
+} // namespace jh_toolkit_bdd

@@ -297,7 +297,7 @@ namespace jh_toolkit_bdd::controller_sim {
             return response;
         }
     };
-}
+} // namespace jh_toolkit_bdd::controller_sim
 
 namespace jh_toolkit_bdd {
     class PatternMatcherControllerSteps final {
@@ -366,4 +366,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the JSON response field <string> is <string>", &PatternMatcherControllerSteps::response_json_field_is>
     >;
-}
+} // namespace jh_toolkit_bdd

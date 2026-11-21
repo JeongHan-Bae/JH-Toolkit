@@ -11,4 +11,4 @@ namespace {
     >;
 
     definition invalid_definition;
-}
+} // anonymous namespace

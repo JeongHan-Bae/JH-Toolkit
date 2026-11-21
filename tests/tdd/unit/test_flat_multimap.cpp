@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <random>
 #include <vector>
@@ -26,7 +26,7 @@ namespace helper{
         return v;
     }
 
-} // namespace
+} // namespace helper
 
 
 namespace test {
@@ -50,7 +50,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((helper::dump_multimap(fm) == helper::dump_multimap(sm))), "helper::dump_multimap(fm) == helper::dump_multimap(sm)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"basic insertion and ordering equivalence">
     : jh::test::tiny_test::test_definition<"basic insertion and ordering equivalence", &::test::tiny_test_case_1> {};
@@ -61,7 +61,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -85,7 +85,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((fv == sv)), "fv == sv");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"duplicate key equal_range behavior">
     : jh::test::tiny_test::test_definition<"duplicate key equal_range behavior", &::test::tiny_test_case_2> {};
@@ -96,7 +96,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -117,7 +117,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((helper::dump_multimap(fm) == helper::dump_multimap(sm))), "helper::dump_multimap(fm) == helper::dump_multimap(sm)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"erase by key equivalence">
     : jh::test::tiny_test::test_definition<"erase by key equivalence", &::test::tiny_test_case_3> {};
@@ -128,7 +128,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -156,7 +156,7 @@ void tiny_test_case_4() {
     }
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"find behavior equivalence">
     : jh::test::tiny_test::test_definition<"find behavior equivalence", &::test::tiny_test_case_4> {};
@@ -167,7 +167,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -191,7 +191,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((helper::dump_multimap(fm) == helper::dump_multimap(sm))), "helper::dump_multimap(fm) == helper::dump_multimap(sm)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"range erase equivalence">
     : jh::test::tiny_test::test_definition<"range erase equivalence", &::test::tiny_test_case_5> {};
@@ -202,7 +202,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 5"> registration_5{};
-}
+} // namespace test
 
 
 
@@ -220,7 +220,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect_throw<std::logic_error>([&]() { (void)(fm.erase(first, last)); }, "throws std::logic_error: fm.erase(first, last)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"range erase rejects inverted iterators">
     : jh::test::tiny_test::test_definition<"range erase rejects inverted iterators", &::test::tiny_test_case_6> {};
@@ -231,7 +231,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 6"> registration_6{};
-}
+} // namespace test
 
 
 
@@ -248,7 +248,7 @@ void tiny_test_case_7() {
     jh::test::tiny_test::expect(static_cast<bool>((helper::dump_multimap(fm) == helper::dump_multimap(sm))), "helper::dump_multimap(fm) == helper::dump_multimap(sm)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"bulk construction then sort equivalence">
     : jh::test::tiny_test::test_definition<"bulk construction then sort equivalence", &::test::tiny_test_case_7> {};
@@ -259,7 +259,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 7"> registration_7{};
-}
+} // namespace test
 
 
 
@@ -283,7 +283,7 @@ void tiny_test_case_8() {
     jh::test::tiny_test::expect(static_cast<bool>((helper::dump_multimap(fm) == helper::dump_multimap(sm))), "helper::dump_multimap(fm) == helper::dump_multimap(sm)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"emplace basic insertion equivalence">
     : jh::test::tiny_test::test_definition<"emplace basic insertion equivalence", &::test::tiny_test_case_8> {};
@@ -294,7 +294,7 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 8"> registration_8{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_9() {
@@ -312,7 +312,7 @@ void tiny_test_case_9() {
     fm.erase(fm.find(1));
     jh::test::tiny_test::expect(fm.find(2)->second.get() == held, "moving entries preserves pointee address");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"move-only values preserve ordering and ownership">
     : jh::test::tiny_test::test_definition<"move-only values preserve ordering and ownership", &::test::tiny_test_case_9> {};
@@ -323,5 +323,5 @@ struct jh::test::tiny_test::session<"test module test_flat_multimap case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_flat_multimap case 9"> registration_9{};
-}
+} // namespace test
 

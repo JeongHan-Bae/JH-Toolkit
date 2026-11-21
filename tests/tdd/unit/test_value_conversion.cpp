@@ -12,7 +12,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     struct dual_protocol {
@@ -127,7 +127,7 @@ namespace test {
         test_stream_protocol();
         test_view_containing_roundtrip();
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"value conversion protocols">
@@ -140,4 +140,4 @@ struct jh::test::tiny_test::session<"test module test_value_conversion">
             jh::test::tiny_test::test<"value conversion protocols">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_value_conversion"> registration{};
-}
+} // namespace test

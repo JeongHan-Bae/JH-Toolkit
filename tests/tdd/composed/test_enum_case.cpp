@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <algorithm>
 #include <compare>
@@ -76,7 +76,7 @@ namespace {
                ? current_rule.on_accept()
                : current_rule.on_reject();
     }
-}
+} // anonymous namespace
 
 
 namespace test {
@@ -105,7 +105,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((C::none<State>.matches(actual_optional))), "C::none<State>.matches(actual_optional)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enum_case matches dynamic enum and optional states">
     : jh::test::tiny_test::test_definition<"enum_case matches dynamic enum and optional states", &::test::tiny_test_case_1> {};
@@ -116,7 +116,7 @@ struct jh::test::tiny_test::session<"test module test_enum_case case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_enum_case case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -149,7 +149,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((C::any<State> == empty)), "C::any<State> == empty");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enum_case comparison with actual states means matching">
     : jh::test::tiny_test::test_definition<"enum_case comparison with actual states means matching", &::test::tiny_test_case_2> {};
@@ -160,7 +160,7 @@ struct jh::test::tiny_test::session<"test module test_enum_case case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_enum_case case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -198,7 +198,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((run_rule(none_rule->first, none_rule->second, std::optional<State>{State::Idle}) == "rejected:need-empty")), "run_rule(none_rule->first, none_rule->second, std::optional<State>{State::Idle}) == \"rejected:need-empty\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enum_case works as a hash key through jh::hash">
     : jh::test::tiny_test::test_definition<"enum_case works as a hash key through jh::hash", &::test::tiny_test_case_3> {};
@@ -209,7 +209,7 @@ struct jh::test::tiny_test::session<"test module test_enum_case case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_enum_case case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -241,7 +241,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((run_rule(none->first, none->second, std::optional<State>{}) == "accepted:empty")), "run_rule(none->first, none->second, std::optional<State>{}) == \"accepted:empty\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enum_case works with jh::flat_multimap ordered lookup">
     : jh::test::tiny_test::test_definition<"enum_case works with jh::flat_multimap ordered lookup", &::test::tiny_test_case_4> {};
@@ -252,7 +252,7 @@ struct jh::test::tiny_test::session<"test module test_enum_case case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_enum_case case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -266,7 +266,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((fallback.matches(std::optional<State>{}))), "fallback.matches(std::optional<State>{})");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"enum_case value_type aliases the concrete case type">
     : jh::test::tiny_test::test_definition<"enum_case value_type aliases the concrete case type", &::test::tiny_test_case_5> {};
@@ -277,5 +277,5 @@ struct jh::test::tiny_test::session<"test module test_enum_case case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_enum_case case 5"> registration_5{};
-}
+} // namespace test
 

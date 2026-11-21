@@ -68,7 +68,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 #include <cstdint>
 #include <exception>
@@ -214,7 +214,7 @@ namespace example {
 
             return result;
         }
-    }
+    } // namespace simulated
 
     void example_query_builder() {
         // Example of English, Chinese and URiMal(Joseonjok Korean)

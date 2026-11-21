@@ -10,7 +10,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     void construction_from_literals() {
@@ -92,7 +92,7 @@ namespace test {
         tiny_test::expect(default_pod_view == maximum_pod_view, "default and maximum counts agree for POD views");
         tiny_test::expect(default_pod_view == "world"_psv, "default POD view count reaches the string end");
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"t_str literal construction">
@@ -132,4 +132,4 @@ struct jh::test::tiny_test::session<"t_str unit tests">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"t_str unit tests"> t_str_tests{};
-}
+} // namespace test

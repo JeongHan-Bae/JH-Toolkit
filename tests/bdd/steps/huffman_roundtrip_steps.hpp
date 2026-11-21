@@ -107,4 +107,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the incompatible stream is rejected", &HuffmanSteps::current_codec_rejects_foreign_stream>
     >;
-}
+} // namespace jh_toolkit_bdd

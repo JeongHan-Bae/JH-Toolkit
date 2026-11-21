@@ -24,6 +24,8 @@ test('hygiene reads syntax comments and checks bytes and trailing newline', asyn
   const comments = await cppComments();
   strictEqual(comments.hasCopyright('const char *s = "@copyright";'), false);
   strictEqual(comments.hasCopyright('/** @copyright */\n#pragma once'), true);
+  strictEqual(comments.hasCopyright('#pragma once\n/** @copyright */'), false);
+  strictEqual(comments.hasCopyright('// @copyright\n#pragma once'), false);
   const issues = headerIssues(files, comments);
   strictEqual(issues.find(item => item.path === 'include/jh/widget.h')?.missingCopyright, false);
   strictEqual(issues.find(item => item.path === 'include/jh/detail/internal.h')?.missingCopyright, true);

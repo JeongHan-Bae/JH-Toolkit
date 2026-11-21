@@ -264,4 +264,4 @@ namespace jh::meta {
         }
     };
 
-}
+} // namespace jh::meta

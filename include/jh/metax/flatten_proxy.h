@@ -64,7 +64,7 @@ namespace jh::meta {
     namespace detail {
         template<typename Tuple>
         consteval bool tuple_materialize_noexcept();
-    }
+    } // namespace detail
 
     /**
      * @brief Flattens a tuple-like object into a fully materialized std::tuple.

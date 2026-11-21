@@ -119,6 +119,6 @@ namespace jh::macro {
         return func.substr(from, end - from);
 #else
         return "unknown";
-#endif
+#endif // branches: compiler type-name extraction and unknown fallback
     }
-}
+} // namespace jh::macro

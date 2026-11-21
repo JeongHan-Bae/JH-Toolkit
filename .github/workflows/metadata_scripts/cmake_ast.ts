@@ -6,3 +6,14 @@ export type CMakeNode =
   | { kind: 'definition'; body: CMakeNode[] };
 
 export type CMakeAstPort = { parse(source: string, filename: string): CMakeNode[] };
+
+export type CMakeSyntaxNode = {
+  kind: string;
+  text: string;
+  children: CMakeSyntaxNode[];
+  line: number;
+  startIndex: number;
+  endIndex: number;
+};
+
+export type CMakeLexerPort = { lex(source: string, filename: string): CMakeSyntaxNode };

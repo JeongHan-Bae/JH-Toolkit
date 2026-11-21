@@ -72,4 +72,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the recovered byte payload matches the original", &UriBinaryRoundtripSteps::payload_matches>
     >;
-}
+} // namespace jh_toolkit_bdd

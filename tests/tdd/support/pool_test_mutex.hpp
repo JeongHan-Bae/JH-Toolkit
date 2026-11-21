@@ -61,4 +61,4 @@ namespace test {
     };
 
     static_assert(jh::concepts::rw_mutex_like<pool_test_mutex>);
-}
+} // namespace test

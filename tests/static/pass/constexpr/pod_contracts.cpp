@@ -31,7 +31,7 @@ namespace test {
         int *data() const noexcept(false);
         std::size_t size() const noexcept;
     };
-}
+} // namespace test
 
 constexpr int checked_span_values[] = {1, 2, 3};
 constexpr pod::array<int, 3> checked_array{{3, 5, 7}};

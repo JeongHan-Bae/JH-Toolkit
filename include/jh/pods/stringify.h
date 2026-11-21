@@ -368,7 +368,7 @@ namespace jh::pod {
         inline void print_tuple_elements(std::ostream &os, const Tuple &t, std::index_sequence<Is...>) {
             ((os << (Is == 0 ? "" : ", ") << jh::pod::get<Is>(t)), ...);
         }
-    }
+    } // namespace detail
 
     template<streamable... Ts>
     /// @brief Writes the elements of a POD tuple to the output stream.

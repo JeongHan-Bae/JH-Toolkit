@@ -175,7 +175,7 @@
  */
 #ifndef JH_OCC_ENABLE_MULTI_COMMIT
 #define JH_OCC_ENABLE_MULTI_COMMIT 1
-#endif
+#endif // guard: default multi-commit feature setting
 
 #include "jh/atomic/shared_ptr.h"
 
@@ -232,7 +232,7 @@ namespace jh::conc {
                                std::tuple<Funcs...> &&,
                                std::index_sequence<I...>);
     } // namespace detail
-#endif
+#endif // guard: optional multi-commit support
 
     /**
      * @brief Generic container providing <strong>Optimistic Concurrency Control (OCC)</strong>.
@@ -311,7 +311,7 @@ namespace jh::conc {
         void publish_state(std::shared_ptr<state> desired) noexcept {
             state_.store(std::move(desired), std::memory_order_release);
         }
-#endif
+#endif // branches: multi-commit synchronization and single-commit fallback
 
 #if JH_OCC_ENABLE_MULTI_COMMIT
         /// @brief Grant internal helpers access to <code>state_</code> for multi-box atomic commit.
@@ -326,7 +326,7 @@ namespace jh::conc {
                                               std::tuple<Funcs...> &&,
                                               std::index_sequence<I...>);
 
-#endif
+#endif // guard: optional multi-commit support
 
     public:
         /// @brief Copy constructor: loads the source snapshot into a new box.
@@ -446,7 +446,7 @@ namespace jh::conc {
                 if (flag_.load(std::memory_order_acquire) == detail::commit_gate::multi) {
                     continue;
                 }
-#endif
+#endif // guard: optional multi-commit support
                 if (st1 == st2) return result;
             }
         }
@@ -503,7 +503,7 @@ namespace jh::conc {
                 }
 #else
                 if (st1 == st2) return result;
-#endif
+#endif // branches: multi-commit synchronization and single-commit fallback
             }
 
             for (std::uint32_t i = 1; i < static_cast<std::uint32_t>(retries); ++i) {
@@ -514,7 +514,7 @@ namespace jh::conc {
                 if (flag_.load(std::memory_order_acquire) == detail::commit_gate::multi) {
                     continue;
                 }
-#endif
+#endif // guard: optional multi-commit support
                 if (st1 == st2) return result;
             }
             return std::nullopt;
@@ -1006,6 +1006,6 @@ namespace jh::conc {
         }
     }
 
-#endif
+#endif // guard: optional multi-commit support
 
 } // namespace jh::conc

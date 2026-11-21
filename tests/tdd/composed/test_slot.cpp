@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include "jh/async"
 #include "jh/macros/platform.h"
@@ -80,7 +80,7 @@ void tiny_test_case_1() {
 
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Basic Test">
     : jh::test::tiny_test::test_definition<"Basic Test", &::test::tiny_test_case_1> {};
@@ -91,7 +91,7 @@ struct jh::test::tiny_test::session<"test module test_slot case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_slot case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -194,7 +194,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((count_occ("[slot coro] int = 10\n") == 1)), "count_occ(\"[slot coro] int = 10\\n\") == 1");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Conditional Start Test">
     : jh::test::tiny_test::test_definition<"Conditional Start Test", &::test::tiny_test_case_2> {};
@@ -205,7 +205,7 @@ struct jh::test::tiny_test::session<"test module test_slot case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_slot case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -319,7 +319,7 @@ void tiny_test_case_3() {
 
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Multi-Signal Single-Listener Test">
     : jh::test::tiny_test::test_definition<"Multi-Signal Single-Listener Test", &::test::tiny_test_case_3> {};
@@ -330,7 +330,7 @@ struct jh::test::tiny_test::session<"test module test_slot case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_slot case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -375,13 +375,13 @@ void tiny_test_case_4() {
 #if IS_GCC
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
-#endif
+#endif // guard: suppress GCC maybe-uninitialized warning for this test
             auto ev = co_await ml;
             auto idx = std::get<0>(ev);
             auto payload = std::get<1>(ev);
 #if IS_GCC
 #pragma GCC diagnostic pop
-#endif
+#endif // guard: restore GCC diagnostics after the slot test
             if (idx == 0) {
                 int v = std::get<int>(payload);
                 vec_int1.emplace_back(v);
@@ -449,7 +449,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((vec_str == expected_str)), "vec_str == expected_str");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Different-Type Event Test">
     : jh::test::tiny_test::test_definition<"Different-Type Event Test", &::test::tiny_test_case_4> {};
@@ -460,7 +460,7 @@ struct jh::test::tiny_test::session<"test module test_slot case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_slot case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -565,7 +565,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((vec_str == expected_strs)), "vec_str == expected_strs");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Two-Listener Switch Test">
     : jh::test::tiny_test::test_definition<"Two-Listener Switch Test", &::test::tiny_test_case_5> {};
@@ -576,7 +576,7 @@ struct jh::test::tiny_test::session<"test module test_slot case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_slot case 5"> registration_5{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_6() {
@@ -605,7 +605,7 @@ void tiny_test_case_6() {
     }
     jh::test::tiny_test::expect(moved_destroyed == 1, "moving a slot keeps one frame owner");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Slot owns its coroutine frame">
     : jh::test::tiny_test::test_definition<"Slot owns its coroutine frame", &::test::tiny_test_case_6> {};
@@ -616,5 +616,5 @@ struct jh::test::tiny_test::session<"test module test_slot case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_slot case 6"> registration_6{};
-}
+} // namespace test
 

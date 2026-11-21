@@ -20,9 +20,9 @@ const types = issues.filter(issue => issue.kind === 'type').length;
 const functions = issues.length - types;
 const lines = ['# Doxygen Type and Function Documentation Check'];
 if (issues.length) {
-  lines.push(`## ⚠️ ${types} undocumented type(s), ${functions} undocumented function(s)`, '',
+  lines.push(`## \u26A0\uFE0F ${types} undocumented type(s), ${functions} undocumented function(s)`, '',
     ...issues.map(issue => `- \`${issue.path}:${issue.line}\`: ${issue.description}`));
 } else {
-  lines.push('## ✅ Type and Function Documentation OK', 'Doxygen found no undocumented types or functions.');
+  lines.push('## \u2705 Type and Function Documentation OK', 'Doxygen found no undocumented types or functions.');
 }
 publish(lines, issues.length ? [`Doxygen found ${types} undocumented type(s) and ${functions} undocumented function(s)`] : []);

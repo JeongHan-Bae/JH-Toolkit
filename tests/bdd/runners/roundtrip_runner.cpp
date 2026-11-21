@@ -30,7 +30,7 @@ namespace {
         std::cout << jh::test::cucumber::format_report(*result);
         return result->passed();
     }
-}
+} // anonymous namespace
 
 int main()
 {

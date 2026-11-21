@@ -99,4 +99,4 @@ namespace jh{
      * @see <code>jh::async::to_deque</code>
      */
     using async::to_deque;
-}
+} // namespace jh

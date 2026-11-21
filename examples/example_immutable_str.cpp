@@ -101,7 +101,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 /**
  * @page ImmutableStr_AutoTrim_Config Example — Configuring JH_IMMUTABLE_STR_AUTO_TRIM
@@ -766,7 +766,7 @@ namespace example {
         std::cout << "\n===== end observe_pool demo =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page ImmutableStr_Hash_Equality
@@ -854,7 +854,7 @@ namespace example {
 
         std::cout << "\n===== end hash / equality demo =====\n";
     }
-}
+} // namespace example
 
 /**
  * @page ImmutableStr_Interface

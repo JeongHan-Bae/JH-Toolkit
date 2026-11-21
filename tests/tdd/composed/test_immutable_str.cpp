@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <random>
 #include <thread>
@@ -53,7 +53,7 @@ namespace test {
 
         return prefix + input + suffix;
     }
-}
+} // namespace test
 
 
 namespace test {
@@ -63,7 +63,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((empty.view().empty())), "empty.view().empty()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String nullptr construction">
     : jh::test::tiny_test::test_definition<"Immutable String nullptr construction", &::test::tiny_test_case_1> {};
@@ -74,7 +74,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 1"> registration_1{};
-}
+} // namespace test
 
 
 // Basic functionality tests for immutable_str
@@ -102,7 +102,7 @@ void tiny_test_case_2_body(const int selected_section) {
 
 }
 void tiny_test_case_2_section_1() { tiny_test_case_2_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String Functionality / section 1">
     : jh::test::tiny_test::test_definition<"Immutable String Functionality / section 1", &::test::tiny_test_case_2_section_1> {};
@@ -113,10 +113,10 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 2"> registration_2{};
-}
+} // namespace test
 
 
-#ifdef JH_IMMUTABLE_STR_AUTO_TRIM
+#if JH_IMMUTABLE_STR_AUTO_TRIM
 // Auto-trim enabled: Whitespace should be removed automatically
 
 namespace test {
@@ -142,7 +142,7 @@ void tiny_test_case_3_body(const int selected_section) {
 
 }
 void tiny_test_case_3_section_1() { tiny_test_case_3_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String Auto Trim Enabled / section 1">
     : jh::test::tiny_test::test_definition<"Immutable String Auto Trim Enabled / section 1", &::test::tiny_test_case_3_section_1> {};
@@ -153,7 +153,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 3"> registration_3{};
-}
+} // namespace test
 
 
 #else
@@ -182,7 +182,7 @@ void tiny_test_case_4_body(const int selected_section) {
 
 }
 void tiny_test_case_4_section_1() { tiny_test_case_4_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String Auto Trim Disabled / section 1">
     : jh::test::tiny_test::test_definition<"Immutable String Auto Trim Disabled / section 1", &::test::tiny_test_case_4_section_1> {};
@@ -193,9 +193,9 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 4"> registration_4{};
-}
+} // namespace test
 
-#endif
+#endif // branches: auto-trim enabled and disabled string tests
 
 // Mutex-protected string tests
 
@@ -223,7 +223,7 @@ void tiny_test_case_5_body(const int selected_section) {
 
 }
 void tiny_test_case_5_section_1() { tiny_test_case_5_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String with Mutex-Protected std::string / section 1">
     : jh::test::tiny_test::test_definition<"Immutable String with Mutex-Protected std::string / section 1", &::test::tiny_test_case_5_section_1> {};
@@ -234,7 +234,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 5"> registration_5{};
-}
+} // namespace test
 
 
 // No-op mutex string tests
@@ -262,7 +262,7 @@ void tiny_test_case_6_body(const int selected_section) {
 
 }
 void tiny_test_case_6_section_1() { tiny_test_case_6_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String with No-op Mutex std::string / section 1">
     : jh::test::tiny_test::test_definition<"Immutable String with No-op Mutex std::string / section 1", &::test::tiny_test_case_6_section_1> {};
@@ -273,7 +273,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 6"> registration_6{};
-}
+} // namespace test
 
 
 // Mutex-protected string with different inputs
@@ -309,7 +309,7 @@ void tiny_test_case_7_body(const int selected_section) {
 
 }
 void tiny_test_case_7_section_1() { tiny_test_case_7_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Immutable String Mutex-Protected Mismatched / section 1">
     : jh::test::tiny_test::test_definition<"Immutable String Mutex-Protected Mismatched / section 1", &::test::tiny_test_case_7_section_1> {};
@@ -320,7 +320,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 7"> registration_7{};
-}
+} // namespace test
 
 
 // Different strings should always be considered unequal
@@ -352,7 +352,7 @@ void tiny_test_case_8_body(const int selected_section) {
 
 }
 void tiny_test_case_8_section_1() { tiny_test_case_8_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Different Immutable String Instances / section 1">
     : jh::test::tiny_test::test_definition<"Different Immutable String Instances / section 1", &::test::tiny_test_case_8_section_1> {};
@@ -363,7 +363,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 8"> registration_8{};
-}
+} // namespace test
 
 
 // Custom hash and equality function tests for shared_str_ptr
@@ -386,13 +386,15 @@ void tiny_test_case_9_body(const int selected_section) {
             jh::shared_str_ptr imm_str2 = jh::make_atomic(padded.c_str());
 
             str_set.insert(imm_str1);
-            jh::test::tiny_test::expect(static_cast<bool>((str_set.find(imm_str2) != str_set.end())), "str_set.find(imm_str2) != str_set.end()"); // Ensures hash consistency
+            const bool found = str_set.find(imm_str2) != str_set.end();
+            jh::test::tiny_test::expect(found == JH_IMMUTABLE_STR_AUTO_TRIM,
+                                      "shared-string lookup follows the trimming policy");
         }
     }
 
 }
 void tiny_test_case_9_section_1() { tiny_test_case_9_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Atomic String Hashing & Equality / section 1">
     : jh::test::tiny_test::test_definition<"Atomic String Hashing & Equality / section 1", &::test::tiny_test_case_9_section_1> {};
@@ -403,7 +405,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 9"> registration_9{};
-}
+} // namespace test
 
 
 // Basic functionality tests
@@ -421,7 +423,7 @@ void tiny_test_case_10() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 2)), "pool.size() == 2"); // There should be 2 unique string objects in the pool
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Basic Functionality">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Basic Functionality", &::test::tiny_test_case_10> {};
@@ -432,7 +434,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 10"> registration_10{};
-}
+} // namespace test
 
 
 // Cleanup behavior tests
@@ -451,7 +453,7 @@ void tiny_test_case_11() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.size() == 0)), "pool.size() == 0"); // The pool should be empty
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Cleanup Behavior">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Cleanup Behavior", &::test::tiny_test_case_11> {};
@@ -462,7 +464,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 11"> registration_11{};
-}
+} // namespace test
 
 
 // Hashing and equality tests
@@ -478,7 +480,7 @@ void tiny_test_case_12() {
     jh::test::tiny_test::expect(static_cast<bool>((str1->hash() == str2->hash())), "str1->hash() == str2->hash()"); // Ensure consistent hash
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Hashing and Equality">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Hashing and Equality", &::test::tiny_test_case_12> {};
@@ -489,7 +491,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 12"> registration_12{};
-}
+} // namespace test
 
 
 // Concurrent acquisition of one pooled string.
@@ -514,7 +516,7 @@ void tiny_test_case_13() {
                                 "concurrent acquisition deduplicates the same string");
     jh::test::tiny_test::expect(pool.size() == 1, "pool stores one canonical string");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Concurrent Same String">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Concurrent Same String", &::test::tiny_test_case_13> {};
@@ -525,7 +527,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 13"> registration_13{};
-}
+} // namespace test
 
 
 // Concurrent acquisition of distinct pooled strings.
@@ -550,7 +552,7 @@ void tiny_test_case_14() {
                                 "distinct strings retain distinct shared handles");
     jh::test::tiny_test::expect(pool.size() == 2, "pool stores both distinct strings");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Concurrent Stored Handles">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Concurrent Stored Handles", &::test::tiny_test_case_14> {};
@@ -561,7 +563,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 14"> registration_14{};
-}
+} // namespace test
 
 
 // Automatic expansion and contraction
@@ -589,7 +591,7 @@ void tiny_test_case_15() {
     jh::test::tiny_test::expect(pool.capacity() == 16, "explicit shrink halves capacity");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Expansion and Contraction">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Expansion and Contraction", &::test::tiny_test_case_15> {};
@@ -600,7 +602,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 15"> registration_15{};
-}
+} // namespace test
 
 
 // Clear pool
@@ -618,7 +620,7 @@ void tiny_test_case_16() {
     jh::test::tiny_test::expect(static_cast<bool>((pool.capacity() == test::ImmutablePool::MIN_RESERVED_SIZE)), "pool.capacity() == test::ImmutablePool::MIN_RESERVED_SIZE");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"observe_pool<immutable_str> - Clear Pool">
     : jh::test::tiny_test::test_definition<"observe_pool<immutable_str> - Clear Pool", &::test::tiny_test_case_16> {};
@@ -629,7 +631,7 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 16"> registration_16{};
-}
+} // namespace test
 
 
 
@@ -693,7 +695,7 @@ void tiny_test_case_17_body(const int selected_section) {
 
 }
 void tiny_test_case_17_section_1() { tiny_test_case_17_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Switch with HashMap Example Test / section 1">
     : jh::test::tiny_test::test_definition<"Switch with HashMap Example Test / section 1", &::test::tiny_test_case_17_section_1> {};
@@ -704,5 +706,5 @@ struct jh::test::tiny_test::session<"test module test_immutable_str case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_immutable_str case 17"> registration_17{};
-}
+} // namespace test
 

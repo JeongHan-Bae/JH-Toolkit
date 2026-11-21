@@ -51,7 +51,7 @@
  * <code>jh::views</code>) forward directly to this namespace
  * without introducing additional abstraction or behavior.
  */
-namespace jh::ranges::views {}
+namespace jh::ranges::views {} // namespace jh::ranges::views
 
 /**
  * @brief Convenience alias for <code>jh::ranges::views</code>.
@@ -68,4 +68,4 @@ namespace jh::ranges::views {}
  */
 namespace jh::views {
     using namespace jh::ranges::views;
-}
+} // namespace jh::views

@@ -51,4 +51,4 @@
  * entry point for accessing these components. Individual headers under
  * <code>jh/concurrent/</code> remain fully supported.
  */
-namespace jh::conc {}
+namespace jh::conc {} // namespace jh::conc

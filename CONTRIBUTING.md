@@ -128,6 +128,16 @@ conventions; follow the conventions of the framework being changed.
   compile-time string identities.
 - Use `typename` rather than `class` for type template parameters, including
   template template parameters. The code style check enforces this syntax.
+- Keep workflow TypeScript source printable ASCII with LF line endings. Write
+  Unicode text in literals with `\u` escapes.
+- Close each namespace with a same-line comment naming that namespace, such as
+  `} // namespace jh::meta`. For a nested namespace definition, name only the
+  namespace closed by that brace; use `// anonymous namespace` for an unnamed one.
+- Explain every conditional-preprocessor closing directive on its line. Use
+  `#endif // guard: ...` when the block has no `#else`, including blocks with
+  `#elif`; describe the conditionally enabled behavior. Use
+  `#endif // branches: ...` when the block has an `#else`; describe the
+  alternative branches. The code style check verifies these forms.
 - Use concepts or constraints to reject invalid operations where practical;
   document any requirements that callers must enforce.
 - Document public API behavior and caller obligations in Doxygen. Follow the

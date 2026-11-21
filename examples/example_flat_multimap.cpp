@@ -64,7 +64,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 /**
  * @page FlatMultimap_Basic_Usage Basic Usage Patterns
@@ -145,7 +145,7 @@ namespace example {
         std::cout << "\n===== end basic operations =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page FlatMultimap_Range_Operations Range Operations
@@ -216,7 +216,7 @@ namespace example {
         std::cout << "\n===== end range operations =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page FlatMultimap_Bulk_Insertion Bulk Insertion
@@ -302,7 +302,7 @@ namespace example {
         std::cout << "\n===== end bulk insertion =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page FlatMultimap_Insert_Variants Insert Variants
@@ -362,7 +362,7 @@ namespace example {
 
         std::cout << "\n===== end insert variants =====\n";
     }
-}
+} // namespace example
 
 
 // Example of a custom pair-like type that can be inserted
@@ -392,7 +392,7 @@ namespace example::simulated {
         if constexpr (I == 0) return std::move(p.name);
         else return std::move(p.price);
     }
-}
+} // namespace example::simulated
 
 // Specialize tuple traits for example::simulated::Product
 namespace std {
@@ -409,7 +409,7 @@ namespace std {
     struct tuple_element<1, example::simulated::Product> {
         using type = int;
     };
-}
+} // namespace std
 namespace example {
 
     void example_custom_pair_like() {
@@ -437,7 +437,7 @@ namespace example {
         std::cout << "\n===== end custom pair-like insertion =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page FlatMultimap_PMR_Integration PMR Allocator Integration
@@ -497,7 +497,7 @@ namespace example {
         std::cout << "\n===== end PMR integration =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page FlatMultimap_Performance_Scenarios Performance Scenarios
@@ -562,7 +562,7 @@ namespace example {
         std::cout << "\n===== end performance patterns =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @brief Main entry point to run all examples.

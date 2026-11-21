@@ -13,7 +13,7 @@
 
 namespace test::cucumber {
     using namespace jh::test::cucumber;
-}
+} // namespace test::cucumber
 
 namespace test::pass {
     class CounterSteps final {
@@ -286,4 +286,4 @@ namespace test::pass {
         DataTableSteps,
         cucumber::Given<"the following configuration", &DataTableSteps::check_configuration>
     >;
-}
+} // namespace test::pass

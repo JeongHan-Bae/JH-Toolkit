@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <cmath>
 #include <functional>
@@ -58,7 +58,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((std::abs(r - 13.5) < 1e-9)), "std::abs(r - 13.5) < 1e-9");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"adl_apply expands user tuple-like">
     : jh::test::tiny_test::test_definition<"adl_apply expands user tuple-like", &::test::tiny_test_case_1> {};
@@ -69,7 +69,7 @@ struct jh::test::tiny_test::session<"test module test_adt case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_adt case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -81,7 +81,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((flat == std::tuple{1,2,3})), "flat == std::tuple{1,2,3}");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"tuple_materialize flattens nested tuple">
     : jh::test::tiny_test::test_definition<"tuple_materialize flattens nested tuple", &::test::tiny_test_case_2> {};
@@ -92,7 +92,7 @@ struct jh::test::tiny_test::session<"test module test_adt case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_adt case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -218,7 +218,7 @@ void tiny_test_case_3() {
     );
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten_proxy behaves as a flattened tuple">
     : jh::test::tiny_test::test_definition<"flatten_proxy behaves as a flattened tuple", &::test::tiny_test_case_3> {};
@@ -229,7 +229,7 @@ struct jh::test::tiny_test::session<"test module test_adt case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_adt case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -293,7 +293,7 @@ void tiny_test_case_4() {
         "rvalue tuple result remains alive when bound to a reference"
     );
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"flatten_proxy forwards elements without an intermediate value tuple">
     : jh::test::tiny_test::test_definition<
@@ -310,4 +310,4 @@ struct jh::test::tiny_test::session<"test module test_adt case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_adt case 4"> registration_4{};
-}
+} // namespace test

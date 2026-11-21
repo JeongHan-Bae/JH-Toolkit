@@ -196,7 +196,7 @@ namespace jh::test::cucumber {
                 return as<T>(value).has_value();
             }
         }
-    }
+    } // namespace detail
 
     /**
      * @brief Returns the Cucumber placeholder name corresponding to a scalar type.
@@ -212,4 +212,4 @@ namespace jh::test::cucumber {
         if constexpr (std::is_same_v<T, double>) return "<double>";
         if constexpr (std::is_same_v<T, bool>) return "<bool>";
     }
-}
+} // namespace jh::test::cucumber

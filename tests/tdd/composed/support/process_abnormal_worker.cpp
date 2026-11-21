@@ -4,13 +4,13 @@
 #include <windows.h>
 #else
 #include <csignal>
-#endif
+#endif // branches: Windows and POSIX abnormal-process behavior
 
 int main() {
 #if IS_WINDOWS
     ::TerminateProcess(::GetCurrentProcess(), EXCEPTION_STACK_OVERFLOW);
 #else
     std::raise(SIGKILL);
-#endif
+#endif // branches: Windows and POSIX abnormal-process behavior
     return 1;
 }

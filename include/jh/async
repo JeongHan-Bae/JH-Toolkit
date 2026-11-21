@@ -43,4 +43,4 @@
  * This header is the recommended user-facing entry point as of v1.4.0.
  * Individual component headers remain fully supported.
  */
-namespace jh::async {}
+namespace jh::async {} // namespace jh::async

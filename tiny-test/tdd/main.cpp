@@ -9,7 +9,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     void passing_expectations() {
@@ -49,7 +49,7 @@ namespace test {
     void outer_non_standard_exception() {
         throw 9;
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"passing expectations">
@@ -99,7 +99,7 @@ struct jh::test::tiny_test::session<"runtime behavior">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"runtime behavior"> runtime_session_registration{};
-}
+} // namespace test
 
 namespace {
     class scoped_streambuf_redirect final {
@@ -135,7 +135,7 @@ namespace {
     ) {
         checks.push_back({condition, std::string{description}});
     }
-}
+} // anonymous namespace
 
 int main() {
     std::vector<check_result> checks;

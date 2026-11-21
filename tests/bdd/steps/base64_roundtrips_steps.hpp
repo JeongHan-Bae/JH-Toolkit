@@ -159,4 +159,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Given<
             "Base64 text containing an embedded NUL byte", &Base64Steps::given_text_with_embedded_nul>
     >;
-}
+} // namespace jh_toolkit_bdd

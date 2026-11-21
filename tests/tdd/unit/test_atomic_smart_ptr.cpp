@@ -116,7 +116,7 @@ void atomic_smart_ptr_behavior() {
     auto copied_slot = jh::safe_from_slot(std::string_view("copied"), source_mutex);
     expect(copied_slot.load()->view() == "copied", "locked atomic string factory");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"atomic smart pointer behavior">
     : jh::test::tiny_test::test_definition<"atomic smart pointer behavior", &::test::atomic_smart_ptr_behavior> {};
@@ -126,4 +126,4 @@ struct jh::test::tiny_test::session<"atomic smart pointer module">
           "atomic smart pointer module", jh::test::tiny_test::test<"atomic smart pointer behavior">> {};
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"atomic smart pointer module"> registration{};
-}
+} // namespace test

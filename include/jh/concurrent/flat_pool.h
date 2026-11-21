@@ -214,7 +214,7 @@ namespace jh::conc {
                                 std::remove_cvref_t<K>,
                                 std::remove_cvref_t<V>>
                 >;
-    }
+    } // namespace detail
 
     /**
      * @brief Public customization and extension points for <code>jh::conc</code> containers.

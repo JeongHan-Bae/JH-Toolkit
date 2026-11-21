@@ -46,7 +46,7 @@
 
 #if !(IS_CLANG || IS_GCC)
 #include <bit>
-#endif
+#endif // guard: include <bit> for non-GCC and non-Clang compilers
 
 
 namespace jh::pod {
@@ -177,7 +177,7 @@ namespace jh::pod {
         [[nodiscard]] constexpr std::uint16_t popcount(T value) noexcept {
             return static_cast<std::uint16_t>(std::popcount(value));
         }
-#endif
+#endif // branches: compiler builtins and portable bit operations
         /**
          * @brief Bitflags implementation using a native unsigned integer.
          *

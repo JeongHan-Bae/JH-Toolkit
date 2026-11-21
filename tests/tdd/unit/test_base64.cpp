@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <random>
 #include <stdexcept>
@@ -37,7 +37,7 @@ void tiny_test_case_1_body(const int selected_section) {
 
 }
 void tiny_test_case_1_section_1() { tiny_test_case_1_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 Encode/Decode Roundtrip / section 1">
     : jh::test::tiny_test::test_definition<"Base64 Encode/Decode Roundtrip / section 1", &::test::tiny_test_case_1_section_1> {};
@@ -48,7 +48,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -79,7 +79,7 @@ void tiny_test_case_2_body(const int selected_section) {
 
 }
 void tiny_test_case_2_section_1() { tiny_test_case_2_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64URL Encode/Decode Roundtrip (with/without padding) / section 1">
     : jh::test::tiny_test::test_definition<"Base64URL Encode/Decode Roundtrip (with/without padding) / section 1", &::test::tiny_test_case_2_section_1> {};
@@ -90,7 +90,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -150,7 +150,7 @@ void tiny_test_case_3_section_3() { tiny_test_case_3_body(3); }
 void tiny_test_case_3_section_4() { tiny_test_case_3_body(4); }
 void tiny_test_case_3_section_5() { tiny_test_case_3_body(5); }
 void tiny_test_case_3_section_6() { tiny_test_case_3_body(6); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 / Base64URL Common Vectors / Base64 encode matches expected">
     : jh::test::tiny_test::test_definition<"Base64 / Base64URL Common Vectors / Base64 encode matches expected", &::test::tiny_test_case_3_section_1> {};
@@ -161,7 +161,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 3"> registration_3{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 / Base64URL Common Vectors / Base64 decode roundtrip">
     : jh::test::tiny_test::test_definition<"Base64 / Base64URL Common Vectors / Base64 decode roundtrip", &::test::tiny_test_case_3_section_2> {};
@@ -172,7 +172,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 4"> registration_4{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 / Base64URL Common Vectors / Base64URL encode matches expected (no pad)">
     : jh::test::tiny_test::test_definition<"Base64 / Base64URL Common Vectors / Base64URL encode matches expected (no pad)", &::test::tiny_test_case_3_section_3> {};
@@ -183,7 +183,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 5"> registration_5{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 / Base64URL Common Vectors / Base64URL encode matches expected (with pad)">
     : jh::test::tiny_test::test_definition<"Base64 / Base64URL Common Vectors / Base64URL encode matches expected (with pad)", &::test::tiny_test_case_3_section_4> {};
@@ -194,7 +194,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 6"> registration_6{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 / Base64URL Common Vectors / Base64URL decode roundtrip (no pad)">
     : jh::test::tiny_test::test_definition<"Base64 / Base64URL Common Vectors / Base64URL decode roundtrip (no pad)", &::test::tiny_test_case_3_section_5> {};
@@ -205,7 +205,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 7"> registration_7{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 / Base64URL Common Vectors / Base64URL decode roundtrip (with pad)">
     : jh::test::tiny_test::test_definition<"Base64 / Base64URL Common Vectors / Base64URL decode roundtrip (with pad)", &::test::tiny_test_case_3_section_6> {};
@@ -216,7 +216,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 8"> registration_8{};
-}
+} // namespace test
 
 
 
@@ -249,7 +249,7 @@ void tiny_test_case_4_section_1() { tiny_test_case_4_body(1); }
 void tiny_test_case_4_section_2() { tiny_test_case_4_body(2); }
 void tiny_test_case_4_section_3() { tiny_test_case_4_body(3); }
 void tiny_test_case_4_section_4() { tiny_test_case_4_body(4); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 invalid input detection / Bad length">
     : jh::test::tiny_test::test_definition<"Base64 invalid input detection / Bad length", &::test::tiny_test_case_4_section_1> {};
@@ -260,7 +260,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 9"> registration_9{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 invalid input detection / Illegal characters">
     : jh::test::tiny_test::test_definition<"Base64 invalid input detection / Illegal characters", &::test::tiny_test_case_4_section_2> {};
@@ -271,7 +271,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 10"> registration_10{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 invalid input detection / Bad padding">
     : jh::test::tiny_test::test_definition<"Base64 invalid input detection / Bad padding", &::test::tiny_test_case_4_section_3> {};
@@ -282,7 +282,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 11"> registration_11{};
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 invalid input detection / Null bytes inside input">
     : jh::test::tiny_test::test_definition<"Base64 invalid input detection / Null bytes inside input", &::test::tiny_test_case_4_section_4> {};
@@ -293,7 +293,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 12"> registration_12{};
-}
+} // namespace test
 
 
 
@@ -317,7 +317,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((std::string(view.data, view.size()) == "A")), "std::string(view.data, view.size()) == \"A\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 decode into user-provided buffer">
     : jh::test::tiny_test::test_definition<"Base64 decode into user-provided buffer", &::test::tiny_test_case_5> {};
@@ -328,7 +328,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 13"> registration_13{};
-}
+} // namespace test
 
 
 
@@ -346,7 +346,7 @@ void tiny_test_case_6() {
     jh::test::tiny_test::expect(static_cast<bool>((std::string(view.data, view.size()) == "A")), "std::string(view.data, view.size()) == \"A\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64URL decode into user-provided buffer">
     : jh::test::tiny_test::test_definition<"Base64URL decode into user-provided buffer", &::test::tiny_test_case_6> {};
@@ -357,7 +357,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 14"> registration_14{};
-}
+} // namespace test
 
 
 
@@ -387,7 +387,7 @@ void tiny_test_case_7() {
     jh::test::tiny_test::expect(static_cast<bool>((std::string(data.value(), view.size()) == "A")), "std::string(data.value(), view.size()) == \"A\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 decode into user-provided vector<uint8_t> buffer">
     : jh::test::tiny_test::test_definition<"Base64 decode into user-provided vector<uint8_t> buffer", &::test::tiny_test_case_7> {};
@@ -398,7 +398,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 15"> registration_15{};
-}
+} // namespace test
 
 
 
@@ -410,7 +410,7 @@ void tiny_test_case_8() {
     jh::test::tiny_test::expect_throw<std::invalid_argument>([&]() { (void)(jh::serio::base64url::encode(null_data, 1)); }, "throws std::invalid_argument: jh::serio::base64url::encode(null_data, 1)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64 encode rejects null input when length is non-zero">
     : jh::test::tiny_test::test_definition<"Base64 encode rejects null input when length is non-zero", &::test::tiny_test_case_8> {};
@@ -421,7 +421,7 @@ struct jh::test::tiny_test::session<"test module test_base64 case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 16"> registration_16{};
-}
+} // namespace test
 
 
 
@@ -444,7 +444,7 @@ void tiny_test_case_9() {
     jh::test::tiny_test::expect(static_cast<bool>((std::string(data.value(), view.size()) == "A")), "std::string(data.value(), view.size()) == \"A\"");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Base64URL decode into user-provided vector<uint8_t> buffer">
     : jh::test::tiny_test::test_definition<"Base64URL decode into user-provided vector<uint8_t> buffer", &::test::tiny_test_case_9> {};
@@ -455,5 +455,5 @@ struct jh::test::tiny_test::session<"test module test_base64 case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_base64 case 17"> registration_17{};
-}
+} // namespace test
 

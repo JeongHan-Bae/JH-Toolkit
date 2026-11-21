@@ -1,17 +1,34 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { extname, join, posix } from 'node:path';
-import type { SourcePort } from './ports.ts';
+import type { SourcePort, TypeScriptSourcePort } from './ports.ts';
 
 const cppExtensions = new Set(['.h', '.hpp', '.hh', '.hxx', '.c', '.cc', '.cpp', '.cxx']);
 
-export function gitSources(root: string): SourcePort {
+function isRegularFile(path: string): boolean {
+  try { return lstatSync(path).isFile(); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
+export function gitSources(root: string): SourcePort & TypeScriptSourcePort {
+  let paths: string[] | undefined;
+  function sourcePaths(): string[] {
+    return paths ??= [...new Set(execFileSync('git',
+      ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root })
+      .toString('utf8').split('\0').filter(Boolean))];
+  }
   return {
     cppFiles() {
-      const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root })
-        .toString('utf8').split('\0').filter(Boolean);
-      return paths.filter(path => cppExtensions.has(extname(path)) ||
+      return sourcePaths().filter(path => cppExtensions.has(extname(path)) ||
           (path.startsWith('include/jh/') && !posix.basename(path).includes('.')))
+        .filter(path => isRegularFile(join(root, path)))
+        .map(path => ({ path, content: readFileSync(join(root, path), 'utf8') }));
+    },
+    tsFiles() {
+      return sourcePaths().filter(path => path.endsWith('.ts') && isRegularFile(join(root, path)))
         .map(path => ({ path, content: readFileSync(join(root, path), 'utf8') }));
     },
   };

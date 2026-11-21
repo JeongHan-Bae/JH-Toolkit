@@ -4,7 +4,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 extern int tiny_test_ambiguous_runs;
 
@@ -13,7 +13,7 @@ namespace test {
         tiny_test::expect(true);
         ++tiny_test_ambiguous_runs;
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"shared test">
@@ -28,4 +28,4 @@ struct jh::test::tiny_test::session<"shared session">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"shared session"> registered_session{};
-}
+} // namespace test

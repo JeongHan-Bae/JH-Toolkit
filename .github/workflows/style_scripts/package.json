@@ -5,8 +5,14 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "check": "node check.ts",
+    "check:closures": "node check_closures.ts",
+    "check:namespace": "node check_closures.ts namespace",
+    "check:anonymous": "node check_closures.ts anonymous",
+    "check:conditional": "node check_closures.ts conditional",
+    "detect:namespaces": "node detect_namespaces.ts",
+    "detect:conditionals": "node detect_conditionals.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test checks.test.ts"
+    "test": "node --test ascii_checks.test.ts checks.test.ts git_sources.test.ts"
   },
   "dependencies": {
     "tree-sitter-wasm": "2.0.4",

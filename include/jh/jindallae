@@ -46,4 +46,4 @@
  */
 namespace jh::jindallae {
     using namespace jh::meta;
-}
+} // namespace jh::jindallae

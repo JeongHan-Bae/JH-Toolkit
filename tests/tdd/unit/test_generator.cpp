@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <numeric>
 #include <random>
@@ -46,7 +46,7 @@ namespace test {
         co_yield range_item{3};
         co_yield range_item{7};
     }
-}
+} // namespace test
 
 // **Simple Test**
 
@@ -67,7 +67,7 @@ void tiny_test_case_1_body(const int selected_section) {
 
 }
 void tiny_test_case_1_section_1() { tiny_test_case_1_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Simple Test / Default">
     : jh::test::tiny_test::test_definition<"Simple Test / Default", &::test::tiny_test_case_1_section_1> {};
@@ -78,7 +78,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 1"> registration_1{};
-}
+} // namespace test
 
 
 // **Base Case**
@@ -114,7 +114,7 @@ void tiny_test_case_2_body(const int selected_section) {
 
 }
 void tiny_test_case_2_section_1() { tiny_test_case_2_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Basic Generator Test / section 1">
     : jh::test::tiny_test::test_definition<"Basic Generator Test / section 1", &::test::tiny_test_case_2_section_1> {};
@@ -125,7 +125,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -153,7 +153,7 @@ void tiny_test_case_3_body(const int selected_section) {
 
 }
 void tiny_test_case_3_section_1() { tiny_test_case_3_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Empty Generator Test / section 1">
     : jh::test::tiny_test::test_definition<"Empty Generator Test / section 1", &::test::tiny_test_case_3_section_1> {};
@@ -164,7 +164,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 3"> registration_3{};
-}
+} // namespace test
 
 
 // **Edge Case: Step**
@@ -208,7 +208,7 @@ void tiny_test_case_4_body(const int selected_section) {
 
 }
 void tiny_test_case_4_section_1() { tiny_test_case_4_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Step Generator Test / section 1">
     : jh::test::tiny_test::test_definition<"Step Generator Test / section 1", &::test::tiny_test_case_4_section_1> {};
@@ -219,7 +219,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 4"> registration_4{};
-}
+} // namespace test
 
 
 // **Convert Generator to Vector**
@@ -255,7 +255,7 @@ void tiny_test_case_5_body(const int selected_section) {
 
 }
 void tiny_test_case_5_section_1() { tiny_test_case_5_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator to Vector Test / section 1">
     : jh::test::tiny_test::test_definition<"Generator to Vector Test / section 1", &::test::tiny_test_case_5_section_1> {};
@@ -266,7 +266,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 5"> registration_5{};
-}
+} // namespace test
 
 
 // **Convert Generator to deque**
@@ -305,7 +305,7 @@ void tiny_test_case_6_body(const int selected_section) {
 
 }
 void tiny_test_case_6_section_1() { tiny_test_case_6_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator to deque Test / section 1">
     : jh::test::tiny_test::test_definition<"Generator to deque Test / section 1", &::test::tiny_test_case_6_section_1> {};
@@ -316,7 +316,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 6"> registration_6{};
-}
+} // namespace test
 
 
 // **Convert Generator with Steps to Vector**
@@ -357,7 +357,7 @@ void tiny_test_case_7_body(const int selected_section) {
 
 }
 void tiny_test_case_7_section_1() { tiny_test_case_7_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Step Generator to Vector Test / section 1">
     : jh::test::tiny_test::test_definition<"Step Generator to Vector Test / section 1", &::test::tiny_test_case_7_section_1> {};
@@ -368,7 +368,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 7">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 7"> registration_7{};
-}
+} // namespace test
 
 
 // **Convert Generator with Steps to deque**
@@ -412,7 +412,7 @@ void tiny_test_case_8_body(const int selected_section) {
 
 }
 void tiny_test_case_8_section_1() { tiny_test_case_8_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Step Generator to deque Test / section 1">
     : jh::test::tiny_test::test_definition<"Step Generator to deque Test / section 1", &::test::tiny_test_case_8_section_1> {};
@@ -423,7 +423,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 8">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 8"> registration_8{};
-}
+} // namespace test
 
 
 // **Negative Step Range (Should be Empty)**
@@ -451,7 +451,7 @@ void tiny_test_case_9_body(const int selected_section) {
 
 }
 void tiny_test_case_9_section_1() { tiny_test_case_9_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Negative Step Generator Test / section 1">
     : jh::test::tiny_test::test_definition<"Negative Step Generator Test / section 1", &::test::tiny_test_case_9_section_1> {};
@@ -462,7 +462,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 9">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 9"> registration_9{};
-}
+} // namespace test
 
 
 // **Large Step Size (Should Only Yield One Value)**
@@ -494,7 +494,7 @@ void tiny_test_case_10_body(const int selected_section) {
 
 }
 void tiny_test_case_10_section_1() { tiny_test_case_10_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Large Step Generator Test / section 1">
     : jh::test::tiny_test::test_definition<"Large Step Generator Test / section 1", &::test::tiny_test_case_10_section_1> {};
@@ -505,7 +505,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 10">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 10"> registration_10{};
-}
+} // namespace test
 
 
 // **to_vector with Input Value**
@@ -544,7 +544,7 @@ void tiny_test_case_11_body(const int selected_section) {
 
 }
 void tiny_test_case_11_section_1() { tiny_test_case_11_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator with Single Input / section 1">
     : jh::test::tiny_test::test_definition<"Generator with Single Input / section 1", &::test::tiny_test_case_11_section_1> {};
@@ -555,7 +555,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 11">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 11"> registration_11{};
-}
+} // namespace test
 
 
 // **to_vector with Input Sequence**
@@ -602,7 +602,7 @@ void tiny_test_case_12_body(const int selected_section) {
 
 }
 void tiny_test_case_12_section_1() { tiny_test_case_12_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator with Vector Input / section 1">
     : jh::test::tiny_test::test_definition<"Generator with Vector Input / section 1", &::test::tiny_test_case_12_section_1> {};
@@ -613,7 +613,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 12">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 12"> registration_12{};
-}
+} // namespace test
 
 
 
@@ -658,7 +658,7 @@ void tiny_test_case_13_body(const int selected_section) {
 
 }
 void tiny_test_case_13_section_1() { tiny_test_case_13_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator with 'Send' Step by Step / section 1">
     : jh::test::tiny_test::test_definition<"Generator with 'Send' Step by Step / section 1", &::test::tiny_test_case_13_section_1> {};
@@ -669,7 +669,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 13">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 13"> registration_13{};
-}
+} // namespace test
 
 
 
@@ -711,7 +711,7 @@ void tiny_test_case_14_body(const int selected_section) {
 
 }
 void tiny_test_case_14_section_1() { tiny_test_case_14_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator with 'Send_Ite' Step by Step / section 1">
     : jh::test::tiny_test::test_definition<"Generator with 'Send_Ite' Step by Step / section 1", &::test::tiny_test_case_14_section_1> {};
@@ -722,7 +722,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 14">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 14"> registration_14{};
-}
+} // namespace test
 
 
 
@@ -758,7 +758,7 @@ void tiny_test_case_15_body(const int selected_section) {
 
 }
 void tiny_test_case_15_section_1() { tiny_test_case_15_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"deque -> jh::generator -> deque Equivalence Test / section 1">
     : jh::test::tiny_test::test_definition<"deque -> jh::generator -> deque Equivalence Test / section 1", &::test::tiny_test_case_15_section_1> {};
@@ -769,7 +769,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 15">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 15"> registration_15{};
-}
+} // namespace test
 
 
 
@@ -807,7 +807,7 @@ void tiny_test_case_16_body(const int selected_section) {
 
 }
 void tiny_test_case_16_section_1() { tiny_test_case_16_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Ranged-For Loop test / section 1">
     : jh::test::tiny_test::test_definition<"Ranged-For Loop test / section 1", &::test::tiny_test_case_16_section_1> {};
@@ -818,7 +818,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 16">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 16"> registration_16{};
-}
+} // namespace test
 
 
 
@@ -854,7 +854,7 @@ void tiny_test_case_17_body(const int selected_section) {
 
 }
 void tiny_test_case_17_section_1() { tiny_test_case_17_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Ranged-For Range Loop test / section 1">
     : jh::test::tiny_test::test_definition<"Ranged-For Range Loop test / section 1", &::test::tiny_test_case_17_section_1> {};
@@ -865,7 +865,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 17">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 17"> registration_17{};
-}
+} // namespace test
 
 
 
@@ -902,7 +902,7 @@ void tiny_test_case_18_body(const int selected_section) {
 
 }
 void tiny_test_case_18_section_1() { tiny_test_case_18_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Iterator For Loop test / section 1">
     : jh::test::tiny_test::test_definition<"Iterator For Loop test / section 1", &::test::tiny_test_case_18_section_1> {};
@@ -913,7 +913,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 18">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 18"> registration_18{};
-}
+} // namespace test
 
 
 
@@ -944,7 +944,7 @@ void tiny_test_case_19() {
     jh::test::tiny_test::expect(static_cast<bool>((generator.value() == iter_val)), "generator.value() == iter_val");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator Iterator Consumption Test">
     : jh::test::tiny_test::test_definition<"Generator Iterator Consumption Test", &::test::tiny_test_case_19> {};
@@ -955,7 +955,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 19">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 19"> registration_19{};
-}
+} // namespace test
 
 
 
@@ -999,7 +999,7 @@ void tiny_test_case_20_body(const int selected_section) {
 
 }
 void tiny_test_case_20_section_1() { tiny_test_case_20_body(1); }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator to_range repeatable iteration test / section 1">
     : jh::test::tiny_test::test_definition<"Generator to_range repeatable iteration test / section 1", &::test::tiny_test_case_20_section_1> {};
@@ -1010,7 +1010,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 20">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 20"> registration_20{};
-}
+} // namespace test
 
 
 /// Throw and Catch Tests
@@ -1034,7 +1034,7 @@ void tiny_test_case_21() {
     jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(generator.next()); }, "throws std::runtime_error: generator.next()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator throws during execution">
     : jh::test::tiny_test::test_definition<"Generator throws during execution", &::test::tiny_test_case_21> {};
@@ -1045,7 +1045,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 21">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 21"> registration_21{};
-}
+} // namespace test
 
 
 
@@ -1061,7 +1061,7 @@ void tiny_test_case_22() {
     jh::test::tiny_test::expect_throw<std::logic_error>([&]() { (void)(generator.next()); }, "throws std::logic_error: generator.next()");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator throws immediately">
     : jh::test::tiny_test::test_definition<"Generator throws immediately", &::test::tiny_test_case_22> {};
@@ -1072,7 +1072,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 22">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 22"> registration_22{};
-}
+} // namespace test
 
 
 
@@ -1126,7 +1126,7 @@ void tiny_test_case_23() {
     jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(generator3.send_ite(42)); }, "throws std::runtime_error: generator3.send_ite(42)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator throws on send() and next()">
     : jh::test::tiny_test::test_definition<"Generator throws on send() and next()", &::test::tiny_test_case_23> {};
@@ -1137,7 +1137,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 23">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 23"> registration_23{};
-}
+} // namespace test
 
 
 
@@ -1169,7 +1169,7 @@ void tiny_test_case_24() {
     jh::test::tiny_test::expect(count == 3, "three values precede the error");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Exception inside ranged-for consumption">
     : jh::test::tiny_test::test_definition<"Exception inside ranged-for consumption", &::test::tiny_test_case_24> {};
@@ -1180,7 +1180,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 24">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 24"> registration_24{};
-}
+} // namespace test
 
 
 
@@ -1196,7 +1196,7 @@ void tiny_test_case_25() {
     jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(to_vector(generator)); }, "throws std::runtime_error: to_vector(generator)");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"to_vector propagates exceptions">
     : jh::test::tiny_test::test_definition<"to_vector propagates exceptions", &::test::tiny_test_case_25> {};
@@ -1207,7 +1207,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 25">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 25"> registration_25{};
-}
+} // namespace test
 
 
 
@@ -1239,7 +1239,7 @@ void tiny_test_case_26() {
     jh::test::tiny_test::expect(static_cast<bool>((cleaned)), "cleaned");  // RAII must be executed
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator destructor cleans up after exception">
     : jh::test::tiny_test::test_definition<"Generator destructor cleans up after exception", &::test::tiny_test_case_26> {};
@@ -1250,7 +1250,7 @@ struct jh::test::tiny_test::session<"test module test_generator case 26">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 26"> registration_26{};
-}
+} // namespace test
 
 namespace test {
 void tiny_test_case_27() {
@@ -1284,7 +1284,7 @@ void tiny_test_case_27() {
     jh::test::tiny_test::expect_throw<std::runtime_error>([&] { (void)it.operator->(); },
                                                           "arrow rejects the end iterator");
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Generator range iterator postfix and arrow">
     : jh::test::tiny_test::test_definition<"Generator range iterator postfix and arrow", &::test::tiny_test_case_27> {};
@@ -1295,4 +1295,4 @@ struct jh::test::tiny_test::session<"test module test_generator case 27">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 27"> registration_27{};
-}
+} // namespace test

@@ -50,4 +50,4 @@
  * <code>jh::serio</code> exposes standalone, low-level codecs such as Base64 and
  * Huffman encoding, with clearly defined validation and recoverability semantics.
  */
-namespace jh::serio {}
+namespace jh::serio {} // namespace jh::serio

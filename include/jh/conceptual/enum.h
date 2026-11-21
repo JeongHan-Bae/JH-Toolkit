@@ -43,4 +43,4 @@ namespace jh::concepts {
     /** @brief Underlying integer type for an enumeration. */
     template<scoped_enum E>
     using enum_underlying_t = typename enum_class<E>::underlying;
-}
+} // namespace jh::concepts

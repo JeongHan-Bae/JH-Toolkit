@@ -35,7 +35,7 @@ namespace static_generator {
             co_yield start;
         }
     }
-}
+} // namespace static_generator
 
 using Countdown = decltype(static_generator::countdown(10));
 using Range = decltype(static_generator::range(10));

@@ -29,7 +29,7 @@
 
 #if defined(JH_TOOLKIT_ENABLE_IPCS)
 #include "jh/synchronous/ipc.h"
-#endif
+#endif // guard: IPC aggregate inclusion when enabled
 #include "jh/synchronous/const_lock.h"
 #include "jh/synchronous/control_buf.h"
 #include "jh/synchronous/strong_lock.h"
@@ -49,4 +49,4 @@
  * stable-address control containers, and OS-backed inter-process
  * synchronization facilities.
  */
-namespace jh::sync {}
+namespace jh::sync {} // namespace jh::sync

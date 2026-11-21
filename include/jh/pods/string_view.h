@@ -870,7 +870,7 @@ namespace jh::pod {
         const auto result = view.hash();
         return result ? result.value() : static_cast<std::size_t>(-1);
     }
-}
+} // namespace jh::pod
 
 static_assert(jh::pod::pod_like<jh::pod::string_view>);
 

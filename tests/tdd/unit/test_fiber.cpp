@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <sstream>
 #include <vector>
@@ -64,7 +64,7 @@ void tiny_test_case_1() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == expected)), "out.str() == expected");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Basic Order">
     : jh::test::tiny_test::test_definition<"Basic Order", &::test::tiny_test_case_1> {};
@@ -75,7 +75,7 @@ struct jh::test::tiny_test::session<"test module test_fiber case 1">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_fiber case 1"> registration_1{};
-}
+} // namespace test
 
 
 
@@ -132,7 +132,7 @@ void tiny_test_case_2() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == expected)), "out.str() == expected");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Early End">
     : jh::test::tiny_test::test_definition<"Early End", &::test::tiny_test_case_2> {};
@@ -143,7 +143,7 @@ struct jh::test::tiny_test::session<"test module test_fiber case 2">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_fiber case 2"> registration_2{};
-}
+} // namespace test
 
 
 
@@ -176,7 +176,7 @@ void tiny_test_case_3() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == expected)), "out.str() == expected");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Move Semantics">
     : jh::test::tiny_test::test_definition<"Move Semantics", &::test::tiny_test_case_3> {};
@@ -187,7 +187,7 @@ struct jh::test::tiny_test::session<"test module test_fiber case 3">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_fiber case 3"> registration_3{};
-}
+} // namespace test
 
 
 
@@ -230,7 +230,7 @@ void tiny_test_case_4() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == expected)), "out.str() == expected");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Multi Step">
     : jh::test::tiny_test::test_definition<"Multi Step", &::test::tiny_test_case_4> {};
@@ -241,7 +241,7 @@ struct jh::test::tiny_test::session<"test module test_fiber case 4">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_fiber case 4"> registration_4{};
-}
+} // namespace test
 
 
 
@@ -296,7 +296,7 @@ void tiny_test_case_5() {
     jh::test::tiny_test::expect(static_cast<bool>((out.str() == expected)), "out.str() == expected");
 
 }
-}
+} // namespace test
 template<>
 struct jh::test::tiny_test::test<"Lambda Fiber">
     : jh::test::tiny_test::test_definition<"Lambda Fiber", &::test::tiny_test_case_5> {};
@@ -307,5 +307,5 @@ struct jh::test::tiny_test::session<"test module test_fiber case 5">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_fiber case 5"> registration_5{};
-}
+} // namespace test
 

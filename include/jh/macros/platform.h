@@ -74,7 +74,7 @@
   #define IS_CLANG 1
 #else
   #define IS_CLANG 0
-#endif
+#endif // branches: Clang compiler identification and fallback
 
 #if defined(__GNUC__) && !defined(__clang__)
   #define IS_GCC 1
@@ -82,7 +82,7 @@
 #else
   #define IS_GCC 0
   #define JH_GCC_VERSION 0
-#endif
+#endif // branches: GCC compiler identification and fallback
 
 #define JH_GCC_LE_13 (IS_GCC && JH_GCC_VERSION < 140000)
 
@@ -90,7 +90,7 @@
   #define IS_MSVC 1
 #else
   #define IS_MSVC 0
-#endif
+#endif // branches: MSVC compiler identification and fallback
 
 #if IS_MSVC
     #pragma message("\uD83D\uDEAB MSVC is not supported.")
@@ -107,7 +107,7 @@
     #pragma message(" - WSL2 + Ubuntu: sudo apt install g++")
     #pragma message("")
     #error "MSVC is not supported. Please use GCC or Clang."
-#endif
+#endif // guard: reject unsupported MSVC compilation
 
 // Memory sizes and indices use std::size_t and follow the target ABI width.
 // Fixed-width serialized fields, bit storage, and shared counters declare their width explicitly.
@@ -119,31 +119,31 @@
 #  define IS_POSIX 1
 #else
 #  define IS_POSIX 0
-#endif
+#endif // branches: POSIX platform detection and fallback
 
 #if defined(_POSIX_TIMEOUTS) && (_POSIX_TIMEOUTS >= 200112L)
 #  define HAS_POSIX_1B 1
 #else
 #  define HAS_POSIX_1B 0
-#endif
+#endif // branches: POSIX timeout support detection and fallback
 
 #if defined(__x86_64__) || defined(_M_X64)
 #define IS_AMD64 1
 #else
 #define IS_AMD64 0
-#endif
+#endif // branches: x64 architecture detection and fallback
 
 #if defined(__i386__) || defined(_M_IX86)
 #define IS_X86 1
 #else
 #define IS_X86 0
-#endif
+#endif // branches: x86 architecture detection and fallback
 
 #if defined(__aarch64__) || defined(_M_ARM64)
 #define IS_AARCH64 1
 #else
 #define IS_AARCH64 0
-#endif
+#endif // branches: ARM64 architecture detection and fallback
 
 // x86 Mix
 #define IS_X86_FAMILY (IS_X86 || IS_AMD64)
@@ -156,19 +156,19 @@
 #    define IS_MINGW 1
 #  else
 #    define IS_MINGW 0
-#  endif
+#  endif // branches: MinGW runtime detection and fallback
 
 #  if defined(__clang__)
 #    define IS_CLANG_ON_WINDOWS 1
 #  else
 #    define IS_CLANG_ON_WINDOWS 0
-#  endif
+#  endif // branches: Clang-on-Windows detection and fallback
 
 #else
 #  define IS_WINDOWS 0
 #  define IS_MINGW 0
 #  define IS_CLANG_ON_WINDOWS 0
-#endif
+#endif // branches: Windows platform and compiler selection
 
 // **Notice**: IS_MINGW and IS_CLANG_ON_WINDOWS depends on IS_WINDOWS
 
@@ -181,14 +181,14 @@
 // This header is for ***BASIC* platform check
 #else
 #define IS_LINUX 0
-#endif
+#endif // branches: Linux platform detection and fallback
 
 #if defined(__APPLE__)
 #  include <TargetConditionals.h>
 #  define IS_APPLE 1
 #else
 #  define IS_APPLE 0
-#endif
+#endif // branches: Apple platform detection and fallback
 
 #define IS_DARWIN IS_APPLE
 
@@ -196,13 +196,13 @@
 # define IS_FREEBSD 1
 #else
 # define IS_FREEBSD 0
-#endif
+#endif // branches: FreeBSD platform detection and fallback
 
 #if IS_APPLE && defined(TARGET_OS_OSX) && TARGET_OS_OSX
 #  define IS_OS_X 1
 #else
 #  define IS_OS_X 0
-#endif
+#endif // branches: macOS target detection and fallback
 
 #define IS_MACOS IS_OS_X
 
@@ -210,13 +210,13 @@
 # define IS_WASM 1
 #else
 # define IS_WASM 0
-#endif
+#endif // branches: Emscripten platform detection and fallback
 
 // Safe in all modern gcc/clang-based platform, no need of endian headers
 #if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
 #  define IS_BIG_ENDIAN 1
 #else
 #  define IS_BIG_ENDIAN 0
-#endif
+#endif // branches: endianness detection and fallback
 
 #define IS_LITTLE_ENDIAN (!IS_BIG_ENDIAN)

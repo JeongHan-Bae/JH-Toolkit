@@ -31,7 +31,7 @@ namespace test {
         expect(str_type::is_static_built(), "static library mode is reported");
 #else
         expect(!str_type::is_static_built(), "header-only mode is reported");
-#endif
+#endif // branches: static-library and header-only policy assertions
         expect(value.hash() == std::hash<std::string_view>{}(value.view()), "object hash uses stored content");
 
         shared_type first = jh::make_atomic<AutoTrim>(" \t hello \r ");
@@ -158,7 +158,7 @@ namespace test {
         jh::immutable_str<false> raw{" hello "};
         expect(trim.view() == "hello" && raw.view() == " hello ", "both policies coexist");
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"immutable_str policy matrix">
@@ -171,4 +171,4 @@ struct jh::test::tiny_test::session<"immutable_str policy module">
 
 namespace test {
     [[maybe_unused]] const jh::test::tiny_test::session<"immutable_str policy module"> registration{};
-}
+} // namespace test

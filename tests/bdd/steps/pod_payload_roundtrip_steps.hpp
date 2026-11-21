@@ -76,4 +76,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "both values in the recovered POD pair match the original", &PodPayloadSteps::values_match>
     >;
-}
+} // namespace jh_toolkit_bdd

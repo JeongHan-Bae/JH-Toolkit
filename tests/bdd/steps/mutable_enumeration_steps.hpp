@@ -97,4 +97,4 @@ namespace jh_toolkit_bdd {
             "a later traversal shows the updated values at those positions",
             &MutableEnumerationSteps::values_are_visible_on_later_traversal>
     >;
-}
+} // namespace jh_toolkit_bdd

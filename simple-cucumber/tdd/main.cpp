@@ -406,7 +406,7 @@ namespace {
         verify(results, test::fail::AmbiguousScalarSteps::invocation_count == 0,
                "typed scalar ambiguity does not invoke any matching definition");
     }
-}
+} // anonymous namespace
 
 int main() {
     const std::filesystem::path tdd_dir{JH_SIMPLE_CUCUMBER_TDD_DIR};

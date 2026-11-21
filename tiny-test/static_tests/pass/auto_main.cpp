@@ -3,11 +3,11 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     void generated_main_body() { tiny_test::expect(true); }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"shared entry test">
@@ -22,4 +22,4 @@ struct jh::test::tiny_test::session<"shared entry session">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"shared entry session"> registered_session{};
-}
+} // namespace test

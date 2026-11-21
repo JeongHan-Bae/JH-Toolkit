@@ -14,8 +14,10 @@
 #        * ANY change under include/jh/** (add / delete / modify)
 #        * workflow file changes
 #
-# 3. C++ Template Parameter Style Check
-#    - Uses a C++ syntax tree to require typename for type template parameters.
+# 3. Code Style Check
+#    - Uses C++ syntax and preprocessing adapters to check template parameter
+#      keywords, namespace closing comments, and conditional closing comments.
+#    - Requires printable ASCII or LF in TypeScript scripts.
 #    - Triggered by C++ source or style checker changes.
 #
 # IMPORTANT:
@@ -40,6 +42,7 @@ on:
       - '.github/workflows/docs-check.yml'
       - '.github/workflows/docs_scripts/**'
       - '.github/workflows/doxy_scripts/**'
+      - '.github/workflows/metadata_scripts/**'
       - '.github/workflows/style_scripts/**'
 
   pull_request:
@@ -57,6 +60,7 @@ on:
       - '.github/workflows/docs-check.yml'
       - '.github/workflows/docs_scripts/**'
       - '.github/workflows/doxy_scripts/**'
+      - '.github/workflows/metadata_scripts/**'
       - '.github/workflows/style_scripts/**'
 
   workflow_dispatch:
@@ -194,5 +198,5 @@ jobs:
           npm run typecheck --prefix .github/workflows/style_scripts
           npm test --prefix .github/workflows/style_scripts
 
-      - name: Check C++ template parameter style
+      - name: Check C++ and TypeScript code style
         run: npm run check --prefix .github/workflows/style_scripts

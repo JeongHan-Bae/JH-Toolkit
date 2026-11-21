@@ -43,7 +43,7 @@
 
 #if !defined(JH_TOOLKIT_ENABLE_IPCS)
 #error "The jh-ipcs component is not enabled for this target"
-#endif
+#endif // guard: IPC feature-availability assertion
 
 #include "jh/synchronous/ipc.h"
 
@@ -61,4 +61,4 @@
  */
 namespace jh::ipc {
     using namespace jh::sync::ipc;
-}
+} // namespace jh::ipc

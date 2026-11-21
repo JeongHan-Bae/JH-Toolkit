@@ -287,7 +287,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 /**
  * @page Runtime-Sized Immutable Matrix Backed by jh::runtime_arr
@@ -662,7 +662,7 @@ namespace example {
         std::cout << "\n===== end matrix demo =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page runtime_arr_basic_usage Recommended API Usage Patterns
@@ -853,7 +853,7 @@ namespace example {
         std::cout << "\n===== end runtime_arr usage =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page runtime_arr_static_hash_index Static Hash Index Built from runtime_arr
@@ -1052,7 +1052,7 @@ namespace example {
         std::cout << "\n===== end static hash index demo =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page runtime_arr_ranges_interop Interoperability with std::ranges and std::span
@@ -1206,7 +1206,7 @@ namespace example {
         std::cout << "\n===== end ranges interop demo =====\n";
     }
 
-}
+} // namespace example
 /**
  * @page runtime_arr_allocator_interop Allocator Interoperability
  *
@@ -1368,7 +1368,7 @@ namespace example {
         std::cout << "===== end allocator interop =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page runtime_arr_bool_specialization runtime_arr<bool> Specialization
@@ -1561,7 +1561,7 @@ namespace example {
         std::cout << "===== end runtime_arr<bool> =====\n";
     }
 
-}
+} // namespace example
 
 int main() {
     example::example_matrix_runtime_arr();

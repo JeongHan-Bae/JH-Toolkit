@@ -6,6 +6,10 @@ import { unescapeHeaders } from './unescape.ts';
 
 const root = resolve(process.cwd());
 const args = process.argv.slice(2);
+if (!existsSync(join(root, 'CMakeLists.txt')) ||
+    !existsSync(join(root, '.github/workflows/doxy_scripts/settings/Doxyfile'))) {
+  throw new Error('Run the Doxygen build from the JH-Toolkit repository root');
+}
 rmSync(join(root, '.doxy-build'), { recursive: true, force: true });
 unescapeHeaders(root);
 const version = await generateDoxyfile(root, {

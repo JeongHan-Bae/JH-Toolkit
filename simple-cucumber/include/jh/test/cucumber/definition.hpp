@@ -313,7 +313,7 @@ namespace jh::test::cucumber {
                 std::make_index_sequence<scalar_count>{}
             );
         }
-    }
+    } // namespace detail
 
     /**
      * @brief Binds a Gherkin Given step expression to a step callable.
@@ -501,4 +501,4 @@ namespace jh::test::cucumber {
             return dispatch_result{dispatch_status::invoked};
         }
     };
-}
+} // namespace jh::test::cucumber

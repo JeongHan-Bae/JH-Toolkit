@@ -9,4 +9,4 @@ struct jh::test::tiny_test::session<"first session">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"first session"> registered_session{};
-}
+} // namespace test

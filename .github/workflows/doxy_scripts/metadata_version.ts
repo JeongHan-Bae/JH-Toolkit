@@ -1,11 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-
-export type LibraryVersions = {
-  'jh-toolkit': string;
-  'jh-simple-cucumber': string;
-  'jh-tiny-test': string;
-};
+import type { LibraryVersions } from './doxyfile_core.ts';
 
 /** Read all library versions through the metadata generator, which owns CMake parsing. */
 export function libraryVersions(root: string): LibraryVersions {

@@ -73,7 +73,7 @@
 #define JH_HAS_STD_ZIP_VIEW 1
 #else
 #define JH_HAS_STD_ZIP_VIEW 0
-#endif
+#endif // branches: standard zip-view feature detection and fallback
 
 namespace jh::ranges {
 
@@ -603,7 +603,7 @@ namespace jh::ranges {
     template<std::ranges::viewable_range... Rs>
     zip_view(Rs &&...) -> zip_view<std::views::all_t<Rs>...>;
 
-#endif // fallback
+#endif // branches: standard zip view and project fallback
 } // namespace jh::ranges
 
 #if !JH_HAS_STD_ZIP_VIEW
@@ -737,4 +737,4 @@ namespace std::ranges{
             (std::ranges::borrowed_range<Views> && ...);
 } // namespace std::ranges
 
-#endif // !JH_HAS_STD_ZIP_VIEW
+#endif // guard: range traits for the project zip-view fallback

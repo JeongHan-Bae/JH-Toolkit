@@ -86,4 +86,4 @@ namespace jh_toolkit_bdd {
         jh::test::cucumber::Then<
             "the recovered byte sequence matches the original", &Base64HuffmanSteps::bytes_match>
     >;
-}
+} // namespace jh_toolkit_bdd

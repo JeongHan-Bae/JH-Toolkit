@@ -126,4 +126,4 @@ namespace jh::test::cucumber {
             return failures_;
         }
     };
-}
+} // namespace jh::test::cucumber

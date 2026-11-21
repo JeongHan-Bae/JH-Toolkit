@@ -149,4 +149,4 @@ namespace jh::test::cucumber {
             return rows_;
         }
     };
-}
+} // namespace jh::test::cucumber

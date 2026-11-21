@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <chrono>
 #include <cstdint>
@@ -12,7 +12,7 @@ namespace test::tiny_test {
 #include "jh/macros/platform.h"
 #if IS_POSIX
 #include <csignal>
-#endif
+#endif // guard: POSIX process behavior checks
 #include "jh/synchronous/ipc/process_launcher.h"
 #include "support/process_test_state.hpp"
 
@@ -39,7 +39,7 @@ namespace {
             unlink_safely<test::ipc_state::mutex_overlap_t>();
         }
     };
-}
+} // anonymous namespace
 
 namespace test {
     void process_mutex_contracts() {
@@ -112,7 +112,7 @@ namespace test {
                 abnormal_result.error() == jh::sync::ipc::process_exit_error::abnormal_termination,
             "a recognized Windows exception termination is returned as unexpected"
         );
-#endif
+#endif // guard: POSIX and Windows process-lock behavior checks
 
         auto after_abnormal_exit = nonzero_exit_worker::start();
         const auto after_abnormal_result = after_abnormal_exit.wait();
@@ -121,7 +121,7 @@ namespace test {
             "the launcher remains usable after an abnormal child termination"
         );
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"process_mutex coordinates a shared critical section">
@@ -139,4 +139,4 @@ struct jh::test::tiny_test::session<"process_mutex">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"process_mutex"> process_mutex_session{};
-}
+} // namespace test

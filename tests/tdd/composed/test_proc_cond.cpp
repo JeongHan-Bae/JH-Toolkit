@@ -3,7 +3,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <chrono>
 #include <mutex>
@@ -34,7 +34,7 @@ namespace {
             unlink_safely<test::ipc_state::process_stage_t>();
         }
     };
-}
+} // anonymous namespace
 
 namespace test {
     void process_condition_notification_chain() {
@@ -114,7 +114,7 @@ namespace test {
             "the scheduler receives one worker notification and notifies the next worker"
         );
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"process_cond_var drives a scheduler notification chain">
@@ -132,4 +132,4 @@ struct jh::test::tiny_test::session<"process_cond_var">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"process_cond_var"> process_cond_var_session{};
-}
+} // namespace test

@@ -8,7 +8,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 namespace test {
     void sequence_converts_to_range() {
@@ -23,7 +23,7 @@ namespace test {
 
         tiny_test::expect(current == range.end(), "range iteration visits every sequence element");
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"sequence converts to range">
@@ -38,4 +38,4 @@ struct jh::test::tiny_test::session<"sequence range composition session">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"sequence range composition session"> registration{};
-}
+} // namespace test

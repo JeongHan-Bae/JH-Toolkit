@@ -7,7 +7,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 void hello_async() {
     auto make_fib = [](std::string_view &sv, std::ostream &out) -> jh::async::fiber {

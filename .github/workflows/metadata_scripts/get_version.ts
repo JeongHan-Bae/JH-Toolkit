@@ -10,13 +10,12 @@ import { createCMakeLexer } from './cmake_lexer.ts';
 import { createCMakeParser } from './cmake_parser.ts';
 import { createMetadataAnalyzer } from './cmake_analyzer.ts';
 import { loadMetadataConfig } from './metadata_config.ts';
+import { rootArgument } from './cli_args.ts';
 
 if (Number(process.versions.node.split('.')[0]) < 24)
   throw new Error('Use Node.js 24 or newer to run this script.');
 const args = process.argv.slice(2);
-const rootIndex = args.indexOf('--root');
-if (rootIndex >= 0 && !args[rootIndex + 1]) throw new Error('--root requires a path');
-const root = resolve(rootIndex >= 0 ? args[rootIndex + 1] : resolve(dirname(fileURLToPath(import.meta.url)), '../../..'));
+const root = rootArgument(args, resolve(dirname(fileURLToPath(import.meta.url)), '../../..'));
 const astPort = createCMakeParser(await createCMakeLexer());
 const components = createMetadataAnalyzer({
   root, astPort, fetchExternal: false, scanCached: false, metadata: loadMetadataConfig(),

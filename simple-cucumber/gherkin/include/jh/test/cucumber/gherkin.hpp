@@ -80,4 +80,4 @@ namespace jh::test::cucumber {
         std::string_view path,
         GherkinDiagnostic* diagnostic = nullptr
     );
-}
+} // namespace jh::test::cucumber

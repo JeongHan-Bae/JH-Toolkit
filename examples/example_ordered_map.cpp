@@ -81,7 +81,7 @@
 
 #if IS_WINDOWS
 static EnsureOutput ensure_output_setup;
-#endif
+#endif // guard: Windows console output setup
 
 /**
  * @page OrderedMap_Basic_Usage Basic Usage Patterns
@@ -248,7 +248,7 @@ namespace example {
 
         std::cout << "\n===== end insert variants =====\n";
     }
-}
+} // namespace example
 
 
 /**
@@ -371,7 +371,7 @@ namespace example::simulated {
         if constexpr (I == 0) return std::move(p.name);
         else return std::move(p.price);
     }
-}
+} // namespace example::simulated
 // Specialize tuple traits for custom::Product
 namespace std {
     template<>
@@ -387,7 +387,7 @@ namespace std {
     struct tuple_element<1, example::simulated::Product> {
         using type = int;
     };
-}
+} // namespace std
 namespace example {
 
     void example_custom_pair_like() {
@@ -450,7 +450,7 @@ namespace example {
         std::cout << "\n===== end ordered_set operations =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page OrderedMap_From_Sorted Bulk Construction from Sorted Data
@@ -509,7 +509,7 @@ namespace example {
         std::cout << "\n===== end from_sorted construction =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page OrderedMap_Hash_Optimization Hash-Based Lookup Optimization
@@ -657,7 +657,7 @@ namespace example {
         std::cout << "\n===== end hash index =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page OrderedMap_PMR_Integration PMR Allocator Integration
@@ -715,7 +715,7 @@ namespace example {
         std::cout << "\n===== end PMR integration =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page OrderedMap_Performance_Scenarios Performance Scenarios
@@ -770,7 +770,7 @@ namespace example {
         std::cout << "\n===== end performance patterns =====\n";
     }
 
-}
+} // namespace example
 
 /**
  * @page OrderedMap_Ranges_Integration ordered_map with jh::ranges

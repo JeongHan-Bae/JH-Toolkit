@@ -45,4 +45,4 @@ struct EnsureOutput {
     EnsureOutput() noexcept = default;
 };
 
-#endif
+#endif // branches: Windows console setup and non-Windows output handling

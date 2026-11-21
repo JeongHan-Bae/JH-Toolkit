@@ -103,7 +103,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#endif
+#endif // branches: Windows file-mapping and POSIX shared-memory counter paths
 
 namespace jh::sync::ipc {
 
@@ -196,7 +196,7 @@ namespace jh::sync::ipc {
 #else
         static constexpr auto shm_name_ = jh::meta::TStr{"/"} + S;
         static constexpr mode_t shm_mode = JH_PROCESS_MUTEX_SHARED ? 0666 : 0644;
-#endif
+#endif // branches: Windows file-mapping and POSIX shared-memory counter paths
 
         using lock_t = process_mutex<S + jh::meta::TStr{".loc"}, HighPriv>;
 
@@ -209,7 +209,7 @@ namespace jh::sync::ipc {
         HANDLE map_ = nullptr;
 #else
         int fd_ = -1;
-#endif
+#endif // branches: Windows file-mapping and POSIX shared-memory counter paths
         counter_data *data_ = nullptr;
         lock_t &lock_;
 
@@ -240,7 +240,7 @@ namespace jh::sync::ipc {
                 throw std::runtime_error("process_counter: mmap failed (errno=" + std::to_string(errno) + ")");
             data_ = static_cast<counter_data *>(ptr);
             ::close(fd_);
-#endif
+#endif // branches: Windows file-mapping and POSIX shared-memory counter paths
             // initialization guard
             auto &init_guard = process_mutex<S>::instance();
             std::lock_guard global_lock(init_guard);
@@ -257,7 +257,7 @@ namespace jh::sync::ipc {
             if (map_) ::CloseHandle(map_);
 #else
             if (data_) ::munmap(data_, sizeof(counter_data));
-#endif
+#endif // branches: Windows file-mapping and POSIX shared-memory counter paths
         }
 
     public:
@@ -437,7 +437,7 @@ namespace jh::sync::ipc {
                         " (errno=" + std::to_string(errno) + ")");
             process_mutex<S, HighPriv>::unlink();
             lock_t::unlink();
-#endif
+#endif // branches: Windows no-op and POSIX counter unlink
         }
 
         /// Disabled if HighPriv == false. Non-privileged variants cannot call unlink().

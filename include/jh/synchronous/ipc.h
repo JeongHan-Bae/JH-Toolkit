@@ -85,7 +85,7 @@
 
 #if !defined(JH_TOOLKIT_ENABLE_IPCS)
 #error "The jh-ipcs component is not enabled for this target"
-#endif
+#endif // guard: IPC feature-availability assertion
 
 #include "jh/synchronous/ipc/ipc_limits.h"
 #include "jh/synchronous/ipc/process_mutex.h"
@@ -109,4 +109,4 @@
  * or flattened entry points (such as <code>jh::ipc</code>) forward to
  * this namespace without introducing additional abstraction.
  */
-namespace jh::sync::ipc {}
+namespace jh::sync::ipc {} // namespace jh::sync::ipc

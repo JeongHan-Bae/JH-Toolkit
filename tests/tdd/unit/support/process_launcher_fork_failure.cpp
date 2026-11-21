@@ -2,7 +2,7 @@
 
 namespace test::tiny_test {
     using namespace jh::test::tiny_test;
-}
+} // namespace test::tiny_test
 
 #include <cerrno>
 #include <system_error>
@@ -27,7 +27,7 @@ namespace test {
 
         jh::test::tiny_test::expect(observed_error == EAGAIN, "fork failure preserves errno");
     }
-}
+} // namespace test
 
 template<>
 struct jh::test::tiny_test::test<"process launcher reports fork failure">
@@ -45,4 +45,4 @@ struct jh::test::tiny_test::session<"process_launcher_fork_failure">
 
 namespace test {
     [[maybe_unused]] const tiny_test::session<"process_launcher_fork_failure"> process_launcher_session{};
-}
+} // namespace test

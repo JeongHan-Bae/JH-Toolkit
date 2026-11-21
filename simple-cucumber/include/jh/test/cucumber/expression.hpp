@@ -187,7 +187,7 @@ namespace jh::test::cucumber {
 
         template<jh::meta::TStr Expression>
         inline constexpr auto expression_spec = parse_expression<Expression>();
-    }
+    } // namespace detail
 
     /**
      * @brief Parses a step expression during constant evaluation.
@@ -300,4 +300,4 @@ namespace jh::test::cucumber {
         }
         return captures;
     }
-}
+} // namespace jh::test::cucumber
