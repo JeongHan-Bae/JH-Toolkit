@@ -25,7 +25,7 @@ namespace {
         results.push_back({condition, std::string{description}, std::string{detail}});
     }
 
-    template<class Result>
+    template<typename Result>
     std::string report_if_failed(const Result& result) {
         if (result.passed()) return {};
         return jh::test::cucumber::format_report(result);

@@ -216,7 +216,7 @@ namespace jh::sync::ipc {
 
 #if IS_POSIX
     namespace detail {
-        template<class Fork>
+        template<typename Fork>
         [[nodiscard]] pid_t fork_or_throw(Fork &&fork_operation) {
             const pid_t pid = fork_operation();
             if (pid < 0) {

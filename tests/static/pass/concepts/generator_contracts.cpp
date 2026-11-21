@@ -5,18 +5,18 @@
 #include "jh/generator"
 #include "jh/typed"
 
-template<class, template<class> class, class = void>
+template<typename, template<typename> typename, typename = void>
 struct is_detected : std::false_type {};
 
-template<class T, template<class> class Op>
+template<typename T, template<typename> typename Op>
 struct is_detected<T, Op, std::void_t<Op<T>>> : std::true_type {};
 
-template<class T, template<class> class Op>
+template<typename T, template<typename> typename Op>
 inline constexpr bool is_detected_v = is_detected<T, Op>::value;
 
-template<class T>
+template<typename T>
 using has_begin_t = decltype(std::declval<T>().begin());
-template<class T>
+template<typename T>
 using has_end_t = decltype(std::declval<T>().end());
 
 namespace static_generator {
@@ -66,7 +66,7 @@ struct copy_only {
     copy_only(copy_only&&) = delete;
 };
 
-template<class T>
+template<typename T>
 concept generator_range_name_available = requires { typename jh::async::generator_range<T>; };
 
 static_assert(std::copy_constructible<non_assignable_value>);

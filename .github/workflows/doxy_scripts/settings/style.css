@@ -9,6 +9,29 @@ div#projectlogo img.logo {
     box-sizing: border-box;
 }
 
+div.dyncontent:has(iframe[src$="__incl.svg"]) {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+table.memberdecls {
+    width: 100%;
+    max-width: 100%;
+}
+
+table.memberdecls .memItemLeft,
+table.memberdecls .memTemplParams {
+    white-space: normal;
+}
+
+table.memberdecls .memItemRight {
+    width: auto;
+}
+
+table.memberdecls td {
+    overflow-wrap: anywhere;
+}
+
 .footer {
     font-size: 12px;
     color: #555;
@@ -125,31 +148,50 @@ div#projectlogo img.logo {
     overflow-y: auto;
 }
 
-#nav-tree-contents::-webkit-scrollbar {
-    height: 10px;
+:is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+    .dyncontent:has(iframe[src$="__incl.svg"])) {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
 }
 
-#nav-tree-contents::-webkit-scrollbar-corner {
+:is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+    .dyncontent:has(iframe[src$="__incl.svg"]))::-webkit-scrollbar {
+    width: 8px;
+    height: 10px;
     background: transparent;
 }
 
-#nav-tree-contents::-webkit-scrollbar-thumb {
-    background-color: rgba(120, 160, 240, 0.5);
-    border-radius: 6px;
+:is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+    .dyncontent:has(iframe[src$="__incl.svg"]))::-webkit-scrollbar-track,
+:is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+    .dyncontent:has(iframe[src$="__incl.svg"]))::-webkit-scrollbar-corner {
+    background: transparent;
+    border-radius: 8px;
 }
 
-#nav-tree-contents::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(120, 160, 240, 0.7);
+:is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+    .dyncontent:has(iframe[src$="__incl.svg"]))::-webkit-scrollbar-thumb {
+    background: rgba(120, 160, 240, 0.5);
+    border-radius: 8px;
 }
 
-#nav-tree-contents::-webkit-scrollbar:vertical {
-    width: 8px;
+:is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+    .dyncontent:has(iframe[src$="__incl.svg"]))::-webkit-scrollbar-thumb:hover {
+    background: rgba(120, 160, 240, 0.7);
+}
+
+@supports (-moz-appearance: none) {
+    :is(#doc-content, #nav-tree, #nav-tree-contents, .fragment,
+        .dyncontent:has(iframe[src$="__incl.svg"])) {
+        scrollbar-color: rgba(120, 160, 240, 0.5) transparent;
+        scrollbar-width: thin;
+    }
 }
 
 :root {
-    --note-color-bg: #3b2e04;
-    --note-color-hl: #f1b602;
-    --note-color-text: #ceb670;
+    --note-color-bg: #3b2e04 !important;
+    --note-color-hl: #f1b602 !important;
+    --note-color-text: #ceb670 !important;
 
     --warn-color-bg: #500000;
     --warn-color-hl: #ff3b3b;
@@ -168,6 +210,18 @@ div#projectlogo img.logo {
     --depr-color-text: #c0c0c0;
 
     --fragment-highlight-filter: 8%;
+}
+
+@media (prefers-color-scheme: light) {
+    html:not(.light-mode) {
+        --note-color-bg: #faf3d8 !important;
+        --note-color-hl: #f3a600 !important;
+        --note-color-text: #5f4204 !important;
+
+        --warn-color-bg: #f8d1cc;
+        --warn-color-hl: #b61825;
+        --warn-color-text: #75070f;
+    }
 }
 
 dl.section {
@@ -229,6 +283,25 @@ dl.attention code, dl.attention pre {
     background-color: hsl(from var(--warn-color-bg) h s calc(l + var(--fragment-highlight-filter)));
 }
 
+/* Doxygen can place a code fragment immediately after a note's closing tag. */
+dl.note .fragment,
+dl.remark .fragment,
+dl.note + .fragment,
+dl.remark + .fragment,
+dl.note + .fragment + p + .fragment,
+dl.remark + .fragment + p + .fragment {
+    background-color: color-mix(in srgb, var(--note-color-bg) 50%, var(--fragment-background-color));
+    border-color: color-mix(in srgb, var(--note-color-hl) 30%, var(--fragment-border-color));
+}
+
+dl.warning .fragment,
+dl.attention .fragment,
+dl.warning + .fragment,
+dl.attention + .fragment {
+    background-color: color-mix(in srgb, var(--warn-color-bg) 50%, var(--fragment-background-color));
+    border-color: color-mix(in srgb, var(--warn-color-hl) 30%, var(--fragment-border-color));
+}
+
 dl.todo code, dl.todo pre {
     background-color: hsl(from var(--info-color-bg) h s calc(l + var(--fragment-highlight-filter)));
 }
@@ -267,10 +340,7 @@ dl.deprecated code, dl.deprecated pre {
 }
 
 @media (prefers-color-scheme: light) {
-    .doxtable > tbody > tr:first-child > th code a,
-    .doxtable tr:first-child > th code a,
-    .doxtable tr.header > th code a,
-    .doxtable thead tr th code a {
+    .doxtable th a {
         color: #aae !important;
         text-decoration-color: #aae !important;
     }

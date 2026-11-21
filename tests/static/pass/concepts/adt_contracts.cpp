@@ -6,13 +6,13 @@
 
 #include "jh/meta"
 
-template<class Inner, class Variant>
+template<typename Inner, typename Variant>
 struct some_check {
     using _unused [[maybe_unused]] = Variant;
     static constexpr bool value = std::is_default_constructible_v<Inner>;
 };
 
-template<class T>
+template<typename T>
 struct is_trivial_check {
     static constexpr bool value = std::is_trivial_v<T>;
 };
@@ -22,13 +22,13 @@ static_assert(jh::meta::check_all<some_check, WideVariant>);
 static_assert(jh::meta::check_all<is_trivial_check, std::variant<int, char>>);
 static_assert(!jh::meta::check_all<is_trivial_check, std::variant<int, std::string>>);
 
-template<class T>
+template<typename T>
 struct as_pointer { using type = std::unique_ptr<T>; };
-template<class T>
+template<typename T>
 struct as_shared { using type = std::shared_ptr<T>; };
-template<class T>
+template<typename T>
 struct as_weak { using type = std::weak_ptr<T>; };
-template<class T>
+template<typename T>
 struct as_int {
     using _unused [[maybe_unused]] = T;
     using type = int;

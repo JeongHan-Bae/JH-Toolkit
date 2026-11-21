@@ -167,7 +167,7 @@ namespace jh::concepts::detail {
     };
 
     /// @brief Checks if <code>emplace_back</code> can accept tuple-like unpacked elements.
-    template<class C, class T, std::size_t... I>
+    template<typename C, typename T, std::size_t... I>
     consteval bool test_emplace_back_unpackable(std::index_sequence<I...>) {
         using Tup = std::remove_cvref_t<T>;
         return requires {
@@ -177,7 +177,7 @@ namespace jh::concepts::detail {
     }
 
     /// @brief Detects tuple-like unpackability into <code>emplace_back()</code>.
-    template<class C, class T>
+    template<typename C, typename T>
     consteval bool is_emplace_back_unpackable() {
         using Tup = std::remove_cvref_t<T>;
         if constexpr (!jh::concepts::tuple_like<Tup>)
@@ -187,11 +187,11 @@ namespace jh::concepts::detail {
                     std::make_index_sequence<std::tuple_size_v<Tup>>{});
     }
 
-    template<class C, class T>
+    template<typename C, typename T>
     concept emplace_back_unpackable = is_emplace_back_unpackable<C, T>();
 
     /// @brief Checks if <code>emplace</code> can accept tuple-like unpacked elements.
-    template<class C, class T, std::size_t... I>
+    template<typename C, typename T, std::size_t... I>
     consteval bool test_emplace_unpackable(std::index_sequence<I...>) {
         using Tup = std::remove_cvref_t<T>;
         return requires {
@@ -201,7 +201,7 @@ namespace jh::concepts::detail {
     }
 
     /// @brief Detects tuple-like unpackability into <code>emplace()</code>.
-    template<class C, class T>
+    template<typename C, typename T>
     consteval bool is_emplace_unpackable() {
         using Tup = std::remove_cvref_t<T>;
         if constexpr (!jh::concepts::tuple_like<Tup>)
@@ -211,7 +211,7 @@ namespace jh::concepts::detail {
                     std::make_index_sequence<std::tuple_size_v<Tup>>{});
     }
 
-    template<class C, class T>
+    template<typename C, typename T>
     concept emplace_unpackable = is_emplace_unpackable<C, T>();
 
     /**

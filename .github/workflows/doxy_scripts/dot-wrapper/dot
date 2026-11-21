@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+real_dot=${JH_TOOLKIT_REAL_DOT:?Graphviz dot path is required}
+args=("$@")
+input_index=
+for index in "${!args[@]}"; do
+  if [[ ${args[index]} == *__incl.dot ]]; then
+    input_index=$index
+    break
+  fi
+done
+
+if [[ -z $input_index ]]; then
+  exec "$real_dot" "$@"
+fi
+
+temporary_dot=$(mktemp "${TMPDIR:-/tmp}/jh-include-graph.XXXXXX")
+trap 'rm -f "$temporary_dot"' EXIT
+awk '
+  {
+    lines[NR] = $0
+    if ($1 ~ /^Node[0-9]+$/ && $2 == "->" && $3 ~ /^Node[0-9]+$/) {
+      source[++edge_count] = $1
+      target[edge_count] = $3
+      edge_line[NR] = edge_count
+    } else if ($1 ~ /^Node[0-9]+$/ && $2 ~ /^\[/) {
+      node_line[NR] = $1
+    }
+  }
+  END {
+    level["Node1"] = 0
+    for (depth = 0; depth < 2; ++depth) {
+      for (edge = 1; edge <= edge_count; ++edge) {
+        if (source[edge] in level && level[source[edge]] == depth && !(target[edge] in level)) {
+          level[target[edge]] = depth + 1
+        }
+      }
+    }
+    for (line_number = 1; line_number <= NR; ++line_number) {
+      if (line_number in edge_line) {
+        edge = edge_line[line_number]
+        if (source[edge] in level && target[edge] in level && level[target[edge]] == level[source[edge]] + 1) {
+          print lines[line_number]
+        }
+      } else if (line_number in node_line) {
+        if (node_line[line_number] in level) print lines[line_number]
+      } else if (lines[line_number] ~ /^[[:space:]]*}/) {
+        print "  rankdir=TB;"
+        print lines[line_number]
+      } else {
+        line = lines[line_number]
+        sub("margin=0.15", "margin=0.10", line)
+        print line
+      }
+    }
+  }
+' "${args[input_index]}" > "$temporary_dot"
+args[input_index]=$temporary_dot
+"$real_dot" "${args[@]}"

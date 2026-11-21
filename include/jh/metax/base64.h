@@ -357,7 +357,7 @@ namespace jh::meta {
      *       <li><code>encode_base64url(bytes, std::true_type{})</code> for padded output</li>
      *     </ul>
      */
-    template<std::size_t N, class PadT = std::false_type>
+    template<std::size_t N, typename PadT = std::false_type>
     constexpr auto encode_base64url(const jh::pod::array<std::uint8_t, N> &raw, PadT = {}) {
         constexpr std::size_t raw_len = N;
 

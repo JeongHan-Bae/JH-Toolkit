@@ -36,20 +36,20 @@ struct nondefault_copy {
     nondefault_copy& operator=(nondefault_copy&&) = default;
 };
 
-template<class Matcher>
+template<typename Matcher>
 concept can_match_by_value = requires(const Matcher& matcher) {
     matcher.match(std::string_view{});
 };
 
-template<class Matcher>
+template<typename Matcher>
 concept can_match_by_reference = requires(const Matcher& matcher) {
     matcher.match_ref(std::string_view{});
 };
 
-template<class Captures>
+template<typename Captures>
 concept can_resize_captures = requires(Captures& captures) { captures.resize(2); };
 
-template<class T, auto... Rules>
+template<typename T, auto... Rules>
 concept valid_pattern_model = requires { typename jh::radix::detail::model<T, Rules...>; };
 
 static_assert(jh::pattern::rule<number_rule>);

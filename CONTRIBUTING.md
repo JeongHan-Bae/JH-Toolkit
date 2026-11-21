@@ -126,6 +126,8 @@ conventions; follow the conventions of the framework being changed.
   purpose-driven APIs over unnecessary generality.
 - Maintain C++20 and `-fno-rtti` compatibility. Use `jh::meta::TStr` for
   compile-time string identities.
+- Use `typename` rather than `class` for type template parameters, including
+  template template parameters. The code style check enforces this syntax.
 - Use concepts or constraints to reject invalid operations where practical;
   document any requirements that callers must enforce.
 - Document public API behavior and caller obligations in Doxygen. Follow the

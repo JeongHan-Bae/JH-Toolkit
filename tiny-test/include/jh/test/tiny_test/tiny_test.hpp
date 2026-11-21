@@ -231,7 +231,7 @@ namespace jh::test::tiny_test {
             return true;
         }
 
-        template<jh::meta::TStr SessionName, class... Tests>
+        template<jh::meta::TStr SessionName, typename... Tests>
         [[nodiscard]] consteval bool unique_names_in_session() {
             const std::array<std::string_view, sizeof...(Tests) + 1> names{
                 SessionName.view(), Tests::name.view()...
@@ -239,7 +239,7 @@ namespace jh::test::tiny_test {
             return unique_names(names);
         }
 
-        template<class Session, std::size_t N, std::size_t... Indices>
+        template<typename Session, std::size_t N, std::size_t... Indices>
         consteval void append_test_names(
             std::array<std::string_view, N>& names,
             std::size_t& position,
@@ -248,7 +248,7 @@ namespace jh::test::tiny_test {
             ((names[position++] = Session::template test_name_at<Indices>()), ...);
         }
 
-        template<class... Sessions>
+        template<typename... Sessions>
         [[nodiscard]] consteval bool unique_names_in_suite() {
             constexpr std::size_t test_total = (Sessions::test_count + ... + 0);
             std::array<std::string_view, sizeof...(Sessions) + test_total> names{};
@@ -296,7 +296,7 @@ namespace jh::test::tiny_test {
      *          another type is caught by the outer handler and recorded as a failure. The outcome
      *          is written to the active test result and no value is returned to the caller.
      */
-    template<class Exception = jh::typed::monostate, class Callable>
+    template<typename Exception = jh::typed::monostate, typename Callable>
     requires std::is_invocable_v<std::decay_t<Callable>&>
     inline void expect_throw(Callable&& callable, const std::string_view message = {}) {
         bool thrown = false;
@@ -401,7 +401,7 @@ namespace jh::test::tiny_test {
      *          at compile time. Construct one session object in this translation unit to register
      *          it with the global runner. Registered names must be unique across the executable.
      */
-    template<jh::meta::TStr Name, class... Tests>
+    template<jh::meta::TStr Name, typename... Tests>
     struct session_definition {
         static_assert(
             detail::unique_names_in_session<Name, Tests...>(),
@@ -464,7 +464,7 @@ namespace jh::test::tiny_test {
          * @tparam Visitor Callable accepting a <code>std::string_view</code> name.
          * @param visitor Function called once for each test name.
          */
-        template<class Visitor>
+        template<typename Visitor>
         static void visit_test_names(Visitor&& visitor) {
             (std::invoke(visitor, Tests::name.view()), ...);
         }
@@ -486,7 +486,7 @@ namespace jh::test::tiny_test {
      * @tparam Sessions Session specializations to run.
      * @details Duplicate session names and duplicate test names across the suite are compile errors.
      */
-    template<class... Sessions>
+    template<typename... Sessions>
     class suite final {
         static_assert(
             detail::unique_names_in_suite<Sessions...>(),
@@ -558,14 +558,14 @@ namespace jh::test::tiny_test {
          * @tparam Visitor Callable accepting a session type.
          * @param visitor Function called once for each session type.
          */
-        template<class Visitor>
+        template<typename Visitor>
         static void visit_sessions(Visitor&& visitor) {
             (std::invoke(visitor, static_cast<Sessions*>(nullptr)), ...);
         }
     };
 
     /// @brief Compatibility spelling for <code>suite&lt;Sessions...&gt;</code>.
-    template<class... Sessions>
+    template<typename... Sessions>
     using Suite = suite<Sessions...>;
 
     /**
@@ -573,7 +573,7 @@ namespace jh::test::tiny_test {
      * @tparam Sessions Session specializations included in the suite.
      * @return A suite value with compile-time duplicate-name validation.
      */
-    template<class... Sessions>
+    template<typename... Sessions>
     [[nodiscard]] suite<Sessions...> make_suite() {
         return {};
     }
@@ -706,7 +706,7 @@ namespace jh::test::tiny_test {
      * @details Pass <code>--list</code> to list names, a session name to run that session,
      *          or a test name to run one test. With no selection it runs the full suite.
      */
-    template<class... Sessions>
+    template<typename... Sessions>
     inline int tiny_main(const suite<Sessions...>& tests, const int argc, char** argv) {
         if (argc > 1 && argv != nullptr && argv[1] != nullptr) {
             const std::string_view argument{argv[1]};

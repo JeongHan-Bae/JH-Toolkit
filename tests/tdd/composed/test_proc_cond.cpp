@@ -17,7 +17,7 @@ namespace {
     using sender_launcher = jh::sync::ipc::process_launcher<"tdd_ipc_condition_sender">;
     using target_launcher = jh::sync::ipc::process_launcher<"tdd_ipc_condition_target">;
 
-    template<class Object>
+    template<typename Object>
     void unlink_safely() noexcept {
         try {
             Object::unlink();

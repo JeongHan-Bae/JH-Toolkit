@@ -92,7 +92,7 @@ namespace jh::test::cucumber {
         struct member_method_traits<void (*)(Args...) noexcept>
             : member_method_traits<void (*)(Args...)> {};
 
-        template<auto Method, class Object, class... Args>
+        template<auto Method, typename Object, typename... Args>
         void invoke_callable([[maybe_unused]] Object& object, Args&&... args) {
             using traits = member_method_traits<std::remove_cv_t<decltype(Method)>>;
             if constexpr (traits::is_static) {
@@ -178,7 +178,7 @@ namespace jh::test::cucumber {
             );
         }
 
-        template<class Object, class Binding>
+        template<typename Object, typename Binding>
         consteval bool binding_signature_valid() {
             constexpr auto spec = expression_spec<Binding::expression>;
             using traits = member_method_traits<decltype(Binding::method)>;
@@ -206,17 +206,17 @@ namespace jh::test::cucumber {
             }
         }
 
-        template<class... Bindings>
+        template<typename... Bindings>
         struct unique_step_bindings : std::true_type {};
 
-        template<class First, class... Rest>
+        template<typename First, typename... Rest>
         struct unique_step_bindings<First, Rest...> : std::bool_constant<
             (((First::kind != Rest::kind) ||
               (First::expression.view() != Rest::expression.view())) && ...) &&
             unique_step_bindings<Rest...>::value
         > {};
 
-        template<class... Bindings>
+        template<typename... Bindings>
         inline constexpr bool unique_step_bindings_v =
             unique_step_bindings<Bindings...>::value;
 
@@ -251,7 +251,7 @@ namespace jh::test::cucumber {
             }
         }
 
-        template<class Binding, class Object, class Tuple, std::size_t... I>
+        template<typename Binding, typename Object, typename Tuple, std::size_t... I>
         void invoke_method(
             Object& object,
             const Step& step,
@@ -278,7 +278,7 @@ namespace jh::test::cucumber {
             }
         }
 
-        template<class Object, class Binding>
+        template<typename Object, typename Binding>
         void invoke_binding(Object& object, const Step& step, StepContext& context) {
             const auto captures = match_expression<Binding::expression>(step.text);
             if (!captures) {
@@ -396,7 +396,7 @@ namespace jh::test::cucumber {
      * It may also accept a trailing <code>const DataTable&amp;</code> followed by a trailing <code>StepContext&amp;</code>.
      * Duplicate expressions for the same step role and incompatible callable signatures are rejected at compile time.
      */
-    template<class Object, class... Steps>
+    template<typename Object, typename... Steps>
     struct StepDefinition final {
         static_assert(sizeof...(Steps) > 0, "StepDefinition requires at least one step.");
         static_assert(detail::unique_step_bindings_v<Steps...>,
@@ -416,13 +416,13 @@ namespace jh::test::cucumber {
             void (*invoke)(Object&, const Step&, StepContext&) = nullptr;
         };
 
-        template<class Binding>
+        template<typename Binding>
         static bool matches(const Step& step) {
             return step.kind == Binding::kind &&
                    match_expression<Binding::expression>(step.text).has_value();
         }
 
-        template<class Binding>
+        template<typename Binding>
         static bool arguments_are_valid(const Step& step) {
             const auto captures = match_expression<Binding::expression>(step.text);
             if (!captures) return false;
@@ -439,7 +439,7 @@ namespace jh::test::cucumber {
                    );
         }
 
-        template<class Binding>
+        template<typename Binding>
         static void invoke(Object& object, const Step& step, StepContext& context) {
             detail::invoke_binding<Object, Binding>(object, step, context);
         }

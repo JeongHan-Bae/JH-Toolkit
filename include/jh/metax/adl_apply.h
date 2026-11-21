@@ -177,7 +177,7 @@ namespace jh::meta {
      * @param t Tuple-like object to unpack.
      * @return The result of invoking <code>f</code> with the elements of <code>t</code>.
      */
-    template<class F, class T, size_t... I>
+    template<typename F, typename T, size_t... I>
     constexpr decltype(auto) adl_apply_impl(F&& f, T&& t, std::index_sequence<I...>) {
         return std::invoke(static_cast<F&&>(f),
                            get<I>(static_cast<T&&>(t))...);
@@ -213,7 +213,7 @@ namespace jh::meta {
      * This approach is fully conforming and generates identical code to
      * <code>std::apply</code> for standard tuple types.
      */
-    template<class F, jh::concepts::tuple_like T>
+    template<typename F, jh::concepts::tuple_like T>
     constexpr decltype(auto) adl_apply(F&& f, T&& t)
     noexcept(noexcept(adl_apply_impl(std::forward<F>(f), std::forward<T>(t),
                                      std::make_index_sequence<

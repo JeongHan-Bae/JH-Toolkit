@@ -41,8 +41,9 @@ test('Doxyfile markers are substituted and required', () => {
   }), 'v1.4.1 v0.1.0 v0.1.0');
 });
 
-test('entity decoding leaves escaped and unknown references alone', () => {
-  strictEqual(decodeEntities('A &lt; B &#64; C \\&gt; D &unknown;'), 'A < B @ C \\&gt; D &unknown;');
+test('entity decoding preserves C++ angle brackets and escaped references', () => {
+  strictEqual(decodeEntities('A &lt; B &#64; C \\&gt; D &unknown; <code>get&lt;I&gt;</code> &#x3C;T&#62;'),
+    'A &lt; B @ C \\&gt; D &unknown; <code>get&lt;I&gt;</code> &#x3C;T&#62;');
 });
 
 test('unescape writes only to the ignored Doxygen source copy', () => {
@@ -53,12 +54,13 @@ test('unescape writes only to the ignored Doxygen source copy', () => {
     mkdirSync(join(root, 'simple-cucumber', 'gherkin', 'include', 'jh', 'test', 'cucumber'), { recursive: true });
     mkdirSync(join(root, 'tiny-test', 'include', 'jh', 'test', 'tiny_test'), { recursive: true });
     const original = join(root, 'include', 'jh', 'sample.h');
-    writeFileSync(original, '/// &lt;code&gt;\n');
+    writeFileSync(original, '/**\n * <code>get&lt;I&gt;</code> &#64;brief\n * @code\n * template&lt;&gt; struct proxy&lt;T&amp;&gt; {};\n * @endcode\n */\n');
     const cucumber = join(root, 'simple-cucumber', 'include', 'jh', 'test', 'cucumber', 'sample.hpp');
     writeFileSync(cucumber, '/// &#64;brief\n');
     unescapeHeaders(root);
-    strictEqual(readFileSync(original, 'utf8'), '/// &lt;code&gt;\n');
-    strictEqual(readFileSync(join(root, '.doxy-build/source', 'include', 'jh', 'sample.h'), 'utf8'), '/// <code>\n');
+    strictEqual(readFileSync(original, 'utf8'), '/**\n * <code>get&lt;I&gt;</code> &#64;brief\n * @code\n * template&lt;&gt; struct proxy&lt;T&amp;&gt; {};\n * @endcode\n */\n');
+    strictEqual(readFileSync(join(root, '.doxy-build/source', 'include', 'jh', 'sample.h'), 'utf8'),
+      '/**\n * <code>get&lt;I&gt;</code> @brief\n * @code\n * template<> struct proxy<T&> {};\n * @endcode\n */\n');
     strictEqual(readFileSync(cucumber, 'utf8'), '/// &#64;brief\n');
     strictEqual(readFileSync(join(root, '.doxy-build/source', 'simple-cucumber', 'include', 'jh', 'test', 'cucumber', 'sample.hpp'), 'utf8'), '/// @brief\n');
   } finally {

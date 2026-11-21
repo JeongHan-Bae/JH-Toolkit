@@ -135,20 +135,20 @@ namespace jh_toolkit_bdd::controller_sim {
         }
     };
 
-    template<auto Method, jh::meta::TStr Verb, class UrlSpec>
+    template<auto Method, jh::meta::TStr Verb, typename UrlSpec>
     struct Route {
         static constexpr auto method = Method;
         static constexpr auto verb = Verb;
         using url [[maybe_unused]] = UrlSpec;
     };
 
-    template<class... Entries>
+    template<typename... Entries>
     struct Routes {};
 
-    template<class Controller, jh::meta::TStr Prefix, class RouteList>
+    template<typename Controller, jh::meta::TStr Prefix, typename RouteList>
     struct Registry;
 
-    template<class Controller, jh::meta::TStr Prefix, class... Entries>
+    template<typename Controller, jh::meta::TStr Prefix, typename... Entries>
     struct Registry<Controller, Prefix, Routes<Entries...>> {
         static void register_into(Builder& get, Builder& post) {
             static_assert(Prefix.view().starts_with("/api/"));
@@ -156,7 +156,7 @@ namespace jh_toolkit_bdd::controller_sim {
         }
 
     private:
-        template<class Entry>
+        template<typename Entry>
         static void add(Builder& get, Builder& post) {
             using Method = std::remove_cv_t<decltype(Entry::method)>;
             static_assert(std::same_as<Method, Handler>,

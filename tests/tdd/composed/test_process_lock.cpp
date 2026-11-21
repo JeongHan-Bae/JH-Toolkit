@@ -22,7 +22,7 @@ namespace {
     using nonzero_exit_worker = jh::sync::ipc::process_launcher<"tdd_ipc_process_exit_worker">;
     using abnormal_exit_worker = jh::sync::ipc::process_launcher<"tdd_ipc_abnormal_worker">;
 
-    template<class Object>
+    template<typename Object>
     void unlink_safely() noexcept {
         try {
             Object::unlink();

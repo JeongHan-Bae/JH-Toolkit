@@ -72,7 +72,7 @@ namespace jh::pattern {
      * the rest of the pattern fails.
      * @tparam Rule Custom pattern rule type.
      */
-    template<class Rule>
+    template<typename Rule>
     concept rule = requires(const Rule &rule, std::string_view input) {
         typename std::integral_constant<std::size_t,
                 std::remove_cvref_t<Rule>::rank>;
@@ -107,7 +107,7 @@ namespace jh::pattern {
      * @tparam T Returned value or pointer type. The underlying expected requires
      * its success value to be default constructible for error results.
      */
-    template<class T>
+    template<typename T>
     using match_result = jh::meta::expected<
             std::pair<jh::runtime_arr<std::string_view>, T>, match_error>;
 
@@ -137,7 +137,7 @@ namespace jh::radix {
             return true;
         }();
 
-        template<class T, auto... Rules>
+        template<typename T, auto... Rules>
         requires (std::movable<T> && (rule<decltype(Rules)> && ...) &&
                   unique_rule_ranks<Rules...>)
         struct model {
@@ -189,7 +189,7 @@ namespace jh::radix {
      * @tparam BacktrackLimit Maximum number of failed-branch switches per match.
      * @tparam Rules Custom rule objects; their <code>rank</code> values must be distinct.
      */
-    template<class T, std::size_t BacktrackLimit = 512, auto... Rules>
+    template<typename T, std::size_t BacktrackLimit = 512, auto... Rules>
     class radix_tree_builder;
 
     /**
@@ -212,7 +212,7 @@ namespace jh::radix {
      * @tparam BacktrackLimit Maximum number of failed-branch switches per match.
      * @tparam Rules Custom rule objects with distinct <code>rank</code> values.
      */
-    template<class T, std::size_t BacktrackLimit = 512, auto... Rules>
+    template<typename T, std::size_t BacktrackLimit = 512, auto... Rules>
     class frozen_radix_tree final {
     public:
         /// @brief Internal pattern model used by the matcher and its builder.
@@ -586,7 +586,7 @@ namespace jh::radix {
         }
     };
 
-    template<class T, std::size_t BacktrackLimit, auto... Rules>
+    template<typename T, std::size_t BacktrackLimit, auto... Rules>
     class radix_tree_builder final {
     public:
         /// @brief Matcher type produced by this builder.
@@ -655,7 +655,7 @@ namespace jh {
      * @tparam BacktrackLimit Maximum failed-branch switches per match.
      * @tparam Rules Custom rule objects with distinct compile-time ranks.
      */
-    template<class T, std::size_t BacktrackLimit = 512, auto... Rules>
+    template<typename T, std::size_t BacktrackLimit = 512, auto... Rules>
     using pattern_matcher = radix::frozen_radix_tree<T, BacktrackLimit, Rules...>;
 
     /**
@@ -664,7 +664,7 @@ namespace jh {
      * @tparam BacktrackLimit Maximum failed-branch switches per match.
      * @tparam Rules Custom rule objects with distinct compile-time ranks.
      */
-    template<class T, std::size_t BacktrackLimit = 512, auto... Rules>
+    template<typename T, std::size_t BacktrackLimit = 512, auto... Rules>
     using pattern_matcher_builder = radix::radix_tree_builder<T, BacktrackLimit, Rules...>;
 
 } // namespace jh

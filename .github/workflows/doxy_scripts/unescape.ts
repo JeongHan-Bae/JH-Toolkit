@@ -2,11 +2,21 @@ import { cpSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:f
 import { join } from 'node:path';
 import { decodeEntity } from 'html-entities';
 
-// Decode only complete HTML character references. Doxygen expects source spelling
-// after the repository's Doxygen-safe header annotations have been checked.
+// Keep escaped angle brackets for C++ templates: Doxygen treats a decoded <I>
+// as an italic HTML tag and can italicize the rest of the comment block.
 export function decodeEntities(source: string): string {
   return source.replace(/(?<!\\)&(#(?:x[0-9a-fA-F]+|[0-9]+)|[a-zA-Z][a-zA-Z0-9]+);/g,
-    entity => decodeEntity(entity, { level: 'html5' }));
+    entity => {
+      const decoded = decodeEntity(entity, { level: 'html5' });
+      return decoded === '<' || decoded === '>' ? entity : decoded;
+    });
+}
+
+function decodeCodeBlocks(source: string): string {
+  const block = /(^[ \t]*(?:\*|\/\/\/)[ \t]*[@\\]code(?:\{[^\r\n}]*\})?[ \t]*\r?\n)([\s\S]*?)(^[ \t]*(?:\*|\/\/\/)[ \t]*[@\\]endcode\b)/gm;
+  return source.replace(block, (_match, start: string, body: string, end: string) =>
+    start + body.replace(/(?<!\\)&(#(?:x[0-9a-fA-F]+|[0-9]+)|[a-zA-Z][a-zA-Z0-9]+);/g,
+      entity => decodeEntity(entity, { level: 'html5' })) + end);
 }
 
 export function unescapeHeaders(root: string, buildRoot = join(root, '.doxy-build')): void {
@@ -20,7 +30,7 @@ export function unescapeHeaders(root: string, buildRoot = join(root, '.doxy-buil
       if (entry.isDirectory()) walk(path);
       else if (entry.isFile() && (entry.name.endsWith('.h') || entry.name.endsWith('.hpp') || !entry.name.includes('.'))) {
         const source = readFileSync(path, 'utf8');
-        const decoded = decodeEntities(source);
+        const decoded = decodeCodeBlocks(decodeEntities(source));
         if (decoded !== source) writeFileSync(path, decoded);
       }
     }

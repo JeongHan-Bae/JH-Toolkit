@@ -7,25 +7,25 @@
 
 #include "jh/runtime_arr"
 
-template<class T>
+template<typename T>
 concept has_mutable_data = requires(T& value) {
     { value.data() } -> std::same_as<typename T::value_type*>;
 };
 
-template<class T>
+template<typename T>
 concept has_mutable_span = requires(T& value) {
     { value.as_span() } -> std::same_as<std::span<typename T::value_type>>;
 };
 
-template<class T>
+template<typename T>
 concept has_const_span = requires(const T& value) {
     { value.as_span() } -> std::same_as<std::span<const typename T::value_type>>;
 };
 
-template<class T>
+template<typename T>
 using begin_t = decltype(std::declval<T>().begin());
 
-template<class T>
+template<typename T>
 struct test_allocator {
     static T* allocate(std::size_t count)
     {

@@ -689,7 +689,7 @@ namespace jh {
          *   <li>The allocator is captured by value in the deleter.</li>
          * </ul>
          */
-        template<class VecAlloc>
+        template<typename VecAlloc>
         runtime_arr(std::vector<T, VecAlloc> &&vec, const Alloc &alloc) requires
         (!typed::monostate_t<Alloc>)
                 : size_(vec.size()) {
@@ -1301,7 +1301,7 @@ namespace jh {
             bool_flat_alloc() = default;
 
             /// @brief Rebinds this allocator to its supported bool value type.
-            template<class U> requires (std::same_as<U, bool>)
+            template<typename U> requires (std::same_as<U, bool>)
             struct rebind {
                 using other = bool_flat_alloc;
             };

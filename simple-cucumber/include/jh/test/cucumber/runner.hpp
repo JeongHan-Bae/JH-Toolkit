@@ -105,7 +105,7 @@ namespace jh::test::cucumber {
     };
 
     namespace detail {
-        template<class Definition, class... Args>
+        template<typename Definition, typename... Args>
         jh::meta::expected<RunResult, run_error>
         run_feature(const Feature& feature, Args&... args) {
             using object_type = typename Definition::object_type;
@@ -179,7 +179,7 @@ namespace jh::test::cucumber {
      * @param args Arguments supplied to each scenario's step object.
      * @return All scenario results, or <code>run_error::ambiguous_step</code> if multiple definitions accept a step.
      */
-    template<class Definition, class... Args>
+    template<typename Definition, typename... Args>
     [[nodiscard]] jh::meta::expected<RunResult, run_error>
     run(const Feature& feature, Args&&... args) {
         return detail::run_feature<Definition>(feature, args...);
@@ -193,7 +193,7 @@ namespace jh::test::cucumber {
      * @param args Arguments supplied to each scenario's step object.
      * @return Run results; file and parse failures are stored in <code>RunResult</code>, while ambiguous steps are returned as errors.
      */
-    template<class Definition, class... Args>
+    template<typename Definition, typename... Args>
     [[nodiscard]] jh::meta::expected<RunResult, run_error>
     run_file(const std::filesystem::path& path, Args&&... args) {
         GherkinDiagnostic diagnostic;
@@ -220,7 +220,7 @@ namespace jh::test::cucumber {
      * @param args Arguments supplied to each scenario's step object.
      * @return Run results or an ambiguous-step error.
      */
-    template<class Definition, class... Args>
+    template<typename Definition, typename... Args>
     [[nodiscard]] jh::meta::expected<RunResult, run_error>
     run(const std::filesystem::path& path, Args&&... args) {
         return run_file<Definition>(path, args...);
@@ -234,7 +234,7 @@ namespace jh::test::cucumber {
      * @param args Arguments supplied to each scenario's step object.
      * @return Run results or an ambiguous-step error.
      */
-    template<class Definition, class... Args>
+    template<typename Definition, typename... Args>
     [[nodiscard]] jh::meta::expected<RunResult, run_error>
     run(const std::string_view path, Args&&... args) {
         return run_file<Definition>(std::filesystem::path{std::string{path}}, args...);
@@ -248,7 +248,7 @@ namespace jh::test::cucumber {
      * @param args Arguments supplied to each scenario's step object.
      * @return Run results or an ambiguous-step error.
      */
-    template<class Definition, class... Args>
+    template<typename Definition, typename... Args>
     [[nodiscard]] jh::meta::expected<RunResult, run_error>
     run(const char* path, Args&&... args) {
         return run_file<Definition>(std::filesystem::path{path}, args...);
@@ -262,7 +262,7 @@ namespace jh::test::cucumber {
      * @param args Arguments supplied to each scenario's step object.
      * @return Run results or an ambiguous-step error.
      */
-    template<class Definition, class... Args>
+    template<typename Definition, typename... Args>
     [[nodiscard]] jh::meta::expected<RunResult, run_error>
     run(const std::string& path, Args&&... args) {
         return run_file<Definition>(std::filesystem::path{path}, args...);
