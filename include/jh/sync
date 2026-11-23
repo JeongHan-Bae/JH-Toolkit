@@ -21,6 +21,8 @@
  * <ul>
  *   <li>Defines <code>jh::sync</code> as the user-facing namespace.</li>
  *   <li>Aggregates all synchronous components.</li>
+ *   <li>Provides MCS ordered <code>fifo_admission</code>,
+ *       <code>fifo_mutex</code>, and <code>fifo_timed_mutex</code>.</li>
  *   <li>All implementations are located under
  *       <code>jh/synchronous/&#42;.h</code>.</li>
  * </ul>
@@ -33,6 +35,9 @@
 #include "jh/synchronous/const_lock.h"
 #include "jh/synchronous/control_buf.h"
 #include "jh/synchronous/strong_lock.h"
+#include "jh/synchronous/fifo_admission.h"
+#include "jh/synchronous/fifo_mutex.h"
+#include "jh/synchronous/fifo_timed_mutex.h"
 
 /**
  * @brief Aggregated entry point for synchronization and coordination facilities.

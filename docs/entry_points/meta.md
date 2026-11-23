@@ -24,6 +24,7 @@
 - [`jh::meta::flatten_proxy`](../metax/flatten_proxy.md)
 - [`jh::meta::adl_apply`](../metax/adl_apply.md)
 - [`jh::meta::lookup_map`](../metax/lookup_map.md)
+- [`jh::meta::enum_case`](../metax/enum_case.md)
 - [`jh::meta::variant_adt`](../metax/variant_adt.md)
 
 ## API References

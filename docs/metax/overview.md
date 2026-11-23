@@ -89,6 +89,7 @@ runtime STL facilities.
 | `flatten_proxy` | `<jh/metax/flatten_proxy.h>` | ✅ Stable | Recursive flattening of nested `tuple_like` structures.               |
 | `adl_apply`     | `<jh/metax/adl_apply.h>`     | ✅ Stable | ADL-enabled universal tuple invocation (`std::apply` generalization). |
 | `lookup_map`    | `<jh/metax/lookup_map.h>`    | ✅ Stable | Fixed-size, hash-sorted static dispatch table (constexpr-capable).    |
+| `enum_case`     | `<jh/metax/enum_case.h>`     | ✅ Stable | Constexpr match domains for scoped enum and optional states.          |
 | `variant_adt`   | `<jh/metax/variant_adt.h>`   | ✅ Stable | Closed ADT validation and transformation for `std::variant`.          |
 
 ---
@@ -114,4 +115,5 @@ runtime STL facilities.
 | 📗 **Go to `flatten_proxy`** | [![Go to flatten\_proxy Reference](https://img.shields.io/badge/Go%20to%20Flatten%20Proxy%20Reference-green?style=flat-square)](flatten_proxy.md) |
 | 📙 **Go to `adl_apply`**     |       [![Go to adl\_apply Reference](https://img.shields.io/badge/Go%20to%20ADL%20Apply%20Reference-green?style=flat-square)](adl_apply.md)       |
 | 📘 **Go to `lookup_map`**    |     [![Go to lookup\_map Reference](https://img.shields.io/badge/Go%20to%20Lookup%20Map%20Reference-green?style=flat-square)](lookup_map.md)      |
+| 📗 **Go to `enum_case`**     |        [![Go to enum\_case Reference](https://img.shields.io/badge/Go%20to%20Enum%20Case%20Reference-green?style=flat-square)](enum_case.md)        |
 | 📗 **Go to `variant_adt`**   |    [![Go to variant\_adt Reference](https://img.shields.io/badge/Go%20to%20Variant%20ADT%20Reference-green?style=flat-square)](variant_adt.md)    |
