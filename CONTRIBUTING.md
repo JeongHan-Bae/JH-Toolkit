@@ -28,19 +28,14 @@ The project uses these long-lived branch names:
 - `<version>-dev`: development for a specific version, for example `1.4.1-dev`.
 - `<major>.<minor>.x-LTS`: a supported release series, for example `1.4.x-LTS`.
 
-Develop against the latest appropriate `<version>-dev` branch. Do not make
-source changes directly on `main` or an `*-LTS` branch. When creating a new
-version development branch, start from the latest development branch and name
-it for the version being developed:
-
-```sh
-git switch 1.4.1-dev
-git switch -c 1.4.2-dev
-```
-
-Replace these version numbers with the actual base and target versions. Submit
-a pull request to the appropriate development branch; release and LTS
-synchronization are handled separately.
+Develop against the active `<version>-dev` branch. Do not make source changes
+directly on `main` or an `*-LTS` branch. The current branch is `1.4.1-dev`;
+it will not publish a 1.4.1 release and is planned for a direct rename to
+`1.5.0-dev` at a later date. There is no planned `1.4.2-dev` branch. Starting
+with 1.5.0, release tags use `vX.Y.Z`. See the
+[Release and Maintenance Plan](docs/release_policy.md) for the release-line
+transition. Submit pull requests to the active development branch; release and
+LTS synchronization are handled separately.
 
 ## Commits
 
@@ -112,9 +107,13 @@ State whether the change is breaking and explain any migration needed.
 Add relevant context when needed.
 ```
 
-Test changes on macOS with LLVM Clang and Ubuntu with GCC 13 or newer. Windows
-with MinGW GCC must provide the API and honor its documented contract; platform
-behavior may differ when documented. Explain any checks you could not run.
+Test changes with the primary toolchains: GCC 15+ and upstream LLVM Clang 20+.
+On macOS, use Homebrew LLVM Clang 20+; Apple Clang has no support commitment.
+Until 2029-05-31, also keep Ubuntu 24.04's default GCC 13 build and tests
+passing as a compatibility check, not a primary baseline. Windows with MinGW
+GCC must provide the API and honor its documented contract; platform behavior
+may differ when documented. Explain any checks you could not run. The detailed
+support policy is in [docs/build.md](docs/build.md).
 
 ## Code style
 

@@ -255,8 +255,6 @@ if (_jh_has_base)
     add_library(jh-toolkit-static STATIC ${JH_TOOLKIT_SOURCES})
     if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(jh-toolkit-static PRIVATE -fno-rtti)
-    elseif (MSVC)
-        target_compile_options(jh-toolkit-static PRIVATE /GR-)
     endif ()
     target_include_directories(jh-toolkit-static PUBLIC
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>

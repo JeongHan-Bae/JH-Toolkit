@@ -24,8 +24,8 @@
  * <h3>Overview</h3>
  * <p>
  * <code>jh::runtime_arr&lt;T, Alloc&gt;</code> provides a <b>safe, RAII-managed</b> version
- * of the C99 Variable Length Array (VLA) concept, which was removed from C++
- * due to undefined behavior and stack safety concerns.
+ * of the C99 Variable Length Array (VLA) concept. VLAs are not part of
+ * standard C++; this container instead owns heap storage through RAII.
  * </p>
  * <p>
  * It represents a <b>runtime-sized but fixed-capacity</b> array with deterministic lifetime
@@ -38,7 +38,8 @@
  * <ul>
  *   <li>Provide a safe, heap-based alternative to C99 VLAs with deterministic lifetime (RAII).</li>
  *   <li>Offer predictable memory ownership and <b>no implicit growth or reallocation</b>.</li>
- *   <li>Maintain contiguous memory layout and full STL interoperability (<code>std::span</code>, ranges).</li>
+ *   <li>Provide contiguous elements, <code>std::span</code>, and standard ranges for the generic form.
+ *       The bit-packed <code>bool</code> form has separate iterator and storage semantics.</li>
  *   <li>Support POD-aware zeroing (<code>reset_all()</code>) and uninitialized construction paths.</li>
  *   <li>Expose allocator parameterization for custom memory management, but default to safe local semantics.</li>
  * </ul>
@@ -49,9 +50,9 @@
  *   <tr><td>Ownership</td><td>Unique / move-only (RAII semantics)</td></tr>
  *   <tr><td>Resizability</td><td>&#10060; &mdash; fixed-size only</td></tr>
  *   <tr><td>Allocator</td><td>Optional (default: <code>typed::monostate</code>)</td></tr>
- *   <tr><td>Initialization</td><td>Zero, uninitialized, or iterator-based</td></tr>
+ *   <tr><td>Initialization</td><td>Value-initialized, explicitly uninitialized, or value-based</td></tr>
  *   <tr><td>POD optimization</td><td>Automatic <code>memset</code> zeroing for POD-like types</td></tr>
- *   <tr><td>Interop</td><td>STL-compatible iterators, <code>std::span</code>, <code>view_interface</code></td></tr>
+ *   <tr><td>Interop</td><td>Generic form: pointer iterators, <code>std::span</code>, ranges; packed <code>bool</code>: proxy iteration</td></tr>
  * </table>
  *
  * <h3>Comparison vs Related Containers</h3>
@@ -71,7 +72,7 @@
  *     <td>&#10060;</td>
  *   </tr>
  *   <tr>
- *     <td>Runtime size (fixed after init)</td>
+ *     <td>Runtime size (no in-place resizing)</td>
  *     <td>&#9989;</td>
  *     <td>&#9989; (non-resizable)</td>
  *     <td>&#10060;</td>
@@ -117,15 +118,15 @@
  *     <td>Automatic (allocator)</td>
  *     <td>RAII-owned unique_ptr</td>
  *     <td>Automatic</td>
- *     <td>Automatic (non-deterministic destruction)</td>
+ *     <td>Automatic (scope exit)</td>
  *   </tr>
  * </table>
  *
  * <h3>Design Motivation</h3>
  * <p>
  * While C99 introduced Variable Length Arrays (VLAs) to allow runtime-sized stack arrays,
- * they were banned in C++ due to undefined lifetime behavior, missing exception handling,
- * and non-portable ABI implications.
+ * standard C++ does not include them. Some compilers provide VLAs as an
+ * extension, but portable C++ code cannot rely on that extension.
  * </p>
  * <p>
  * <code>jh::runtime_arr</code> safely revives the same expressiveness using heap-based allocation,
@@ -142,7 +143,7 @@
  *
  * <h3>Notes</h3>
  * <ul>
- *   <li>No reallocation or growth semantics; all operations are in-place.</li>
+ *   <li>No in-place resizing or growth; move assignment can replace owned storage.</li>
  *   <li>Prefer <code>reset_all()</code> to <code>clear()</code> for POD types.</li>
  *   <li>Move-only by design &mdash; copying is deleted.</li>
  *   <li>Ideal as a stable buffer for algorithms requiring strict capacity contracts.</li>
@@ -150,7 +151,7 @@
  *
  * <h3>Implementation Summary</h3>
  * <ul>
- *   <li>Implements <code>std::ranges::view_interface</code> for range integration.</li>
+ *   <li>The generic form satisfies standard range concepts through pointer iterators.</li>
  *   <li>Backed by <code>unique_ptr&lt;T[], deleter&gt;</code> (RAII).</li>
  *   <li>Allocator-aware; default uses <code>typed::monostate</code>.</li>
  *   <li>Optimized <code>reset_all()</code> for POD/trivially destructible types.</li>
@@ -167,42 +168,15 @@
  * </ul>
  * <p>
  * The mode is resolved automatically through <code>JH_INTERNAL_SHOULD_DEFINE</code>,
- * consistent with <code>jh::immutable_str</code> and other dual-mode headers
- * (<b>currently limited to</b> <code>immutable_str</code> and <code>runtime_arr</code> in v1.3.x,
- * but <b>future releases may extend this system</b> to additional components).
+ * consistent with other dual-mode headers.
  * </p>
  *
- * <h3>Performance Summary</h3>
- *
+ * <h3>Performance Scope</h3>
  * <p>
- * Microbenchmark results for <code>jh::runtime_arr&lt;T&gt;</code>
- * (1024 POD elements, Apple Silicon M3, LLVM clang++ 20, 2025):
- * </p>
- *
- * <table>
- *   <tr><th>Optimization Level</th><th><code>std::vector&lt;T&gt;</code></th><th><code>runtime_arr&lt;T&gt;</code></th><th>Relative Speedup</th></tr>
- *   <tr><td>-O0</td><td>&asymp; 7.6 &micro;s</td><td>&asymp; 0.15 &micro;s</td><td>&asymp; 50&times;</td></tr>
- *   <tr><td>-O2</td><td>&asymp; 0.13 &micro;s</td><td>&asymp; 0.017 &micro;s</td><td>&asymp; 7&times;</td></tr>
- *   <tr><td>-O3</td><td>&asymp; 0.15 &micro;s</td><td>&asymp; 0.017 &micro;s</td><td>&asymp; 8&times;</td></tr>
- *   <tr><td>-Ofast</td><td>&asymp; 0.16 &micro;s</td><td>&asymp; 0.017 &micro;s</td><td>&asymp; 9&times;</td></tr>
- * </table>
- *
- * <h4>Observations</h4>
- * <ul>
- *   <li>Benchmarks executed on <b>Apple Silicon M3</b> using <b>LLVM clang++ 20</b> (Darwin target).</li>
- *   <li>For trivially constructible POD types, <code>runtime_arr</code> exhibits allocation cost virtually identical to raw <code>operator new[]</code>.</li>
- *   <li>From <code>-O2</code> upward, both <code>std::vector</code> and <code>runtime_arr</code> reach optimization saturation;
- *       higher levels (<code>-O3</code>, <code>-Ofast</code>) bring negligible gains.</li>
- *   <li>The consistent 6-9&times; advantage stems from <code>runtime_arr</code>'s simplified layout,
- *       absence of <code>allocator_traits</code> indirection, and elimination of dynamic capacity management.</li>
- *   <li>Measured variance &lt; 1 % across runs, confirming deterministic RAII allocation and compiler inlining behavior.</li>
- * </ul>
- *
- * <p>
- * These results indicate that <code>jh::runtime_arr</code> offers
- * <b>stable, compiler-optimized, and allocation-efficient</b> performance
- * for fixed-size runtime buffers &mdash; matching the predictability of raw arrays
- * while preserving RAII semantics and full STL interoperability.
+ * The size constructor value-initializes elements. The explicit
+ * <code>uninitialized</code> constructor skips initialization for POD-like
+ * elements. Performance comparisons should use the same initialization and
+ * downstream work for each container.
  * </p>
  *
  * @see jh::pod::pod_like
@@ -314,8 +288,8 @@ namespace jh {
      * <ul>
      *   <li>Move-only: eliminates accidental copies and aliasing.</li>
      *   <li>RAII-managed heap buffer (via <code>unique_ptr&lt;T[], deleter&gt;</code>).</li>
-     *   <li>Optional zero-initialized or uninitialized construction.</li>
-     *   <li>STL/ranges compatible (<code>view_interface</code> inheritance).</li>
+     *   <li>Value-initialized or explicitly uninitialized construction paths.</li>
+     *   <li>Standard range compatibility through pointer iterators.</li>
      *   <li><code>reset_all()</code> for fast POD reset using <code>memset</code>.</li>
      *   <li>Allocator parameterization for custom memory control.</li>
      *   <li><code>as_span()</code> helper for safe interop with <code>std::span&lt;T&gt;</code>.</li>
@@ -325,7 +299,10 @@ namespace jh {
      * <ul>
      *   <li>If <code>Alloc = typed::monostate</code> (default):
      *       <ul>
-     *         <li>Memory is allocated via <code>new[]</code> and released via <code>delete[]</code>.</li>
+     *         <li>The size constructor uses <code>new T[size]{}</code> and
+     *             <code>delete[]</code>. List, vector, and explicit uninitialized
+     *             construction use raw <code>std::allocator&lt;T&gt;</code> storage
+     *             with matching deallocation.</li>
      *         <li>No external allocator is required.</li>
      *       </ul>
      *   </li>
@@ -404,6 +381,21 @@ namespace jh {
             }
         }
 
+        void allocate_value_initialized(allocator_type alloc) {
+            deleter_t deleter = [alloc, count = size_](T *ptr) mutable {
+                std::destroy_n(ptr, count);
+                alloc.deallocate(ptr, count);
+            };
+            T *ptr = alloc.allocate(size_);
+            try {
+                std::uninitialized_value_construct_n(ptr, size_);
+            } catch (...) {
+                alloc.deallocate(ptr, size_);
+                throw;
+            }
+            data_ = std::unique_ptr<T[], deleter_t>(ptr, std::move(deleter));
+        }
+
     public:
 
         struct uninitialized_t final {
@@ -426,33 +418,16 @@ namespace jh {
          * <ul>
          *   <li>Enabled only when <code>jh::pod_like&lt;T&gt;</code> and
          *       <code>Alloc</code> is <code>typed::monostate</code>.</li>
-         *   <li>Uses <code>operator new[]</code> to allocate raw storage &mdash; the memory is
+         *   <li>Uses <code>std::allocator&lt;T&gt;::allocate</code> to obtain raw storage &mdash; the memory is
          *       <strong>completely uninitialized</strong> (no zero-fill, no constructor calls).</li>
          *   <li>For <strong>POD-like</strong> types, such uninitialized allocation is
          *       semantically safe: their lifetime is bound directly to the allocated storage,
          *       and no constructor/destructor side effects are required.</li>
          *   <li>Intended for performance-critical contexts such as bulk I/O buffers,
          *       custom serialization, or explicit zero-fill via <code>std::memset</code>.</li>
-         *   <li>In practice, this behaves similarly to <code>std::vector::reserve()</code> &mdash;
-         *       capacity is guaranteed, but elements are not value-initialized.</li>
-         *   <li>Unlike <code>std::vector</code>, however, <code>runtime_arr</code> does not
-         *       incur large penalties when default-initializing POD types:
-         *       its "initialized" and "uninitialized" paths compile to nearly identical code
-         *       for trivial objects (difference &lt;1%).</li>
+         *   <li>This overload obtains raw storage; the size-only
+         *       default-allocation overload uses <code>new T[size]{}</code>.</li>
          * </ul>
-         *
-         * <strong>Performance note</strong>
-         * <p>
-         * For POD and trivially constructible types, both initialized and uninitialized
-         * variants of <code>runtime_arr</code> achieve equivalent performance.
-         * The <code>uninitialized</code> form primarily exists to express intent &mdash;
-         * much like calling <code>std::vector::reserve()</code> &mdash; signaling intent that
-         * the elements will be explicitly initialized later, and thus avoiding redundant
-         * zero-fills or value-initialization writes that compilers may otherwise emit.
-         * For <strong>POD</strong> and trivially constructible types, however, both forms
-         * typically compile to identical machine code, since their constructors are
-         * effectively no-ops.
-         * </p>
          *
          * <p><strong>Note:</strong> The content of the allocated memory is indeterminate until written to.
          * Accessing any element before explicit initialization results in undefined behavior.</p>
@@ -460,8 +435,12 @@ namespace jh {
         explicit runtime_arr(const std::size_t size, uninitialized_t) requires
         jh::pod::pod_like<T> && typed::monostate_t<Alloc> {
             size_ = size;
-            T *ptr = static_cast<T *>(operator new[](sizeof(T) * size_));
-            data_.reset(ptr);
+            std::allocator<T> alloc;
+            deleter_t deleter = [alloc, count = size_](T *ptr) mutable {
+                alloc.deallocate(ptr, count);
+            };
+            T *ptr = alloc.allocate(size_);
+            data_ = std::unique_ptr<T[], deleter_t>(ptr, std::move(deleter));
         }
 
         /**
@@ -477,77 +456,55 @@ namespace jh {
          *
          * <ul>
          *   <li>Enabled only when <code>Alloc == typed::monostate</code>.</li>
-         *   <li>Allocates <code>new T[init.size()]</code> and copies or moves elements from <code>init</code>.</li>
-         *   <li>Ownership is managed via <code>std::unique_ptr</code> with default deleter.</li>
+         *   <li>Allocates raw storage with <code>std::allocator&lt;T&gt;</code> and
+         *       copy-constructs elements from <code>init</code>.</li>
+         *   <li>Owned elements are destroyed before their storage is deallocated.</li>
          *   <li>Move-only type; copy operations are disabled.</li>
          * </ul>
          *
          * @throws std::bad_alloc If allocation fails.
          */
         runtime_arr(std::initializer_list<T> init) requires (typed::monostate_t<Alloc>)
-                : size_(init.size()), data_(nullptr, default_deleter) {
+                : size_(init.size()) {
             if (size_ == 0) return;
-            T *ptr = new T[size_];
-            std::uninitialized_copy(init.begin(), init.end(), ptr);
-            data_.reset(ptr);
+            std::allocator<T> alloc;
+            deleter_t deleter = [alloc, count = size_](T *ptr) mutable {
+                std::destroy_n(ptr, count);
+                alloc.deallocate(ptr, count);
+            };
+            T *ptr = alloc.allocate(size_);
+            try {
+                std::uninitialized_copy(init.begin(), init.end(), ptr);
+            } catch (...) {
+                alloc.deallocate(ptr, size_);
+                throw;
+            }
+            data_ = std::unique_ptr<T[], deleter_t>(ptr, std::move(deleter));
         }
 
         /**
-         * @brief Constructs a zero-initialized array using the default allocation strategy.
+         * @brief Constructs a value-initialized array with a runtime-determined length.
          * @param size Number of elements to allocate and value-initialize.
          *
          * <ul>
-         *   <li>Requires <code>is_valid_allocator&lt;Alloc&gt;</code>.</li>
-         *   <li>If <code>Alloc</code> is <code>typed::monostate</code>, storage is obtained via
-         *       <code>new T[size]</code> and automatically released by the default deleter.</li>
-         *   <li>Otherwise, a user-provided allocator type is instantiated and used to allocate
-         *       <em>exactly</em> <code>size</code> elements, with lifetime managed through a
-         *       bound deleter lambda that captures both the allocator and allocation size.</li>
-         *   <li>All elements are <strong>zero-initialized</strong> (for PODs) or
-         *       <strong>default-constructed</strong> (for non-PODs) immediately after allocation.</li>
-         *   <li>Semantically, this behaves like <code>std::vector&lt;T&gt;(size)</code> but
-         *       without growth capacity or <code>allocator_traits</code> overhead.</li>
+         *   <li>With <code>typed::monostate</code>, <code>new T[size]{}</code>
+         *       value-initializes every element, including zero-initializing
+         *       scalar types.</li>
+         *   <li>With a custom allocator, <code>allocate(size)</code> obtains storage
+         *       and <code>std::uninitialized_value_construct_n</code> constructs
+         *       the elements. The deleter destroys them before deallocation.</li>
+         *   <li>The array does not grow or shrink in place. Move assignment can
+         *       replace the owned storage.</li>
          * </ul>
-         *
-         * <strong>Performance characteristics</strong>
-         * <ul>
-         *   <li>For <strong>POD-like</strong> types, this path compiles down to a single
-         *       contiguous allocation followed by a <code>memset</code> or equivalent zero-fill.</li>
-         *   <li>For non-trivial types, it performs element-wise default construction with
-         *       strong exception safety guarantees.</li>
-         *   <li>No dynamic resizing or capacity growth is performed &mdash; the array size is fixed
-         *       for the lifetime of the object.</li>
-         *   <li>In microbenchmarks, this constructor matches or slightly outperforms
-         *       <code>std::vector&lt;T&gt;(size)</code> due to the absence of allocator-layer indirection.</li>
-         * </ul>
-         *
-         * <strong>Allocator semantics</strong>
-         * <ul>
-         *   <li>When using a custom allocator, a lambda deleter is bound that correctly invokes
-         *       <code>alloc.deallocate(ptr, size)</code> upon destruction.</li>
-         *   <li>This preserves RAII semantics and guarantees proper cleanup even in the
-         *       presence of exceptions.</li>
-         *   <li>The allocator is captured by value, ensuring deterministic deallocation.</li>
-         * </ul>
-         *
-         * @note This constructor is the canonical entry point for creating
-         * safe, fixed-size runtime arrays. It offers predictable initialization and deallocation
-         * behavior, suitable for both POD and non-POD types.</p>
          */
         explicit runtime_arr(std::size_t size)
                 : size_(size) {
             if constexpr (typed::monostate_t<allocator_type>) {
-                T *ptr = new T[size_];
+                T *ptr = new T[size_]{};
                 data_.reset(ptr); // Use default_deleter
             } else {
                 allocator_type alloc{};
-                T *ptr = alloc.allocate(size_);
-                data_ = std::unique_ptr<T[], deleter_t>(
-                        ptr,
-                        [alloc, size](T *p) mutable {
-                            alloc.deallocate(p, size);
-                        }
-                ); // Bind lambda
+                allocate_value_initialized(std::move(alloc));
             }
         }
 
@@ -565,7 +522,8 @@ namespace jh {
          *
          * <ul>
          *   <li>Enabled only when <code>Alloc != typed::monostate</code>.</li>
-         *   <li>Performs <code>alloc.allocate(size)</code> and binds <code>alloc.deallocate(ptr, size)</code> as deleter.</li>
+         *   <li>Performs <code>alloc.allocate(size)</code> and destroys the copied
+         *       elements before deallocating their storage.</li>
          *   <li>Ensures allocator-aware destruction and exception safety.</li>
          *   <li>Move-only type; copy operations are deleted.</li>
          * </ul>
@@ -576,45 +534,34 @@ namespace jh {
         (!jh::typed::monostate_t<Alloc>)
                 : size_(init.size()) {
             allocator_type rebound = make_allocator_from(alloc);
+            deleter_t deleter = [rebound, count = size_](T *ptr) mutable {
+                std::destroy_n(ptr, count);
+                rebound.deallocate(ptr, count);
+            };
             T *ptr = rebound.allocate(size_);
-            std::uninitialized_copy(init.begin(), init.end(), ptr);
-            data_ = std::unique_ptr<T[], deleter_t>(
-                    ptr,
-                    [rebound, size = size_](T *p) mutable { rebound.deallocate(p, size); }
-            );
+            try {
+                std::uninitialized_copy(init.begin(), init.end(), ptr);
+            } catch (...) {
+                rebound.deallocate(ptr, size_);
+                throw;
+            }
+            data_ = std::unique_ptr<T[], deleter_t>(ptr, std::move(deleter));
         }
 
         /**
-        * @brief Constructs a runtime array using a movable allocator instance.
-         * @param size Number of elements to allocate.
-        * @param alloc Allocator instance (may be lvalue or rvalue).
+         * @brief Constructs a value-initialized array with a custom allocator.
+         * @param size Number of elements to allocate and value-initialize.
+         * @param alloc Allocator instance used for allocation and deallocation.
          *
-         * <ul>
-         *   <li>Enabled only when <code>Alloc</code> is not <code>typed::monostate</code>.</li>
-         *   <li>Accepts both lvalue and rvalue allocators; the allocator instance is captured by
-         *       value (moved if possible) inside the deleter closure.</li>
-         *   <li>Provides full support for <code>std::pmr::polymorphic_allocator&lt;T&gt;</code> and
-         *       other stateful allocators.</li>
-         * </ul>
-         *
-         * <strong>Design notes</strong>
-         * <ul>
-         *   <li>This overload avoids unnecessary allocator copies and preserves resource binding.</li>
-         *   <li>Equivalent to the by-value form for trivially copyable allocators.</li>
-         *   <li>Ensures allocator lifetime and destruction safety via lambda capture semantics.</li>
-         * </ul>
+         * The allocator is rebound to <code>T</code> when required. Each element
+         * is value-initialized after allocation and destroyed before the same
+         * allocator deallocates the storage.
          */
         explicit runtime_arr(std::size_t size, const Alloc &alloc) requires
         (!typed::monostate_t<Alloc>)
                 : size_(size) {
             allocator_type rebound = make_allocator_from(alloc);
-            T *ptr = rebound.allocate(size_);
-            data_ = std::unique_ptr<T[], deleter_t>(
-                    ptr,
-                    [rebound = std::forward<allocator_type>(rebound), size](T *p) mutable {
-                        rebound.deallocate(p, size);
-                    }
-            );
+            allocate_value_initialized(std::move(rebound));
         }
 
         /**
@@ -624,13 +571,12 @@ namespace jh {
          * @param vec Rvalue reference to a <code>std::vector&lt;T&gt;</code> whose contents will be moved.
          *
          * <ul>
-         *   <li>Enabled only when <code>Alloc == typed::monostate</code>, ensuring consistent
-         *       <code>new[]</code>/<code>delete[]</code> semantics.</li>
+         *   <li>Enabled only when <code>Alloc == typed::monostate</code>.</li>
          *   <li>Allocates a new contiguous buffer of <code>vec.size()</code> elements via
-         *       <code>operator new[]</code>.</li>
+         *       <code>std::allocator&lt;T&gt;</code>.</li>
          *   <li>Performs an element-wise move from <code>vec</code> into the internal storage.</li>
-         *   <li>The source vector remains in a valid but unspecified state after construction
-         *       (per standard move semantics).</li>
+         *   <li>The source vector retains its size; its moved-from elements
+         *       remain valid but have unspecified values.</li>
          *   <li>The resulting <code>runtime_arr</code> owns its own independent storage and
          *       does not alias <code>vec</code>'s memory.</li>
          * </ul>
@@ -641,9 +587,8 @@ namespace jh {
          *       to fixed-size <code>runtime_arr</code> semantics.</li>
          *   <li>Unlike <code>std::vector::reserve()</code> or <code>shrink_to_fit()</code>,
          *       this operation guarantees immutability of capacity and clear ownership transfer.</li>
-         *   <li>It is intentionally limited to <code>typed::monostate</code> allocators to
-         *       ensure predictable <code>operator new[]</code> / <code>operator delete[]</code>
-         *       lifetime management without allocator-specific behavior.</li>
+         *   <li>It is intentionally limited to <code>typed::monostate</code> allocators;
+         *       the constructed elements are destroyed before storage is deallocated.</li>
          * </ul>
          *
          * <strong>Performance Notes</strong>
@@ -651,8 +596,8 @@ namespace jh {
          *   <li>For trivially movable POD types, the move loop is typically optimized to
          *       a single <code>memcpy</code> by the compiler.</li>
          *   <li>For non-trivial types, each element's move constructor is invoked individually.</li>
-         *   <li>Construction cost is proportional to <code>O(n)</code> moves, matching
-         *       <code>std::vector::move()</code> semantics but with fixed-size final storage.</li>
+         *   <li>Construction cost is proportional to <code>O(n)</code> element moves;
+         *       this constructor does not take over the vector's buffer.</li>
          * </ul>
          *
          * <p><strong>Example:</strong></p>
@@ -664,16 +609,23 @@ namespace jh {
          * @endcode
          */
         explicit runtime_arr(std::vector<T> &&vec) requires (typed::monostate_t<Alloc>)
-                : size_(vec.size()), data_(nullptr, default_deleter) {
+                : size_(vec.size()) {
             if (size_ == 0)
                 return;
 
-            T *ptr = new T[size_];
-
-            std::uninitialized_move(vec.begin(), vec.end(), ptr);
-            // vec will NEVER be bool, so no need for specialization here
-
-            data_.reset(ptr);
+            std::allocator<T> alloc;
+            deleter_t deleter = [alloc, count = size_](T *ptr) mutable {
+                std::destroy_n(ptr, count);
+                alloc.deallocate(ptr, count);
+            };
+            T *ptr = alloc.allocate(size_);
+            try {
+                std::uninitialized_move(vec.begin(), vec.end(), ptr);
+            } catch (...) {
+                alloc.deallocate(ptr, size_);
+                throw;
+            }
+            data_ = std::unique_ptr<T[], deleter_t>(ptr, std::move(deleter));
         }
 
         /**
@@ -700,12 +652,17 @@ namespace jh {
                 return;
             }
 
+            deleter_t deleter = [rebound, count = size_](T *ptr) mutable {
+                std::destroy_n(ptr, count);
+                rebound.deallocate(ptr, count);
+            };
             T *ptr = rebound.allocate(size_);
 
             try {
 
                 if constexpr (std::same_as<T, bool>) {
                     // vector<bool> proxy -> bool
+                    std::uninitialized_value_construct_n(ptr, size_);
                     for (std::size_t i = 0; i < size_; ++i)
                         ptr[i] = static_cast<bool>(vec[i]);
                 } else {
@@ -717,12 +674,7 @@ namespace jh {
                 throw;
             }
 
-            data_ = std::unique_ptr<T[], deleter_t>(
-                    ptr,
-                    [rebound, size = size_](T *p) mutable {
-                        rebound.deallocate(p, size);
-                    }
-            );
+            data_ = std::unique_ptr<T[], deleter_t>(ptr, std::move(deleter));
         }
 
         /**
@@ -1006,7 +958,7 @@ namespace jh {
         }
 
         /**
-         * @brief Resets all elements to their default-initialized state.
+         * @brief Resets all elements to their value-initialized state.
          *
          * @details
          * Reinitializes every element in the array as if assigned with <code>T{}</code>.
@@ -1085,8 +1037,9 @@ namespace jh {
          *
          * @details
          * Transfers ownership of the underlying buffer from <code>other</code> to this instance.
-         * After the move, <code>other</code> is left in a valid but empty state
-         * (<code>size() == 0</code>, <code>data() == nullptr</code>).
+         * After the move, <code>other</code> remains valid but has an unspecified
+         * state, as with standard library containers. It may be destroyed or
+         * assigned a new value.
          */
         runtime_arr(runtime_arr &&other) noexcept
                 : size_(other.size_), data_(std::move(other.data_)) {
@@ -1100,7 +1053,9 @@ namespace jh {
          * @details
          * Releases any existing data owned by this instance and takes ownership
          * of <code>other</code>'s buffer.
-         * The source <code>other</code> becomes empty and remains safely destructible.
+         * The source <code>other</code> remains valid but has an unspecified
+         * state, as with standard library containers. It may be destroyed or
+         * assigned a new value.
          *
          * @return Reference to the updated <code>*this</code>.
          */
@@ -1121,9 +1076,9 @@ namespace jh {
          * This conversion performs a one-way ownership transfer from
          * <code>runtime_arr&lt;T&gt;</code> to <code>std::vector&lt;T&gt;</code>,
          * consuming the source in the process.
-         * After the conversion, the original <code>runtime_arr</code> becomes
-         * an empty, valid but unspecified object
-         * (<code>size() == 0</code>, <code>data() == nullptr</code>).
+         * After the conversion, the original <code>runtime_arr</code> remains
+         * valid but has an unspecified state. It may be destroyed or assigned
+         * a new value.
          *
          * <strong>Behavior</strong>
          * <ul>
@@ -1142,8 +1097,8 @@ namespace jh {
          * enabling seamless two-way transfer between
          * <code>std::vector&lt;T&gt;</code> and <code>runtime_arr&lt;T&gt;</code>
          * with full move semantics.
-         * Both conversions leave the source container in a valid but empty state,
-         * ensuring safe RAII destruction.
+         * Both conversions leave the source container valid but with an
+         * unspecified value, allowing safe destruction.
          * </p>
          *
          * @note This operator is only available on rvalues
@@ -1366,7 +1321,7 @@ namespace jh {
      *   <li>Const accessors return plain <code>bool</code> values.</li>
      *   <li>Implements <code>bit_iterator</code> for STL-style traversal.</li>
      *   <li>Provides low-level access via <code>raw_data()</code> and <code>raw_word_count()</code>.</li>
-     *   <li>Not a contiguous range (proxy elements are non-trivial).</li>
+     *   <li>Supports range-for, but does not satisfy <code>std::ranges::range</code>.</li>
      * </ul>
      *
      * <h4>Usage Guidance</h4>
@@ -1385,13 +1340,13 @@ namespace jh {
      * <h4>To disable bit packing:</h4>
      * <p>
      * Use <code>jh::runtime_arr&lt;bool, jh::runtime_arr_helper::bool_flat_alloc&gt;</code>
-     * to obtain a <b>byte-based layout</b> (one byte per <code>bool</code>).
+     * to obtain contiguous <code>bool[]</code> storage.
      * This form is also the baseline used in all performance comparisons below.
      * </p>
      *
      * @code
      * jh::runtime_arr&lt;bool, jh::runtime_arr_helper::bool_flat_alloc&gt; plain(256);
-     * plain[0] = true;  // Stored as 1 byte per bool
+     * plain[0] = true;  // Direct access to a bool element.
      * @endcode
      *
      * <h4>Behavior Summary</h4>
@@ -1403,7 +1358,7 @@ namespace jh {
      *   <tr><td>Allocator awareness</td><td>&#9989;</td><td>&#10060; Deleted</td></tr>
      *   <tr><td>Copy semantics</td><td>&#10060;</td><td>&#10060;</td></tr>
      *   <tr><td>Move semantics</td><td>&#9989;</td><td>&#9989;</td></tr>
-     *   <tr><td><code>reset_all()</code></td><td>Element-wise reset</td><td>Zero bits via <code>memset()</code></td></tr>
+     *   <tr><td><code>reset_all()</code></td><td>Type-dependent reset</td><td>Zero bits via <code>memset()</code></td></tr>
      *   <tr><td>Primary use</td><td>General runtime array</td><td>Compact boolean bitset</td></tr>
      * </table>
      *
@@ -1556,9 +1511,8 @@ namespace jh {
          * lightweight proxy reference.
          *
          * @note
-         * Because the element type is represented by proxy objects, the container
-         * cannot satisfy the full <code>std::ranges</code> requirements for a
-         * boolean range (similar to <code>std::vector&lt;bool&gt;</code>).
+         * Because the iterator yields proxy objects, this specialization
+         * does not satisfy <code>std::ranges::range</code>.
          * For a fully standards-compliant boolean range, use the non-packed form:
          * <code>jh::runtime_arr&lt;bool, jh::runtime_arr_helper::bool_flat_alloc&gt;</code>.
          */
@@ -1658,9 +1612,8 @@ namespace jh {
          * traversal of the packed bit representation.
          *
          * @note
-         * As with <code>bit_iterator</code>, proxy characteristics prevent
-         * <code>runtime_arr&lt;bool&gt;</code> from modeling a fully valid
-         * <code>std::ranges</code>-compatible boolean range.
+         * As with <code>bit_iterator</code>, this specialization does not
+         * satisfy <code>std::ranges::range</code>.
          * For a true boolean range, prefer
          * <code>jh::runtime_arr&lt;bool, jh::runtime_arr_helper::bool_flat_alloc&gt;</code>.
          */
@@ -1795,7 +1748,8 @@ namespace jh {
          *   <li>Allocates sufficient 64-bit words to store <code>vec.size()</code> bits.</li>
          *   <li>Each element of <code>vec</code> is copied into the corresponding bit position.</li>
          *   <li>Ownership and lifetime are RAII-managed internally.</li>
-         *   <li>The source vector remains valid but its contents are not preserved after the operation.</li>
+         *   <li>The source vector remains valid; this constructor reads its bits
+         *       without transferring its storage.</li>
          * </ul>
          *
          * @note
@@ -1925,7 +1879,7 @@ namespace jh {
          * @note
          * <ul>
          *   <li>Used in conjunction with <code>raw_data()</code> for raw memory operations.</li>
-         *   <li>Provided as a safe, constexpr-accessible alternative to manual division.</li>
+         *   <li>Provides the rounded-up word count without manual division.</li>
          * </ul>
          */
         [[nodiscard]] size_type raw_word_count() const noexcept;
@@ -2049,8 +2003,8 @@ namespace jh {
          * <ul>
          *   <li>Transfers ownership of the internal <code>uint64_t[]</code> buffer
          *       from <code>other</code> to <code>*this</code>.</li>
-         *   <li>After the move, <code>other</code> is left in an empty but valid state
-         *       (<code>size() == 0</code>, <code>raw_data() == nullptr</code>).</li>
+         *   <li>After the move, <code>other</code> remains valid but has an unspecified
+         *       state, as with standard library containers.</li>
          *   <li>No memory allocation or bit copy is performed &mdash; the operation is <b>O(1)</b>.</li>
          * </ul>
          *
@@ -2070,7 +2024,7 @@ namespace jh {
          * <ul>
          *   <li>Releases any existing owned buffer.</li>
          *   <li>Takes ownership of <code>other</code>'s bit-packed storage.</li>
-         *   <li>Leaves <code>other</code> empty and valid.</li>
+         *   <li>Leaves <code>other</code> valid but in an unspecified state.</li>
          *   <li>Performs no memory allocation or element-wise operation.</li>
          * </ul>
          *

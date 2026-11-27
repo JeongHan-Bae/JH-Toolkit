@@ -213,7 +213,12 @@ void tiny_test_case_5_body(const int selected_section) {
             std::mutex str_mutex;
             std::string base_string = original; // Create a base string in scope
 
+#if JH_GCC_LE_13
+            // GCC 13 cannot deduce this alias template from a shared_ptr rvalue.
+            const jh::shared_str_ptr<> imm_str = jh::safe_from(base_string, str_mutex);
+#else // GCC 14+ and Clang retain alias-template deduction coverage
             const jh::shared_str_ptr imm_str = jh::safe_from(base_string, str_mutex);
+#endif // branches: GCC 13 explicit alias arguments and modern deduction
             // string will be implicitly converted to string_view to create immutable_str
 
             jh::test::tiny_test::expect(static_cast<bool>((imm_str->view() == original)), "imm_str->view() == original");
@@ -252,7 +257,11 @@ void tiny_test_case_6_body(const int selected_section) {
 
             std::string base_string = original; // Create a base string in scope
 
+#if JH_GCC_LE_13
+            const jh::shared_str_ptr<> imm_str = jh::safe_from(base_string, jh::typed::null_mutex);
+#else // GCC 14+ and Clang retain alias-template deduction coverage
             const jh::shared_str_ptr imm_str = jh::safe_from(base_string, jh::typed::null_mutex);
+#endif // branches: GCC 13 explicit alias arguments and modern deduction
             // string will be implicitly converted to string_view to create immutable_str
 
             jh::test::tiny_test::expect(static_cast<bool>((imm_str->view() == original)), "imm_str->view() == original");
@@ -298,8 +307,13 @@ void tiny_test_case_7_body(const int selected_section) {
             std::string_view sv1(str1);
             std::string_view sv2(str2);
 
+#if JH_GCC_LE_13
+            jh::shared_str_ptr<> imm1 = jh::safe_from(sv1, str_mutex);
+            jh::shared_str_ptr<> imm2 = jh::safe_from(sv2, str_mutex);
+#else // GCC 14+ and Clang retain alias-template deduction coverage
             jh::shared_str_ptr imm1 = jh::safe_from(sv1, str_mutex);
             jh::shared_str_ptr imm2 = jh::safe_from(sv2, str_mutex);
+#endif // branches: GCC 13 explicit alias arguments and modern deduction
 
             jh::test::tiny_test::expect(static_cast<bool>((imm1->view() != imm2->view())), "imm1->view() != imm2->view()");
             jh::test::tiny_test::expect(static_cast<bool>((imm1->hash() != imm2->hash())), "imm1->hash() != imm2->hash()");
@@ -382,8 +396,13 @@ void tiny_test_case_9_body(const int selected_section) {
             std::string original = test::generate_random_string(len_dist(gen));
             std::string padded = test::add_random_whitespace(original);
 
+#if JH_GCC_LE_13
+            jh::shared_str_ptr<> imm_str1 = jh::make_atomic(original.c_str());
+            jh::shared_str_ptr<> imm_str2 = jh::make_atomic(padded.c_str());
+#else // GCC 14+ and Clang retain alias-template deduction coverage
             jh::shared_str_ptr imm_str1 = jh::make_atomic(original.c_str());
             jh::shared_str_ptr imm_str2 = jh::make_atomic(padded.c_str());
+#endif // branches: GCC 13 explicit alias arguments and modern deduction
 
             str_set.insert(imm_str1);
             const bool found = str_set.find(imm_str2) != str_set.end();

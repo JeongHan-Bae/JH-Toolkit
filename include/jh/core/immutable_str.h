@@ -840,6 +840,9 @@ namespace jh {
      * @tparam AutoTrim Construction policy of the pointed-to string.
      * @note Concurrent mutation of the same handle requires external synchronization.
      *       Use <code>atomic_str_slot</code> for atomic publication.
+     * @note On GCC 13, alias-template deduction from a factory result may be
+     *       ambiguous. Spell out <code>shared_str_ptr&lt;&gt;</code> when declaring
+     *       a handle from <code>make_atomic()</code> or <code>safe_from()</code>.
      */
     template<bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
     using shared_str_ptr = std::shared_ptr<immutable_str<AutoTrim>>;

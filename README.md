@@ -50,7 +50,7 @@ It offers object pooling, safe immutable strings, coroutine-powered async facili
 a lightweight POD framework, expressive metaprogramming utilities, semantically rich range/view extensions, 
 inter-process coordination primitives, new associative containers, 
 and stable serialization components 
-<br> — entirely RTTI-free and concurrency-friendly.
+<br> — the core library needs no RTTI and supports concurrent use.
 </strong>
 </div>
 <br>
@@ -150,12 +150,14 @@ and supporting reliable system design.
 
 ## 🧰 Build & Platform Guide
 
-The project builds with **GCC 13+ or Clang 15+**, with **GCC 14+ or LLVM 20** strongly recommended for optimal
-performance and language support.
-**MSVC is not supported.**
+The primary toolchains are **GCC 15+** and **upstream LLVM Clang 20+**. GCC 13
+receives compatibility support only through **2029-05-31**; Apple Clang 15+ is
+not promised support. **MSVC is not supported.**
 
 For complete build instructions, supported toolchains, component installation, and FetchContent usage, refer to the
 [Build & Platform Guide](./docs/build.md).
+For the 1.4 maintenance plan and the planned 1.5 development transition, see
+the [Release and Maintenance Plan](./docs/release_policy.md).
 
 > Covers: toolchains, CMake targets, source installation, FetchContent, and the dual-mode header design.
 

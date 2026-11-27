@@ -30,8 +30,6 @@ FetchContent_MakeAvailable(cucumber_gherkin)
 # output. Do not suppress warnings on our adapter target.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set(_jh_gherkin_suppress_warnings -w)
-elseif(MSVC)
-    set(_jh_gherkin_suppress_warnings /w)
 endif()
 foreach(_jh_gherkin_target IN ITEMS
         cucumber_gherkin_lib
@@ -59,10 +57,9 @@ target_include_directories(jh_test_cucumber_gherkin SYSTEM PRIVATE
 target_compile_features(jh_test_cucumber_gherkin
     PUBLIC cxx_std_20
 )
+# The adapter shares C++ library types with the upstream Gherkin target.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(jh_test_cucumber_gherkin PRIVATE -fno-rtti)
-elseif(MSVC)
-    target_compile_options(jh_test_cucumber_gherkin PRIVATE /GR-)
+    target_compile_options(jh_test_cucumber_gherkin PRIVATE -frtti)
 endif()
 target_link_libraries(jh_test_cucumber_gherkin
     PUBLIC

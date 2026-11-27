@@ -29,13 +29,14 @@
  *   <tr>
  *     <td><b>Byte-based</b></td>
  *     <td><code>jh::runtime_arr&lt;bool, jh::runtime_arr_helper::bool_flat_alloc&gt;</code></td>
- *     <td>1 byte per element (<code>uint8_t[]</code> backing)</td>
+ *     <td>Contiguous <code>bool[]</code> backing</td>
  *   </tr>
  * </table>
  *
  * <p>
- * Both variants share identical APIs and semantics; they differ only
- * in storage representation and allocator policy.
+ * Both variants are move-only owning arrays. The flat form exposes
+ * <code>data()</code>, <code>as_span()</code>, and a standard range; the
+ * bit-packed form exposes proxy iteration and raw word access instead.
  * </p>
  *
  * @see jh::runtime_arr

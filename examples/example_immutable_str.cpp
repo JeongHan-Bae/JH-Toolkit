@@ -597,7 +597,12 @@ namespace example {
         std::cout << "\n===== shared immutable_str factory demo =====\n\n";
 
         // 1. make_atomic (const char*)
+#if JH_GCC_LE_13
+        // GCC 13 cannot deduce this alias template from a shared_ptr rvalue.
+        jh::shared_str_ptr<> shared1 = jh::make_atomic("SharedValue");
+#else // GCC 14+ and Clang support alias-template deduction here
         jh::shared_str_ptr shared1 = jh::make_atomic("SharedValue");
+#endif // branches: GCC 13 explicit alias arguments and modern deduction
 
         // This is an ordinary shared handle. Use atomic_str_slot for concurrent replacement.
 

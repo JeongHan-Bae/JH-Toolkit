@@ -58,7 +58,8 @@ using raw_hash = jh::atomic_str_hash<false>;
 using raw_eq = jh::atomic_str_eq<false>;
 ```
 
-C++20 object declarations can omit `<>` for every default-policy component:
+C++20 default-constructed object declarations can omit `<>` for every
+default-policy component:
 
 ```cpp
 jh::immutable_str text{"hello"};
@@ -69,6 +70,10 @@ jh::atomic_weak_str_slot weak_slot;
 jh::atomic_str_hash hash;
 jh::atomic_str_eq eq;
 ```
+
+On GCC 13, initializing a `shared_str_ptr` from `make_atomic` or `safe_from`
+needs `shared_str_ptr<>` or `auto`; omitting `<>` in those declarations can
+make alias-template argument deduction ambiguous.
 
 In type contexts such as `using`, `std::unordered_set<...>`, and
 `jh::observe_pool<...>`, use `jh::immutable_str<>`, `jh::shared_str_ptr<>`,

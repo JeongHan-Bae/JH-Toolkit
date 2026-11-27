@@ -72,7 +72,15 @@ Use this exact order and content for a non-aggregate header that provides valid 
 ## Branches and changes
 
 - Develop on the latest `<version>-dev` branch. Do not make direct source changes on `main` or `*-LTS`.
+- The active branch is `1.4.1-dev`; it will not publish a 1.4.1 release. Its planned direct rename to `1.5.0-dev` is described in `docs/release_policy.md`. Follow the current branch name until that transition occurs.
 - Keep changes focused and production-relevant. Follow `CONTRIBUTING.md` for project-specific design, naming, documentation, and verification requirements.
+
+## Compiler support policy
+
+- Treat GCC 15+ and upstream LLVM Clang 20+ as the primary toolchains. Apple Clang 15+ has no support commitment.
+- Maintain compatibility with the default GCC 13 toolchain on Ubuntu 24.04 LTS through 2029-05-31, inclusive; GCC 13 is not a primary toolchain. The `ubuntu-2404-gcc13` CI job runs only while the UTC date is on or before that day and is skipped starting 2029-06-01. Retire GCC 13-specific code and CI in a coordinated cleanup starting on that date, never before it.
+- Keep GCC 13 workarounds visibly guarded by `JH_GCC_LE_13` and explain the compiler-specific failure near each branch. Keep the normal path covered on newer compilers. Do not add a workaround for a failure that can be fixed cleanly for every supported compiler.
+- When retiring GCC 13 support, remove the CI date gate and Ubuntu 24.04 GCC 13 job together. Search for every `JH_GCC_LE_13` reference and remove its compatibility branch, including the `ipc_limits.h` path validator and the `immutable_str` test and example declarations. Reassess the GCC 13 restriction in `t_str.h`, remove the version macro from `platform.h` if unused, and update the compiler requirements in `README.md`, `CONTRIBUTING.md`, `docs/build.md`, and affected API documentation. Run the full remaining compiler test suites before completing that cleanup.
 
 ## GitHub Actions diagnostics
 

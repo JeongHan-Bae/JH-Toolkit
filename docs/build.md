@@ -7,7 +7,7 @@ targets, component installation, FetchContent usage, and platform-specific notes
 
 ---
 
-## 📋 Requirements & Recommended Toolchains
+## 📋 Requirements & Compiler Support
 
 ### 🧩 Requirements
 
@@ -17,38 +17,37 @@ targets, component installation, FetchContent usage, and platform-specific notes
 | **CMake (consumer)**         | **3.14+**       | Required when using `find_package(jh-toolkit)` |
 | **CMake (building toolkit)** | **3.21+**       | Required when building JH-Toolkit itself       |
 | **Git**                      | Latest          | Required for Debug / FetchContent builds       |
-| **System ABI**               | Itanium C++ ABI | `std::size_t` follows target width; WASM32 support is planned |
+| **System ABI**               | Itanium C++ ABI | `std::size_t` follows target width; WebAssembly builds are exploratory |
 
 ---
 
-### 🧠 Recommended Toolchains
+### 🧠 Supported Toolchains
 
-| Platform           | Recommended Compiler                          | Notes                                   |
-|--------------------|-----------------------------------------------|-----------------------------------------|
-| **Linux**          | **LLVM Clang 20+** or **GCC 13+**             | CI-tested (`ubuntu-latest`)             |
-| **macOS (Darwin)** | **LLVM Clang 20+** via `brew install llvm@20` | Most stable; preferred over Apple Clang |
-| **Windows**        | **MSYS2 UCRT64 (GCC 14+)**                    | Required for full C++20 compliance      |
+The primary compiler families are **GCC 15+** and **upstream LLVM Clang 20+**.
+Apple Clang uses a separate version scheme. Apple Clang, including version 15
+and newer, is outside the support commitment.
 
-> If you need to interact with other components on a Linux machine, especially a server, we recommend continuing to use
-> GCC to fully support interactions within the Linux ecosystem.  
-> If you're using it within a virtual machine or setting up entirely from scratch on a new server—meaning you have no
-> need to interact with the ecosystem—  
-> and your Linux system can install Homebrew, we recommend using LLVM@20.
+| Platform           | Primary toolchain                                   | Scope |
+|--------------------|-----------------------------------------------------|-------|
+| **Linux**          | GCC 15+ or upstream LLVM Clang 20+                  | Full build and test coverage |
+| **macOS (Darwin)** | Homebrew LLVM Clang 20+                             | Install with `brew install llvm@20` |
+| **Windows**        | MSYS2 UCRT64 with GCC 15+                           | API contract applies; documented runtime limitations remain |
 
-#### ✅ Minimum Supported Versions
+#### Compiler support levels
 
-| Compiler             | Version Range     | Status                                                            | Notes                |
-|----------------------|-------------------|-------------------------------------------------------------------|----------------------|
-| **GCC**              | ≥ 13              | ✅ Supported                                                       | Recommended: GCC 14+ |
-| **LLVM Clang**       | 15–16             | ✅ Supported                                                       | Fully compatible     |
-| **LLVM Clang 17–18** | ⚠️ **Rejected**   | Known to cause unresolved linkage (`std::hash<std::string_view>`) |                      |
-| **LLVM Clang 19**    | 🚫 Not Tested     | Unsupported                                                       |                      |
-| **LLVM Clang 20+**   | ✅ **Recommended** | Most stable on Darwin; install via Homebrew                       |                      |
-| **MSVC**             | ❌ Prohibited      | Incomplete C++20 and ABI inconsistencies                          |                      |
+| Compiler | Status | Scope |
+|----------|--------|-------|
+| **GCC 15+** | Primary support | Preferred GCC baseline |
+| **GCC 13** | Compatibility only through 2029-05-31 | Ubuntu 24.04's default GCC 13 is verified in CI until retirement |
+| **GCC 14** | Linux compatibility through 2029-05-31 | Its status after that date is a separate decision |
+| **Upstream LLVM Clang 20+** | Primary support | Includes Homebrew LLVM on macOS |
+| **Upstream LLVM Clang below 20** | No support commitment | Older versions may have C++20 or linkage problems |
+| **Apple Clang (including 15+)** | No support commitment | Apple version numbers are separate from upstream LLVM's |
+| **MSVC** | Unsupported | Use a supported GCC or LLVM toolchain |
 
-> ✅ **Summary:**
-> Prefer **LLVM 20+** on macOS and **GCC 13+** on Linux.
-> Clang 17–18 are **explicitly disallowed** due to reproducible linker instability.
+The Ubuntu 24.04 / GCC 13 CI job stops running after 2029-05-31. Starting
+2029-06-01, the GCC 13 compatibility code, dedicated tests, and CI job are
+scheduled for a coordinated removal. GCC 14's status is decided separately.
 
 ---
 
@@ -60,13 +59,20 @@ targets, component installation, FetchContent usage, and platform-specific notes
 git clone https://github.com/JeongHan-Bae/jh-toolkit.git
 ```
 
-#### 🔹 **Option 2: Latest LTS Release (1.4.0+)**
+#### 🔹 **Option 2: 1.4 LTS Line**
 
 ```bash
 git clone --branch 1.4.x-LTS --depth=1 https://github.com/JeongHan-Bae/jh-toolkit.git
 ```
 
 👉 Or download from: **[JH-Toolkit Latest LTS Release](https://github.com/JeongHan-Bae/JH-Toolkit/releases/latest)**
+
+`JH-Toolkit-1.4.1alpha` is the final regular release in the 1.4 series.
+`1.4.x-LTS` receives security updates only. The active `1.4.1-dev` branch will
+not publish a 1.4.1 release. See the
+[Release and Maintenance Plan](release_policy.md) for the development-branch
+transition, release-tag format from 1.5.0, and planned retirement of
+`1.3.x-LTS`.
 
 ---
 
@@ -146,26 +152,22 @@ The **`jh::jh-toolkit-static`** target contains **precompiled implementations** 
 
 * `immutable_str`
 * `runtime_arr` (bit-packed `bool` and byte-based variants)
+* `jh::serio` Base64 and URI helpers
 
-These are built with the following strict optimization set. RTTI is disabled
-privately for the toolkit's compiled sources; consumers of `jh::jh-toolkit-static`
-do not inherit `-fno-rtti`.
+RTTI is disabled privately for the toolkit's compiled sources; consumers of
+`jh::jh-toolkit-static` do not inherit `-fno-rtti`. Release builds also use
+these optimization flags where supported:
 
 ```bash
 -O3
--fno-rtti
 -ftree-vectorize
 -funroll-loops
 -fno-omit-frame-pointer
 -Wall -Wextra -Wpedantic
 ```
 
-🧩 **Advantages:**
-
-* Zero external dependencies
-* Consistent performance across toolchains
-* Protects against suboptimal user build flags
-* Seamlessly interchangeable with header-only usage
+The static target keeps these compiled paths under the selected build flags
+while preserving the same public API as the header-only target.
 
 ---
 
@@ -180,16 +182,15 @@ As a result, the number of precompiled translation units (TUs) is intentionally 
 
 ### Precompiled Components (Very Limited Scope)
 
-At present, **only the following components provide precompiled TUs**:
+At present, the precompiled TUs cover:
 
 - `immutable_str`
 - `runtime_arr<bool>` (bit-packed / compressed representation)
 - `runtime_arr<bool, runtime_arr_helper::bool_flat_alloc>`  
   (flat, non–bit-packed representation)
+- `jh::serio` Base64 and URI helpers
 
-These correspond to **two concrete headers** with explicit instantiation support.
-
-All other components are instantiated normally as templates.
+Other template components are instantiated at their use sites.
 
 ---
 
@@ -278,16 +279,8 @@ but limitations imposed by the underlying runtime environment.
 
 ### Platform Recommendation
 
-If your project relies on the **full behavioral guarantees of JH-Toolkit**:
-
-* **Linux or macOS** are strongly recommended as final deployment platforms
-
-> LLVM-Clang 20 is the most stable, smartest compiler for JH-Toolkit on both Linux and macOS.<br>
-> GCC 13+ is also fully supported on Linux, but may produce less optimal code in some cases.  
-> If you work with Linux in a virtualized environment and LLVM 20 is available, it is recommended to use it instead of
-> GCC.  
-> Normally, if homebrew is available, you can install LLVM 20 with `brew install llvm@20` and use it by setting
-> `brew link --force llvm@20` in your environment.
+For the full behavioral guarantees of JH-Toolkit, prefer Linux with GCC 15+ or
+upstream LLVM Clang 20+, or macOS with Homebrew LLVM Clang 20+.
 
 If you only rely on a **restricted subset**, such as:
 
@@ -452,15 +445,15 @@ ctest --test-dir build-debug --output-on-failure
 | Platform                  | Status                 | Reason                                                         |
 |---------------------------|------------------------|----------------------------------------------------------------|
 | **MSVC**                  | ❌                      | Incomplete `concepts`, `ranges`, and coroutine semantics       |
-| **32-bit targets**        | ⚠️ **Not Yet Validated** | WASM32 support is planned; platform modules still need validation |
+| **32-bit targets**        | ⚠️ **Not Yet Validated** | WebAssembly build experiments begin in the planned `1.5.0-dev` line; buildability is not guaranteed |
 | **Windows ARM64 (MinGW)** | ⚠️ **Not Guaranteed**  | Incomplete `std::ranges` and coroutine features                |
 
 > ⚠️ For Windows ARM64, use **WSL2 + Ubuntu + GCC** for reliability.
 
 ### 📱 Mobile & Embedded
 
-* ⚠️ Embedded and 32-bit targets are not yet validated; WASM32 support is planned.
-* ✅ Android/iOS via `add_subdirectory()`.
+* ⚠️ Embedded and 32-bit targets are not yet validated. WebAssembly build experiments are planned for `1.5.0-dev`; buildability is not guaranteed today.
+* Android and iOS cross-compilation may work via `add_subdirectory()`, but these targets are not validated for the full support contract.
 * 📦 Use `jh::pod` for minimal deployment.
 
 ---
@@ -468,8 +461,7 @@ ctest --test-dir build-debug --output-on-failure
 ### 🧠 Notes on MinGW
 
 * Older `mingw64` lacks full C++20 features.
-* ✅ Fully supported with **MSYS2 UCRT64 + GCC 14+**.
-* Header-only mode works even on older MinGW.
+* Use **MSYS2 UCRT64 + GCC 15+** for the primary compiler baseline; documented Windows runtime limitations still apply.
 
 ---
 
@@ -497,11 +489,11 @@ g++ -std=c++20 -I/usr/local/include main.cpp -o test
 
 | Category               | Recommended                         |
 |------------------------|-------------------------------------|
-| **Compiler (Linux)**   | LLVM 20 or GCC 13+                  |
-| **Compiler (macOS)**   | LLVM 20+ (`brew install llvm@20`)   |
-| **Compiler (Windows)** | MSYS2 UCRT64 (GCC 14+)              |
-| **CMake**              | ≥ 3.20                              |
-| **System**             | C++20 toolchain required; WASM32 support is planned |
+| **Compiler (Linux)**   | GCC 15+ or upstream LLVM Clang 20+; GCC 13 compatibility through 2029-05-31 |
+| **Compiler (macOS)**   | Homebrew LLVM Clang 20+; Apple Clang support is not promised          |
+| **Compiler (Windows)** | MSYS2 UCRT64 with GCC 15+; runtime limitations apply                  |
+| **CMake**              | ≥ 3.21                                                               |
+| **System**             | C++20 toolchain required; WebAssembly buildability is not guaranteed |
 | **Distribution**       | CMake source install or FetchContent |
 
 ---

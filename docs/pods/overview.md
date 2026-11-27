@@ -139,7 +139,7 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 > 📌 **Size policy:** memory-facing lengths, capacities, and indices use `std::size_t` and follow the target ABI width.
 >
 > 💡 Fixed-width integers remain for fields whose width is part of a binary format, bit representation, or shared counter.
-> Normalized `std::size_t` usage prepares the API for planned WASM32 support; full WASM32 support is not yet validated.
+> Normalized `std::size_t` usage prepares the API for WebAssembly build experiments planned for `1.5.0-dev`; current WebAssembly buildability is not guaranteed.
 >
 > * For **runtime memory lengths, capacities, and indices**, JH-Toolkit uses
 >   `std::size_t` to match addressable storage and standard-library containers.

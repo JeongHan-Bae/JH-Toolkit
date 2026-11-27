@@ -57,7 +57,9 @@ void tiny_test_case_1_body(const int selected_section) {
         runtime_arr<int> moved = std::move(arr);
         for (int i = 0; i < N; ++i)
             jh::test::tiny_test::expect(static_cast<bool>((moved[i] == i)), "moved[i] == i");
-        jh::test::tiny_test::expect(static_cast<bool>((arr.data() == nullptr)), "arr.data() == nullptr");
+        arr = runtime_arr<int>{42};
+        jh::test::tiny_test::expect(arr.size() == 1 && arr[0] == 42,
+                                    "moved-from array accepts move assignment");
     }
 
     if (selected_section == 4) {
@@ -638,7 +640,10 @@ void tiny_test_case_8_body(const int selected_section) {
         jh::test::tiny_test::expect(static_cast<bool>((moved[1] == 20)), "moved[1] == 20");
         jh::test::tiny_test::expect(static_cast<bool>((moved[2] == 30)), "moved[2] == 30");
         jh::test::tiny_test::expect(static_cast<bool>((moved[3] == 40)), "moved[3] == 40");
-        jh::test::tiny_test::expect(static_cast<bool>((arr.data() == nullptr)), "arr.data() == nullptr");  // moved-from safety
+        arr = Arr(1, AllocD{});
+        arr.set(0, 50);
+        jh::test::tiny_test::expect(arr.size() == 1 && arr[0] == 50,
+                                    "moved-from allocator array accepts move assignment");
     }
 
     if (selected_section == 5) {
@@ -888,4 +893,109 @@ struct jh::test::tiny_test::session<"runtime_arr default construction">
           jh::test::tiny_test::test<"runtime_arr default empty">> {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"runtime_arr default construction"> registered_default_empty{};
+} // namespace test
+
+namespace test {
+struct counted_value {
+    inline static int live_count = 0;
+    int value{};
+
+    counted_value() { ++live_count; }
+    explicit counted_value(int input) : value(input) { ++live_count; }
+    counted_value(const counted_value &other) : value(other.value) { ++live_count; }
+    counted_value(counted_value &&other) noexcept : value(other.value) { ++live_count; }
+    ~counted_value() { --live_count; }
+};
+
+void runtime_arr_size_value_initialization() {
+    const std::vector<int> reference(5);
+    jh::runtime_arr<int> default_alloc(5);
+    jh::runtime_arr<int, std::allocator<int>> custom_alloc(5);
+    jh::runtime_arr<int, std::allocator<double>> rebound_alloc(5, std::allocator<double>{});
+    jh::runtime_arr<bool, jh::runtime_arr_helper::bool_flat_alloc> flat_bool(5);
+
+    for (std::size_t i = 0; i < reference.size(); ++i) {
+        tiny_test::expect(default_alloc[i] == reference[i], "default allocation value-initializes int");
+        tiny_test::expect(custom_alloc[i] == reference[i], "custom allocation value-initializes int");
+        tiny_test::expect(rebound_alloc[i] == reference[i], "rebound allocation value-initializes int");
+        tiny_test::expect(flat_bool[i] == false, "flat bool allocation value-initializes elements");
+    }
+
+    tiny_test::expect(counted_value::live_count == 0, "tracked elements start absent");
+    {
+        jh::runtime_arr<counted_value, std::allocator<counted_value>> objects(3);
+        tiny_test::expect(objects.size() == 3 && counted_value::live_count == 3,
+                          "custom allocation constructs class elements");
+    }
+    tiny_test::expect(counted_value::live_count == 0,
+                      "custom allocation destroys class elements");
+}
+} // namespace test
+template<>
+struct jh::test::tiny_test::test<"runtime_arr size construction value-initializes elements">
+    : jh::test::tiny_test::test_definition<"runtime_arr size construction value-initializes elements",
+                                            &::test::runtime_arr_size_value_initialization> {};
+template<>
+struct jh::test::tiny_test::session<"runtime_arr size initialization">
+    : jh::test::tiny_test::session_definition<
+          "runtime_arr size initialization",
+          jh::test::tiny_test::test<"runtime_arr size construction value-initializes elements">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"runtime_arr size initialization"> registered_size_initialization{};
+} // namespace test
+
+namespace test {
+void runtime_arr_owned_element_lifetime() {
+    tiny_test::expect(counted_value::live_count == 0, "tracked elements start absent");
+
+    {
+        jh::runtime_arr<counted_value> from_list{counted_value{7}, counted_value{8}};
+        tiny_test::expect(from_list[0].value == 7 && counted_value::live_count == 2,
+                          "initializer list constructs owned elements");
+    }
+    tiny_test::expect(counted_value::live_count == 0,
+                      "initializer list destroys owned elements");
+
+    {
+        jh::runtime_arr<counted_value, std::allocator<counted_value>> from_list(
+            {counted_value{9}, counted_value{10}}, std::allocator<counted_value>{});
+        tiny_test::expect(from_list[1].value == 10 && counted_value::live_count == 2,
+                          "allocator initializer list constructs owned elements");
+    }
+    tiny_test::expect(counted_value::live_count == 0,
+                      "allocator initializer list destroys owned elements");
+
+    {
+        std::vector<counted_value> source(2);
+        source[0].value = 11;
+        jh::runtime_arr<counted_value> from_vector(std::move(source));
+        tiny_test::expect(from_vector[0].value == 11 && counted_value::live_count == 4,
+                          "vector conversion move-constructs owned elements");
+    }
+    tiny_test::expect(counted_value::live_count == 0,
+                      "vector conversion destroys owned elements");
+
+    {
+        std::vector<counted_value> source(2);
+        source[1].value = 12;
+        jh::runtime_arr<counted_value, std::allocator<counted_value>> from_vector(
+            std::move(source), std::allocator<counted_value>{});
+        tiny_test::expect(from_vector[1].value == 12 && counted_value::live_count == 4,
+                          "allocator vector conversion move-constructs owned elements");
+    }
+    tiny_test::expect(counted_value::live_count == 0,
+                      "allocator vector conversion destroys owned elements");
+}
+} // namespace test
+template<>
+struct jh::test::tiny_test::test<"runtime_arr constructors manage element lifetime">
+    : jh::test::tiny_test::test_definition<"runtime_arr constructors manage element lifetime",
+                                            &::test::runtime_arr_owned_element_lifetime> {};
+template<>
+struct jh::test::tiny_test::session<"runtime_arr element lifetime">
+    : jh::test::tiny_test::session_definition<
+          "runtime_arr element lifetime",
+          jh::test::tiny_test::test<"runtime_arr constructors manage element lifetime">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"runtime_arr element lifetime"> registered_element_lifetime{};
 } // namespace test

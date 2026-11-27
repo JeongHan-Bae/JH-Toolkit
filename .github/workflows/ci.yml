@@ -26,6 +26,55 @@ on:
 
 jobs:
 
+  gcc13_support_window:
+    name: GCC 13 support window
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.window.outputs.enabled }}
+    steps:
+      - name: Check UTC support date
+        id: window
+        run: |
+          if [ "$(date -u +%Y%m%d)" -le 20290531 ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ubuntu-2404-gcc13:
+    name: Linux (Ubuntu 24.04 / default GCC 13)
+    needs: gcc13_support_window
+    if: needs.gcc13_support_window.outputs.enabled == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ninja-build g++ cmake
+
+      - name: Verify default GCC version
+        run: |
+          version="$(g++ -dumpfullversion -dumpversion)"
+          test "${version%%.*}" = 13
+
+      - name: Configure (FastDebug)
+        run: >
+          cmake -S . -B build-fastdebug
+          -DCMAKE_BUILD_TYPE=FastDebug
+          -G Ninja
+          -DJH_ENABLE_TESTING=ON
+          -DJH_ENABLE_EXAMPLES=ON
+          -DCMAKE_CXX_COMPILER=/usr/bin/g++
+
+      - name: Build
+        run: cmake --build build-fastdebug -v
+
+      - name: Run tests
+        run: ctest --test-dir build-fastdebug --output-on-failure
+
   ubuntu-ci:
     name: Linux (Ubuntu / GCC)
     runs-on: ubuntu-latest
@@ -96,7 +145,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - name: Setup MSYS2 with GCC 13+
+      - name: Setup MSYS2 UCRT64 (GCC 15+)
         uses: msys2/setup-msys2@v2
         with:
           update: true

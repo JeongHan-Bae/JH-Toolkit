@@ -3,7 +3,7 @@
 📁 **Header:** `<jh/core/runtime_arr.h>`  
 🔄 **Forwarding Header:** `<jh/runtime_arr>`  
 📦 **Namespace:** `jh`  
-📅 **Version:** **1.4.1 (2026)**  
+📅 **Version:** **1.4.1 (2026)**
 👤 **Author:** JeongHan-Bae `<mastropseudo@gmail.com>`
 
 <div align="right">
@@ -16,16 +16,18 @@
 
 ## ⚙️ Overview
 
-`jh::runtime_arr<T>` is a **POD-accelerated dynamic array** type that supports
-the *write once, build differently* principle of the Dual-Mode Header System.  
-It provides predictable layout, zero allocator overhead, and safe range behavior
-for both header-only and static-linked builds.
+`jh::runtime_arr<T, Alloc>` is a move-only array whose length is chosen at
+runtime. It owns its storage and does not grow or shrink in place. The generic
+form stores contiguous elements and supports POD-like and non-POD types.
 
-Unlike `std::vector`, `runtime_arr` enforces **non-copyable** and **non-movable** semantics,
-ensuring deterministic memory ownership and simplified concurrency analysis.
+Unlike `std::vector`, `runtime_arr` is **move-only**: copying is disabled, while
+moving transfers ownership of its storage. After a move, the source remains
+valid but has an unspecified state, as with standard library containers. Do not
+rely on its size or storage until assigning it a new value.
 
-It is a standard-conforming `std::ranges::range` with stable iterator semantics —
-specifically designed for trivially copyable, plain-old-data (POD) elements.
+The generic form and the flat boolean form satisfy `std::ranges::range`.
+The bit-packed `runtime_arr<bool>` specialization supports range-for iteration
+but does not satisfy the standard range concept or expose a `bool*` span.
 
 ---
 
@@ -33,11 +35,11 @@ specifically designed for trivially copyable, plain-old-data (POD) elements.
 
 | Aspect              | `jh::runtime_arr<T>`                    | `std::vector<T>`  | Note                                      |
 |---------------------|-----------------------------------------|-------------------|-------------------------------------------|
-| Mutability          | ✅ Mutable elements, immutable structure | ✅ Fully mutable   | Prevents unsafe reallocation              |
-| Move / Copy         | ❌ Disabled                              | ✅ Supported       | Ensures stable memory                     |
-| Thread Safety       | ✅ Safe for read-only access             | ⚠️ Not guaranteed |                                           |
-| Memory Layout       | Compact POD buffer                      | Allocator-managed | Predictable layout                        |
-| Range Compatibility | ✅ `std::ranges::range`                  | ✅                 | Some STL algos require movable containers |
+| Mutability          | ✅ Mutable elements, no in-place resizing | ✅ Fully mutable   | Move assignment can replace storage       |
+| Move / Copy         | Move supported; copy disabled            | ✅ Supported       | Moves transfer storage ownership          |
+| Thread Safety       | Concurrent reads without a writer       | Same              | External synchronization for mutation     |
+| Memory Layout       | Contiguous `T[]`; packed `bool` uses bits | Contiguous `T[]`  | Packed `bool` has no `bool*` data          |
+| Range Compatibility | Generic and flat `bool`: yes; packed `bool`: no | ✅ | Packed `bool` still supports range-for |
 
 ---
 
@@ -45,43 +47,37 @@ specifically designed for trivially copyable, plain-old-data (POD) elements.
 
 `jh::runtime_arr` provides several construction paths, covering fixed-size, raw POD allocation, and range-based
 initialization.  
-It does **not** behave like `std::vector` — once created, the array size is fixed and cannot change.
+It does **not** behave like `std::vector` — the array cannot grow or shrink in place.
+Move assignment can replace its storage and change its size.
 
 ```cpp
-jh::runtime_arr<int> arr{5}; // single element [5]
-jh::runtime_arr<int> empty; // size 0, no element storage
-jh::runtime_arr<int> arr(5); // 5 default-initialized elements [0,0,0,0,0]
-jh::runtime_arr<int> arr(5, jh::runtime_arr<int>::uninitialized);
-// 5 uninitialized elements (POD only) [?,?,?,?,?]
+#include <jh/runtime_arr>
+#include <utility>
+#include <vector>
 
-jh::runtime_arr<int> arr{1, 2, 3, 4, 5};
-jh::runtime_arr<int> arr{std::move(vec)}; // vector with default allocator
-jh::runtime_arr<int, std::pmr::polymorphic_allocator<int>> arr(std::move(vec), alloc); 
-// vector with any allocator
-jh::runtime_arr<int, std::pmr::polymorphic_allocator<int>> arr(std::move(pmr_vec)); 
-// vector with same allocator
+jh::runtime_arr<int> one{5};      // One element containing 5.
+jh::runtime_arr<int> empty;       // No element storage.
+jh::runtime_arr<int> five(5);     // Five value-initialized ints, all zero.
+jh::runtime_arr<int> raw(5, jh::runtime_arr<int>::uninitialized);
 
-jh::runtime_arr<int> arr(v.begin(), v.end());
-// range constructor with default allocator (Alloc = jh::typed::monostate)
-jh::runtime_arr<int, std::allocator<int>> arr(v.begin(), v.end());
-// range constructor with default-constructable allocator
-jh::runtime_arr<int, std::pmr::polymorphic_allocator<int>> arr(v.begin(), v.end(), alloc);
-// range constructor with custom allocator
+std::vector<int> values{1, 2, 3};
+jh::runtime_arr<int> from_vector(std::move(values));
 ```
 
 ### Notes
 
 From 1.4.0+, `runtime_arr` supports initialization from `std::initializer_list<T>`.
 
-* `runtime_arr<T>(2)` → 2 default-initialized elements
+* `runtime_arr<T>(2)` → 2 value-initialized elements
 * `runtime_arr<T>()` → empty array with size 0 and no element storage; the packed `bool` specialization is empty too
 * `runtime_arr<T>{2}` → single element with value 2
 
-Same as `std::vector` behavior.
-
 POD types support the **uninitialized allocation path**.  
-Once constructed, the container **cannot be copied or resized**.  
-Memory is **always contiguous**.
+Once constructed, the container **cannot be copied or resized in place**.
+Size construction value-initializes elements, matching `std::vector<T>(n)`
+with both default and custom allocation; the explicit `uninitialized` form leaves POD-like
+values indeterminate until written. Contiguous element storage and `as_span()` apply
+to the generic and flat boolean forms, not the packed boolean form.
 
 ---
 
@@ -122,15 +118,15 @@ using pointer           = value_type*;
 using const_pointer     = const value_type*;
 using iterator          = pointer;
 using const_iterator    = const_pointer;
-using allocator_type    = Alloc;
+using allocator_type    = detail::rt_arr_alloc_t<T, Alloc>;
 ```
 
 ### Characteristics
 
-* Entire container uses **raw pointer iteration**
-* Satisfies `std::contiguous_iterator`
+* The generic and flat boolean forms use **raw pointer iteration**
+* Their iterators satisfy `std::contiguous_iterator`
 * No custom iterator layer
-* Predictable layout
+* The packed boolean specialization uses proxy iterators and has a separate model
 
 ---
 
@@ -142,7 +138,7 @@ using allocator_type    = Alloc;
 Features:
 
 * raw allocation
-* zero-cost reset
+* `memset`-based reset
 * tight contiguous layout
 * no element destruction
 
@@ -157,18 +153,23 @@ Features:
 | runtime_arr<T>                    | ✅           | —            | Inline              |
 | runtime_arr<bool>                 | ✅           | ⚙️           | Bit-packed          |
 | runtime_arr<bool,bool_flat_alloc> | ✅           | ⚙️           | Flat bool           |
-| runtime_arr<bool,CustomPolicy>    | ✅           | —            | User specialization |
+| runtime_arr<bool,CustomPolicy>    | ✅           | —            | Generic allocator-based form |
 
 ---
 
-## 🔹 Performance Summary
+## 🔹 Storage and Access Tradeoffs
 
-| Variant                           | Access Model | Storage    | POD Behavior  | Relative Speed | Space Efficiency | Notes       |
-|-----------------------------------|--------------|------------|---------------|----------------|------------------|-------------|
-| runtime_arr<T> POD                | direct       | contiguous | memset        | ⚡ 6–9× faster  | compact          | raw buffer  |
-| runtime_arr<T> non-POD            | object       | contiguous | ctor loop     | ~1×            | compact          | vector-like |
-| runtime_arr<bool>                 | proxy        | bit-packed | bit ops       | slower         | 8× smaller       | dense       |
-| runtime_arr<bool,bool_flat_alloc> | direct       | byte       | direct access | faster         | 1×               | flat        |
+| Variant                           | Element Access | Storage Layout | Reset Strategy |
+|-----------------------------------|----------------|----------------|----------------|
+| runtime_arr<T> POD-like            | Direct         | Contiguous `T[]` | `memset` |
+| runtime_arr<T> non-POD             | Direct         | Contiguous `T[]` | Element reset |
+| runtime_arr<bool>                  | Proxy          | Packed `uint64_t[]` | Clear words |
+| runtime_arr<bool,bool_flat_alloc>  | Direct         | Contiguous `bool[]` | `memset` |
+
+The packed boolean form saves space at the cost of bit operations on access.
+Performance depends on the operation, array size, and toolchain. Compare
+equivalent initialization work when benchmarking the size constructor against
+other containers; the explicit `uninitialized` path has different semantics.
 
 ---
 
@@ -177,9 +178,10 @@ Features:
 | Category       | Member                                                     | Description                               |
 |----------------|------------------------------------------------------------|-------------------------------------------|
 | Construction   | `runtime_arr()`                                    | Empty array with size 0 and null data     |
-|                | `runtime_arr(std::size_t n)`                               | Allocates `n` elements                    |
+|                | `runtime_arr(std::size_t n)`                               | Value-initializes `n` elements            |
 |                | `runtime_arr(std::size_t n, uninitialized_t)`              | POD-only raw allocation                   |
-|                | `runtime_arr(std::size_t n, const Alloc& alloc)`           | Uses custom allocator                     |
+|                | `runtime_arr(std::size_t n, const Alloc& alloc)`           | Uses allocator and value-initializes      |
+|                | `runtime_arr(runtime_arr&& other)`                         | Move-construct from another array         |
 |                | `runtime_arr(std::vector<T>&& vec)`                        | Move-construct from vector                |
 |                | `runtime_arr(std::vector<T, VecAlloc>&& vec, const Alloc&)`| Move from vector using provided allocator |
 |                | `runtime_arr(std::vector<T, Alloc>&& vec)`                 | Move from vector using its own allocator  |
@@ -203,6 +205,7 @@ Features:
 | Capacity       | `size()`                                                   | Element count                             |
 |                | `empty()`                                                  | Whether empty                             |
 | Ownership      | `operator std::vector<T>() &&`                             | Convert to vector                         |
+|                | `operator=(runtime_arr&& other)`                           | Replace storage by moving                 |
 |                | `is_static_built()`                                        | Dual-mode flag                            |
 | Semantics      | Move-only                                                  | Copy disabled                             |
 |                | Contiguous                                                 | Raw array storage                         |
@@ -215,6 +218,7 @@ Features:
 | Category       | Member                                     | Description           |
 |----------------|--------------------------------------------|-----------------------|
 | Construction   | `runtime_arr(std::size_t size)`            | Allocates bit storage |
+|                | `runtime_arr(runtime_arr&& other)`         | Move-construct        |
 |                | `runtime_arr(std::vector<bool>&&)`         | Build from vector     |
 |                | `runtime_arr(std::initializer_list<bool>)` | Init from list        |
 |                | `runtime_arr(ForwardIt, ForwardIt)`        | Construct from range  |
@@ -238,6 +242,7 @@ Features:
 | Capacity       | `size()`                                   | Bit count             |
 |                | `empty()`                                  | Empty check           |
 | Ownership      | `operator std::vector<bool>() &&`          | Convert to vector     |
+|                | `operator=(runtime_arr&& other)`          | Replace storage      |
 |                | `is_static_built()`                        | Static build flag     |
 | Semantics      | Move-only                                  | Copy disabled         |
 |                | Bit-packed                                 | 64 bits per word      |
@@ -247,7 +252,8 @@ Features:
 
 ## ⚠️ Note on `runtime_arr<bool>` Usage
 
-`runtime_arr<bool>` is a **space-optimized container**, not a general range.
+`runtime_arr<bool>` is a **space-optimized container**. It supports range-for
+iteration, but does not satisfy `std::ranges::range`.
 
 Characteristics:
 
@@ -259,14 +265,15 @@ Characteristics:
 Recommended:
 
 ```cpp
-for (auto& bit : arr) {
-    // proxy usage
+jh::runtime_arr<bool> bits(8);
+for (auto bit : bits) {
+    bit = true; // The proxy writes through to the packed array.
 }
 ```
 
-If you need a range-friendly or performance-oriented boolean sequence, prefer:
+If you need a contiguous boolean sequence that satisfies standard range concepts, use:
 
-* `runtime_arr<bool, bool_flat_alloc>` (flat byte storage), or
+* `runtime_arr<bool, jh::runtime_arr_helper::bool_flat_alloc>` (contiguous `bool[]` storage), or
 * `runtime_arr<uint8_t>`
 
 depending on semantics.
@@ -278,8 +285,8 @@ depending on semantics.
 `jh::runtime_arr` is a **lightweight, deterministic, and POD-accelerated** dynamic container
 supporting the JH-Toolkit's *write-once, build-differently* model.
 
-It offers full range compatibility, predictable memory layout,
-and static specialization where it truly improves performance.
+The generic and flat boolean forms provide standard range compatibility;
+the packed boolean specialization provides compact storage and proxy access.
 
 ---
 
