@@ -18,8 +18,8 @@ namespace test {
         using str_type = jh::immutable_str<AutoTrim>;
         using shared_type = jh::shared_str_ptr<AutoTrim>;
         using weak_type = jh::weak_str_ptr<AutoTrim>;
-        using hash_type = jh::atomic_str_hash<AutoTrim>;
-        using eq_type = jh::atomic_str_eq<AutoTrim>;
+        using hash_type = jh::shared_str_hash<AutoTrim>;
+        using eq_type = jh::shared_str_eq<AutoTrim>;
 
         const std::string expected = AutoTrim ? "hello" : " \t hello \r ";
         str_type value{" \t hello \r "};
@@ -51,7 +51,10 @@ namespace test {
         expect(eq(first, " \t hello \r ") && eq(" \t hello \r ", first), "literal comparison follows policy");
         expect(hash(first) == hash(" \t hello \r "), "equal literal and object hash equally");
         expect(eq(first, expected.c_str()) && hash(first) == hash(expected.c_str()), "stored content agrees with C string");
-        expect(!eq(shared_type{}, first) && !eq(first, static_cast<const char *>(nullptr)), "null equality remains false");
+        const char *null_text = nullptr;
+        expect(!eq(shared_type{}, first) && !eq(first, shared_type{}) &&
+                   !eq(first, null_text) && !eq(null_text, first),
+               "null equality remains false in either operand position");
         expect(hash(shared_type{}) == 0 && hash(nullptr) == 0, "null hash remains zero");
 
         shared_type empty = jh::make_atomic<AutoTrim>("");
@@ -94,29 +97,29 @@ namespace test {
         static_assert(std::is_same_v<jh::weak_str_ptr<>, std::weak_ptr<default_str>>);
         static_assert(std::is_same_v<jh::atomic_str_slot<>, jh::atomic::shared_ptr<default_str>>);
         static_assert(std::is_same_v<jh::atomic_weak_str_slot<>, jh::atomic::weak_ptr<default_str>>);
-        static_assert(std::is_same_v<jh::atomic_str_hash<>, jh::atomic_str_hash<JH_IMMUTABLE_STR_AUTO_TRIM>>);
-        static_assert(std::is_same_v<jh::atomic_str_eq<>, jh::atomic_str_eq<JH_IMMUTABLE_STR_AUTO_TRIM>>);
+        static_assert(std::is_same_v<jh::shared_str_hash<>, jh::shared_str_hash<JH_IMMUTABLE_STR_AUTO_TRIM>>);
+        static_assert(std::is_same_v<jh::shared_str_eq<>, jh::shared_str_eq<JH_IMMUTABLE_STR_AUTO_TRIM>>);
         static_assert(!std::is_same_v<jh::immutable_str<true>, jh::immutable_str<false>>);
         static_assert(!std::is_same_v<jh::observe_pool<jh::immutable_str<true>, pool_test_mutex>,
                                       jh::observe_pool<jh::immutable_str<false>, pool_test_mutex>>);
         static_assert(!std::is_convertible_v<jh::shared_str_ptr<true>, jh::shared_str_ptr<false>>);
-        static_assert(!std::is_invocable_v<jh::atomic_str_hash<true>, jh::shared_str_ptr<false>>);
-        static_assert(!std::is_invocable_v<jh::atomic_str_eq<true>, jh::shared_str_ptr<true>, jh::shared_str_ptr<false>>);
+        static_assert(!std::is_invocable_v<jh::shared_str_hash<true>, jh::shared_str_ptr<false>>);
+        static_assert(!std::is_invocable_v<jh::shared_str_eq<true>, jh::shared_str_ptr<true>, jh::shared_str_ptr<false>>);
 
         jh::immutable_str deduced{"hello"};
         jh::shared_str_ptr shared;
         jh::weak_str_ptr weak;
         jh::atomic_str_slot slot;
         jh::atomic_weak_str_slot weak_slot;
-        jh::atomic_str_hash hash;
-        jh::atomic_str_eq eq;
+        jh::shared_str_hash hash;
+        jh::shared_str_eq eq;
         static_assert(std::is_same_v<decltype(deduced), default_str>);
         static_assert(std::is_same_v<decltype(shared), jh::shared_str_ptr<>>);
         static_assert(std::is_same_v<decltype(weak), jh::weak_str_ptr<>>);
         static_assert(std::is_same_v<decltype(slot), jh::atomic_str_slot<>>);
         static_assert(std::is_same_v<decltype(weak_slot), jh::atomic_weak_str_slot<>>);
-        static_assert(std::is_same_v<decltype(hash), jh::atomic_str_hash<>>);
-        static_assert(std::is_same_v<decltype(eq), jh::atomic_str_eq<>>);
+        static_assert(std::is_same_v<decltype(hash), jh::shared_str_hash<>>);
+        static_assert(std::is_same_v<decltype(eq), jh::shared_str_eq<>>);
         static_assert(std::is_same_v<decltype(jh::make_atomic("hello")), jh::shared_str_ptr<>>);
         static_assert(std::is_same_v<decltype(jh::make_atomic_slot("hello")), jh::atomic_str_slot<>>);
         shared = jh::make_atomic("hello");

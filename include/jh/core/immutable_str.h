@@ -838,8 +838,10 @@ namespace jh {
     /**
      * @brief Copyable shared ownership handle for an immutable string.
      * @tparam AutoTrim Construction policy of the pointed-to string.
-     * @note Concurrent mutation of the same handle requires external synchronization.
-     *       Use <code>atomic_str_slot</code> for atomic publication.
+     * @details This is an ordinary <code>std::shared_ptr</code>, not an atomic
+     * handle. Distinct copies may share ownership; concurrent access to the
+     * same handle object when a writer is present requires synchronization.
+     * Store a handle in <code>atomic_str_slot</code> for atomic publication.
      * @note On GCC 13, alias-template deduction from a factory result may be
      *       ambiguous. Spell out <code>shared_str_ptr&lt;&gt;</code> when declaring
      *       a handle from <code>make_atomic()</code> or <code>safe_from()</code>.
@@ -856,7 +858,12 @@ namespace jh {
     template<bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
     using weak_str_ptr = std::weak_ptr<immutable_str<AutoTrim>>;
 
-    /// @brief Atomically replaceable immutable string handle; load before dereferencing.
+    /**
+     * @brief Atomic slot for publishing a shared immutable string handle.
+     * @tparam AutoTrim Construction policy of the stored string.
+     * @details Stores and loads <code>shared_str_ptr</code> values atomically.
+     * Load a shared handle snapshot before dereferencing it.
+     */
     template<bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
     using atomic_str_slot = jh::atomic::shared_ptr<immutable_str<AutoTrim>>;
 
@@ -879,8 +886,9 @@ namespace jh {
      * <ul>
      *   <li>Satisfied by <code>shared_str_ptr</code> (and its cv/ref-qualified variants).</li>
      *   <li>Satisfied by <code>const char*</code>.</li>
-     *   <li>Satisfied by string literals such as <code>"hello"</code>
-     *       (which decay to <code>const char*</code>).</li>
+     *   <li>Satisfied by string literals such as <code>"hello"</code>.
+     *       Template deduction retains their array type; content access
+     *       converts them to <code>const char*</code>.</li>
      *   <li>Used internally in custom hash and equality functors to enable
      *       transparent lookups, e.g. <code>unordered_map::find("key")</code>
      *       without constructing a temporary <code>immutable_str</code>.</li>
@@ -893,7 +901,7 @@ namespace jh {
      * <ul>
      *   <li>Ensures that only pointer-safe, immutable-compatible types are accepted
      *       in hashing and equality operations.</li>
-     *   <li>String literals are automatically included through pointer decay.</li>
+     *   <li>String literals are included through conversion to <code>const char*</code>.</li>
      * </ul>
      */
     template<typename U, bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
@@ -905,6 +913,7 @@ namespace jh {
     /**
      * @brief Custom hash functor for a policy-matched <code>shared_str_ptr</code> and C-strings.
      * @tparam AutoTrim Policy used to normalize C-string lookup values.
+     * @note This functor does not synchronize a shared handle or its container.
      *
      * <p>
      * Provides transparent, content-based hashing for associative containers
@@ -922,17 +931,16 @@ namespace jh {
      *   <li>Transparent lookup is supported &mdash; for example, a container of
      *       <code>shared_str_ptr</code> keys can be queried with
      *       <code>find("key")</code> or <code>contains("key")</code>.</li>
-     *   <li>At least one operand (either the stored key or the lookup key)
-     *       must represent an actual <code>immutable_str</code> instance.</li>
-     *   <li>This contract allows future implementations to freely reorder or
-     *       optimize operand evaluation while maintaining semantic equivalence.</li>
+     *   <li>Empty shared handles and null C-string pointers hash to zero.</li>
+     *   <li>Equal shared-handle and C-string content produces the same hash
+     *       under the selected policy.</li>
      *   <li>When <code>AutoTrim</code> is true,
      *       leading and trailing ASCII whitespace are ignored in hash computation.</li>
      * </ul>
      *
      * @tparam U
      *   Input type &mdash; must satisfy <code>immutable_str_compatible</code>
-     *   (<code>shared_str_ptr</code> or <code>const char*</code>).
+     *   (<code>shared_str_ptr</code>, a C-string, or <code>nullptr</code>).
      *
      * @param value
      *   Input value to hash; may be <code>nullptr</code> (hash result = 0).
@@ -944,9 +952,7 @@ namespace jh {
      * <ul>
      *   <li>Designed primarily for containers that store
      *       <code>shared_str_ptr</code> as keys.</li>
-     *   <li>Either operand may be a <code>const char*</code> during lookup,
-     *       but at least one operand must refer to a valid
-     *       <code>immutable_str</code> instance.</li>
+     *   <li>A null shared handle or null C-string pointer hashes to zero.</li>
      *   <li>Whitespace trimming behavior is compile-time controlled by
      *       <code>AutoTrim</code>.</li>
      *   <li>The nested <code>is_transparent</code> typedef enables
@@ -954,7 +960,7 @@ namespace jh {
      * </ul>
      */
     template<bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
-    struct atomic_str_hash final {
+    struct shared_str_hash final {
         /// @brief Enables <code>find(const char*)</code> or <code>find(const char (&lit)[N])</code> in hash-based containers.
         using is_transparent [[maybe_unused]] = void;
 
@@ -991,6 +997,7 @@ namespace jh {
     /**
      * @brief Custom equality functor for a policy-matched <code>shared_str_ptr</code> and C-strings.
      * @tparam AutoTrim Policy used to normalize C-string lookup values.
+     * @note This functor does not synchronize a shared handle or its container.
      *
      * <p>
      * Provides content-based comparison for <code>immutable_str</code> instances,
@@ -1006,33 +1013,33 @@ namespace jh {
      *   <li>Allows transparent comparison in containers storing
      *       <code>shared_str_ptr</code> keys &mdash; e.g.,
      *       <code>map.find("key")</code> is valid and efficient.</li>
-     *   <li>At least one operand (<code>lhs</code> or <code>rhs</code>)
-     *       must represent a valid <code>immutable_str</code> instance.</li>
+     *   <li>At least one operand has <code>shared_str_ptr</code> type;
+     *       an empty handle compares false.</li>
      *   <li>When <code>AutoTrim</code> is true,
      *       leading and trailing ASCII whitespace are ignored during comparison.</li>
-     *   <li>Comparison is symmetric and implementation-agnostic:
-     *       either operand may be dereferenced first if future optimizations require it.</li>
+     *   <li>A shared handle and C-string can be compared in either order.</li>
      * </ul>
      *
      * @tparam U Type of the left-hand side operand
-     *   (<code>shared_str_ptr</code> or <code>const char*</code>).
+     *   (<code>shared_str_ptr</code>, a C-string, or <code>nullptr</code>).
      * @tparam V Type of the right-hand side operand
-     *   (<code>shared_str_ptr</code> or <code>const char*</code>).
+     *   (<code>shared_str_ptr</code>, a C-string, or <code>nullptr</code>).
      *
      * @param lhs Left-hand side value to compare.
      * @param rhs Right-hand side value to compare.
      *
      * @return
      *   <code>true</code> if the strings are equal (after trimming if enabled);
-     *   <code>false</code> otherwise or if either side is <code>nullptr</code>.
+     *   <code>false</code> otherwise, including an empty shared handle or
+     *   null C-string pointer.
      *
      * @note
      * <ul>
      *   <li>This functor is designed for containers whose key type is
      *       <code>shared_str_ptr</code>, but supports lookup using
      *       <code>const char*</code> and string literals.</li>
-     *   <li>At least one operand must be an <code>immutable_str</code>
-     *       to ensure pointer safety and avoid undefined behavior.</li>
+     *   <li>At least one operand must have <code>shared_str_ptr</code> type.
+     *       String literals are non-null arrays; C-string pointers may be null.</li>
      *   <li>Whitespace trimming behavior is compile-time controlled by
      *       <code>AutoTrim</code>.</li>
      *   <li>The nested <code>is_transparent</code> typedef enables
@@ -1040,7 +1047,7 @@ namespace jh {
      * </ul>
      */
     template<bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
-    struct atomic_str_eq final {
+    struct shared_str_eq final {
         /// @brief Enables <code>find(const char*)</code> or <code>find(const char (&lit)[N])</code> in hash-based containers.
         using is_transparent [[maybe_unused]] = void;
 
@@ -1057,8 +1064,11 @@ namespace jh {
                                  std::same_as<std::remove_cvref_t<V>, shared_str_ptr<AutoTrim>>) {
                 return lhs && rhs && *lhs == *rhs;
             } else {
-                if (lhs == nullptr || rhs == nullptr) return false;
                 if constexpr (std::same_as<std::remove_cvref_t<U>, shared_str_ptr<AutoTrim>>) {
+                    if (!lhs) return false;
+                    if constexpr (!std::is_array_v<std::remove_reference_t<V>>) {
+                        if (rhs == nullptr) return false;
+                    }
                     if constexpr (AutoTrim) {
                         const auto [leading, size] = trim(rhs);
                         return lhs->view() == std::string_view{rhs + leading, size};
@@ -1066,6 +1076,10 @@ namespace jh {
                         return lhs->view() == std::string_view{rhs};
                     }
                 } else {
+                    if (!rhs) return false;
+                    if constexpr (!std::is_array_v<std::remove_reference_t<U>>) {
+                        if (lhs == nullptr) return false;
+                    }
                     if constexpr (AutoTrim) {
                         const auto [leading, size] = trim(lhs);
                         return std::string_view{lhs + leading, size} == rhs->view();
@@ -1098,6 +1112,8 @@ namespace jh {
      * @param str Null-terminated C-string to copy.
      * @return A copyable <code>shared_str_ptr</code> handle.
      * @tparam AutoTrim Construction policy; defaults to the global macro.
+     * @note The returned handle is an ordinary <code>std::shared_ptr</code>.
+     *       Store it in <code>atomic_str_slot</code> for atomic publication.
      */
     template<bool AutoTrim = JH_IMMUTABLE_STR_AUTO_TRIM>
     inline shared_str_ptr<AutoTrim> make_atomic(const char *str) {

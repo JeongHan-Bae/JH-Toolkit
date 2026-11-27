@@ -783,8 +783,8 @@ namespace example {
  * </p>
  *
  * <ul>
- *   <li><code>jh::atomic_str_hash</code></li>
- *   <li><code>jh::atomic_str_eq</code></li>
+ *   <li><code>jh::shared_str_hash</code></li>
+ *   <li><code>jh::shared_str_eq</code></li>
  * </ul>
  *
  * <p>
@@ -817,26 +817,21 @@ namespace example {
 
     void example_hash_and_equality() {
 
-        std::cout << "\n===== atomic_str_hash / atomic_str_eq demo =====\n\n";
+        std::cout << "\n===== shared_str_hash / shared_str_eq demo =====\n\n";
 
         using Map = std::unordered_map<
                 jh::shared_str_ptr<>,
                 int,
-                jh::atomic_str_hash<>,
-                jh::atomic_str_eq<>>;
+                jh::shared_str_hash<>,
+                jh::shared_str_eq<>>;
 
         Map registry;
 
         registry[jh::make_atomic("alpha")] = 1;
         registry[jh::make_atomic("beta")] = 2;
 
-        auto alpha = "alpha";
-        // cannot write the literal directly in find() because it would not be decayed
-        // to const char* and would not match the heterogeneous lookup, so we need to assign
-        // it to a variable of type const char* first
-
         // Heterogeneous lookup using string literal
-        if (registry.find(alpha) != registry.end()) {
+        if (registry.find("alpha") != registry.end()) {
             std::cout << "Found 'alpha'\n";
         }
 
@@ -849,7 +844,7 @@ namespace example {
         }
 
         // Whitespace-trimmed comparison (if auto_trim = true)
-        if (registry.contains(static_cast<const char*>("  alpha  "))) {
+        if (registry.contains("  alpha  ")) {
             std::cout << "Whitespace-trimmed lookup works\n";
         }
 

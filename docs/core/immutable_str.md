@@ -54,8 +54,8 @@ using raw_handle = jh::shared_str_ptr<false>;
 using raw_observer = jh::weak_str_ptr<false>;
 using raw_slot = jh::atomic_str_slot<false>;
 using raw_weak_slot = jh::atomic_weak_str_slot<false>;
-using raw_hash = jh::atomic_str_hash<false>;
-using raw_eq = jh::atomic_str_eq<false>;
+using raw_hash = jh::shared_str_hash<false>;
+using raw_eq = jh::shared_str_eq<false>;
 ```
 
 C++20 default-constructed object declarations can omit `<>` for every
@@ -67,8 +67,8 @@ jh::shared_str_ptr shared;
 jh::weak_str_ptr weak;
 jh::atomic_str_slot slot;
 jh::atomic_weak_str_slot weak_slot;
-jh::atomic_str_hash hash;
-jh::atomic_str_eq eq;
+jh::shared_str_hash hash;
+jh::shared_str_eq eq;
 ```
 
 On GCC 13, initializing a `shared_str_ptr` from `make_atomic` or `safe_from`
@@ -94,8 +94,8 @@ A hash and equality pair must use the same policy as its key type:
 
 ```cpp
 std::unordered_set<jh::shared_str_ptr<false>,
-                   jh::atomic_str_hash<false>,
-                   jh::atomic_str_eq<false>> raw_set;
+                   jh::shared_str_hash<false>,
+                   jh::shared_str_eq<false>> raw_set;
 raw_set.insert(jh::make_atomic<false>(" hello "));
 raw_set.contains(" hello ");
 ```
@@ -269,6 +269,8 @@ auto copy   = shared; // reference-counted, safe to share
 
 Creates a `std::shared_ptr<jh::immutable_str<>>` (`shared_str_ptr<>`) from a null-terminated C-string.
 The preferred method for constructing immutable strings intended for shared caches or registries.
+Despite the factory name, the returned handle is an ordinary `std::shared_ptr`.
+Use `atomic_str_slot<>` when several threads must publish or replace one stored handle.
 
 ---
 
@@ -386,11 +388,14 @@ using atomic_type = jh::atomic_str_slot<>;
 using atomic_weak_type = jh::atomic_weak_str_slot<>;
 ```
 
-The first two aliases are ordinary handles. Use the atomic slot aliases when
-several threads access the same stored pointer.
+The first two aliases are ordinary handles. Distinct copies can share ownership;
+concurrent reads and writes of the same handle object require synchronization.
+Use the atomic slot aliases to publish or replace a handle across threads.
 
 The former `atomic_str_ptr` alias has been removed. Use `shared_str_ptr`
 for an ordinary handle or `atomic_str_slot` for atomic storage.
+The former `atomic_str_hash` and `atomic_str_eq` names have been removed.
+Use `shared_str_hash` and `shared_str_eq` with ordinary shared handles.
 
 ---
 
@@ -398,16 +403,16 @@ for an ordinary handle or `atomic_str_slot` for atomic storage.
 
 | Functor               | Purpose                                                      |
 |-----------------------|--------------------------------------------------------------|
-| `jh::atomic_str_hash<>` | Hashes stored content; normalizes C-string lookups under its policy. |
-| `jh::atomic_str_eq<>`   | Compares stored content; normalizes C-string lookups under its policy. |
+| `jh::shared_str_hash<>` | Hashes stored content; normalizes C-string lookups under its policy. |
+| `jh::shared_str_eq<>`   | Compares stored content; normalizes C-string lookups under its policy. |
 
 Example:
 
 ```cpp
 std::unordered_set<
     jh::shared_str_ptr<>,
-    jh::atomic_str_hash<>,
-    jh::atomic_str_eq<>
+    jh::shared_str_hash<>,
+    jh::shared_str_eq<>
 > registry;
 
 registry.insert(jh::make_atomic("admin"));
@@ -415,6 +420,11 @@ if (registry.contains("admin")) {
     std::puts("found!");
 }
 ```
+
+`shared_str_eq<>` accepts a string literal on either side of a shared handle.
+The literal is a non-null array; a `const char*` can be null. An empty shared
+handle or null C-string pointer compares false in either position.
+`shared_str_hash<>` returns zero for an empty handle or null pointer.
 
 ---
 

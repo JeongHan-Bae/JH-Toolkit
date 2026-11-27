@@ -389,7 +389,7 @@ void tiny_test_case_9_body(const int selected_section) {
     std::uniform_int_distribution<size_t> len_dist(5, 20);
     constexpr int total_tests = 128;
 
-    std::unordered_set<jh::shared_str_ptr<>, jh::atomic_str_hash<>, jh::atomic_str_eq<>> str_set;
+    std::unordered_set<jh::shared_str_ptr<>, jh::shared_str_hash<>, jh::shared_str_eq<>> str_set;
 
     for (int i = 0; i < total_tests; ++i) {
         if (selected_section == 1) {
@@ -663,7 +663,7 @@ void tiny_test_case_17_body(const int selected_section) {
 
     test::ImmutablePool pool;
     // Recommended method: Directly map atomic immutable strings to unique identifiers
-    static const std::unordered_map<jh::shared_str_ptr<>, size_t, jh::atomic_str_hash<>, jh::atomic_str_eq<>> immutable_map =
+    static const std::unordered_map<jh::shared_str_ptr<>, size_t, jh::shared_str_hash<>, jh::shared_str_eq<>> immutable_map =
     {
         {jh::make_atomic("example 0"), 0},
         {jh::make_atomic("example 1"), 1},
