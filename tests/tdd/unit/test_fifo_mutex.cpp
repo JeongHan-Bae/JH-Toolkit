@@ -160,6 +160,7 @@ namespace test {
 
     void mutex_handoff() {
         jh::sync::fifo_mutex mutex;
+        expect(mutex.waiting_count() == 0, "new FIFO mutex has no waiters");
         expect(mutex.try_lock(), "free mutex try lock");
         expect(!mutex.try_lock(), "owned mutex try lock fails");
         std::latch started(1);
@@ -171,9 +172,13 @@ namespace test {
             mutex.unlock();
         });
         started.wait();
+        while (mutex.waiting_count() == 0)
+            std::this_thread::yield();
+        expect(mutex.waiting_count() == 1, "FIFO waiter is registered before release");
         expect(!acquired.load(), "waiter cannot acquire before release");
         mutex.unlock();
         waiter.join();
+        expect(mutex.waiting_count() == 0, "granted FIFO waiter leaves the waiting queue");
         expect(acquired.load(), "waiting caller acquires after release");
         expect(mutex.try_lock(), "mutex is reusable after waiting caller releases");
         mutex.unlock();

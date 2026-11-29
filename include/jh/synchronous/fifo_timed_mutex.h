@@ -62,6 +62,9 @@ namespace jh::sync {
          */
         void unlock() noexcept { queue_.unlock(); }
 
+        /// @brief Returns a snapshot of live requests waiting for this mutex.
+        [[nodiscard]] std::size_t waiting_count() const { return queue_.waiting_count(); }
+
         /**
          * @brief Attempts ownership, timing the wait after FIFO registration.
          * @tparam Clock Clock used by the deadline.

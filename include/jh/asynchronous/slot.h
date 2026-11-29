@@ -147,11 +147,21 @@
  * </ol>
  *
  * <h4>Queuing and Backpressure</h4>
- * Traditional Buffer Queues are presenting a synchronous mechanism, not an asynchronous
- * one, which is why we reject them.
+ * The hub's timed exclusive mutex controls admission, not a queue of event values.
+ * A short timeout provides backpressure: under a dense spike, many emitters may
+ * fail instead of blocking until all old work completes. Successful emitters
+ * still deliver synchronously, so later requests at a normal rate can proceed
+ * once the spike subsides.
  * <br>
- * <code>std::timed_mutex</code> is essentially a timed queuing aid with timeout
- * (overpressure) circuit breaking to ensure that emit is invoked according to the order of calls.
+ * The default <code>std::timed_mutex</code> does not promise waiter order;
+ * which competing events are dropped is unspecified. Choose
+ * <code>slot_hub&lt;jh::sync::fifo_timed_mutex&gt;</code> when earlier admitted
+ * requests must have priority and later requests may be dropped on timeout.
+ * FIFO means atomic admission order, not wall-clock call order or a general
+ * fairness guarantee. The FIFO mutex uses a short MCS admission phase followed
+ * by queued waiting and does not use intensive spinning. Unlike a FIFO queue
+ * entered through an ordinary mutex, its admission order is observable from
+ * the atomic tail operations, including requests before the queue lock is held.
  * <br>
  * <table>
  *   <thead>
@@ -169,7 +179,7 @@
  *     </tr>
  *     <tr>
  *       <td>Queuing Mechanism</td>
- *       <td><strong>FIFO lock waiters</strong> &mdash; emitters are queued implicitly via the mutex</td>
+ *       <td><strong>Lock waiters</strong> &mdash; FIFO only with a FIFO timed mutex</td>
  *       <td><strong>Explicit data queue</strong> &mdash; typically implemented via ring buffer or linked list</td>
  *     </tr>
  *     <tr>
@@ -242,6 +252,7 @@
 #include <mutex>
 #include <chrono>
 #include <functional>
+#include "jh/conceptual/mutex_like.h"
 #include "jh/typed"
 
 namespace jh::async {
@@ -445,6 +456,24 @@ namespace jh::async {
         std::once_flag flag;
     };
 
+    namespace detail {
+        /// @brief Type-erased admission context shared by listeners from one hub.
+        class slot_hub_context {
+        public:
+            explicit slot_hub_context(std::chrono::milliseconds t) : timeout(t) {}
+            slot_hub_context(const slot_hub_context &) = delete;
+            slot_hub_context &operator=(const slot_hub_context &) = delete;
+            virtual bool try_lock_for(std::chrono::milliseconds duration) = 0;
+            virtual void unlock() = 0;
+
+            std::chrono::milliseconds timeout;
+            slot *attached_slot = nullptr;
+
+        protected:
+            ~slot_hub_context() = default;
+        };
+    } // namespace detail
+
     /**
      * @brief
      * Synchronization domain managing timed mutex acquisition and binding
@@ -457,7 +486,7 @@ namespace jh::async {
      * <h4>Positioning</h4>
      * A <code>slot_hub</code> defines:
      * <ul>
-     *   <li>The strong-synchronization domain using a <code>std::timed_mutex</code>.</li>
+     *   <li>The strong-synchronization domain using the selected timed exclusive mutex.</li>
      *   <li>The timeout policy for event delivery.</li>
      *   <li>The one-to-one binding to a single <code>slot</code>.</li>
      * </ul>
@@ -475,8 +504,12 @@ namespace jh::async {
      *
      * @warning
      * Only one <code>slot</code> may be bound to a hub. Binding multiple slots is wrong.
+     * @tparam Mutex Timed exclusive mutex satisfying
+     * <code>jh::concepts::timed_excl_lockable</code>; defaults to
+     * <code>std::timed_mutex</code>.
      */
-    class slot_hub final {
+    template<jh::concepts::timed_excl_lockable Mutex = std::timed_mutex>
+    class slot_hub final : private detail::slot_hub_context {
     public:
         /// @brief Grants listener<T> access to internal slot.
         template<typename T>
@@ -489,7 +522,7 @@ namespace jh::async {
          * @param t Timeout duration for acquiring the lock during emit.
          */
         explicit slot_hub(std::chrono::milliseconds t)
-                : timeout(t) {}
+                : detail::slot_hub_context(t) {}
 
         /**
          * @brief Bind a slot coroutine to this hub.
@@ -512,14 +545,14 @@ namespace jh::async {
         }
 
     private:
+        bool try_lock_for(std::chrono::milliseconds duration) override {
+            return mtx.try_lock_for(duration);
+        }
+
+        void unlock() override { mtx.unlock(); }
+
         /// @brief Mutex for event delivery synchronization.
-        std::timed_mutex mtx;
-
-        /// @brief Maximum duration to wait for acquiring lock during event delivery.
-        std::chrono::milliseconds timeout;
-
-        /// @brief Bound slot coroutine. Only one slot may be attached.
-        slot *attached_slot = nullptr;
+        Mutex mtx;
     };
 
     /**
@@ -588,6 +621,7 @@ namespace jh::async {
         using value_type = T;
 
         /// @brief Enables slot_hub to create listeners.
+        template<jh::concepts::timed_excl_lockable Mutex>
         friend class slot_hub;
 
         /**
@@ -629,7 +663,7 @@ namespace jh::async {
             slot *sl = hub.attached_slot;
             if (!sl) return false;
 
-            std::unique_lock lock(hub.mtx, std::defer_lock);
+            std::unique_lock lock(hub, std::defer_lock);
             if (lock.try_lock_for(hub.timeout)) {
                 inbox_.emplace(std::forward<Args>(args)...);
 
@@ -643,7 +677,7 @@ namespace jh::async {
 
     private:
         /// @brief The associated slot_hub.
-        slot_hub &hub;
+        detail::slot_hub_context &hub;
         /// @brief The associated slot_hub.
         std::optional<T> inbox_;
         /// @brief Coroutine handle to resume when a value is delivered.
@@ -654,7 +688,7 @@ namespace jh::async {
          * @details Private constructor accessible only by slot_hub.
          * @param h The synchronization domain.
          */
-        explicit listener(slot_hub &h) : hub(h) {}
+        explicit listener(detail::slot_hub_context &h) : hub(h) {}
     };
 
     /**

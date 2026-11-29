@@ -6,6 +6,7 @@ namespace test::tiny_test {
 } // namespace test::tiny_test
 
 #include "jh/async"
+#include "jh/synchronous/fifo_timed_mutex.h"
 #include "jh/macros/platform.h"
 #include <chrono>
 #include <iostream>
@@ -16,6 +17,146 @@ namespace test::tiny_test {
 #include <variant>
 #include <sstream>
 #include <tuple>
+
+namespace test {
+class observed_fifo_timed_mutex {
+public:
+    observed_fifo_timed_mutex() { instance = this; }
+    ~observed_fifo_timed_mutex() { instance = nullptr; }
+    observed_fifo_timed_mutex(const observed_fifo_timed_mutex &) = delete;
+    observed_fifo_timed_mutex &operator=(const observed_fifo_timed_mutex &) = delete;
+
+    void lock() { mutex_.lock(); }
+    bool try_lock() { return mutex_.try_lock(); }
+    void unlock() { mutex_.unlock(); }
+    template<typename Rep, typename Period>
+    bool try_lock_for(const std::chrono::duration<Rep, Period> &duration) {
+        return mutex_.try_lock_for(duration);
+    }
+    template<typename Clock, typename Duration>
+    bool try_lock_until(const std::chrono::time_point<Clock, Duration> &deadline) {
+        return mutex_.try_lock_until(deadline);
+    }
+    [[nodiscard]] std::size_t waiting_count() const { return mutex_.waiting_count(); }
+
+    static inline observed_fifo_timed_mutex *instance = nullptr;
+
+private:
+    jh::sync::fifo_timed_mutex mutex_;
+};
+
+void wait_for_fifo_waiters(std::size_t count) {
+    while (observed_fifo_timed_mutex::instance->waiting_count() < count)
+        std::this_thread::yield();
+}
+
+void fifo_slot_admission() {
+    using namespace std::chrono_literals;
+    std::latch owner_entered(1), release_owner(1);
+    std::vector<int> received;
+    jh::async::slot_hub<observed_fifo_timed_mutex> hub(std::chrono::milliseconds::max());
+    auto input = hub.make_listener<int>();
+    auto run = [&](jh::async::listener<int> &listener) -> jh::async::slot {
+        for (;;) {
+            const int value = co_await listener;
+            received.push_back(value);
+            if (value == 0) {
+                owner_entered.count_down();
+                release_owner.wait();
+            }
+            co_yield {};
+        }
+    };
+    jh::async::slot s = run(input);
+    hub.bind_slot(s);
+    s.spawn();
+    jh::async::event_signal<int> signal;
+    signal.connect(&input);
+
+    bool owner_accepted = false, first_accepted = false, second_accepted = false;
+    std::thread owner([&] { owner_accepted = signal.emit(0); });
+    owner_entered.wait();
+    std::thread first([&] { first_accepted = signal.emit(1); });
+    wait_for_fifo_waiters(1);
+    std::thread second([&] { second_accepted = signal.emit(2); });
+    wait_for_fifo_waiters(2);
+    release_owner.count_down();
+    owner.join();
+    first.join();
+    second.join();
+
+    jh::test::tiny_test::expect(owner_accepted && first_accepted && second_accepted,
+                                "all FIFO events are accepted");
+    jh::test::tiny_test::expect(received == std::vector<int>{0, 1, 2},
+                                "FIFO hub delivers in observed registration order");
+}
+
+template<jh::concepts::timed_excl_lockable Mutex>
+void check_slot_admission() {
+    using namespace std::chrono_literals;
+    std::latch entered(1);
+    std::latch release(1);
+    std::vector<int> received;
+    jh::async::slot_hub<Mutex> hub(20ms);
+    auto listener = hub.template make_listener<int>();
+    auto run = [&](jh::async::listener<int> &input) -> jh::async::slot {
+        for (;;) {
+            const int value = co_await input;
+            received.push_back(value);
+            if (value == 1) {
+                entered.count_down();
+                release.wait();
+            }
+            co_yield {};
+        }
+    };
+    jh::async::slot s = run(listener);
+    hub.bind_slot(s);
+    s.spawn();
+    jh::async::event_signal<int> signal;
+    signal.connect(&listener);
+
+    bool first_accepted = false;
+    std::thread first([&] { first_accepted = signal.emit(1); });
+    entered.wait();
+    const bool overloaded_accepted = signal.emit(2);
+    release.count_down();
+    first.join();
+    const bool recovered_accepted = signal.emit(3);
+
+    jh::test::tiny_test::expect(first_accepted, "first event is delivered");
+    jh::test::tiny_test::expect_not(overloaded_accepted, "event times out under pressure");
+    jh::test::tiny_test::expect(recovered_accepted, "later event is delivered after pressure subsides");
+    jh::test::tiny_test::expect(received == std::vector<int>{1, 3}, "only accepted events reach the slot");
+}
+
+void slot_lock_selection() {
+    check_slot_admission<std::timed_mutex>();
+    check_slot_admission<jh::sync::fifo_timed_mutex>();
+}
+} // namespace test
+
+template<>
+struct jh::test::tiny_test::test<"Slot lock selection">
+    : jh::test::tiny_test::test_definition<"Slot lock selection", &::test::slot_lock_selection> {};
+template<>
+struct jh::test::tiny_test::session<"slot lock selection">
+    : jh::test::tiny_test::session_definition<
+          "slot lock selection", jh::test::tiny_test::test<"Slot lock selection">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"slot lock selection"> lock_selection_registration{};
+} // namespace test
+
+template<>
+struct jh::test::tiny_test::test<"FIFO slot admission">
+    : jh::test::tiny_test::test_definition<"FIFO slot admission", &::test::fifo_slot_admission> {};
+template<>
+struct jh::test::tiny_test::session<"FIFO slot composition">
+    : jh::test::tiny_test::session_definition<
+          "FIFO slot composition", jh::test::tiny_test::test<"FIFO slot admission">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"FIFO slot composition"> fifo_admission_registration{};
+} // namespace test
 
 
 namespace test {

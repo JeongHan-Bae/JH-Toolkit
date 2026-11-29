@@ -30,6 +30,7 @@ add_tiny_composed_test(tdd_composed_pod_sys test_pod_sys.cpp tdd.composed.pod_sy
 add_tiny_composed_test(tdd_composed_ranges test_ranges.cpp tdd.composed.ranges jh-toolkit)
 add_tiny_composed_test(tdd_composed_sequence_to_range test_sequence_to_range.cpp tdd.composed.sequence_to_range jh-toolkit)
 add_tiny_composed_test(tdd_composed_slot test_slot.cpp tdd.composed.slot jh-toolkit)
+set_tests_properties(tdd.composed.slot PROPERTIES TIMEOUT 30)
 
 if (JH_TOOLKIT_ENABLE_IPCS)
     add_tiny_composed_test(tdd_composed_proc_cond test_proc_cond.cpp tdd.composed.proc_cond jh-toolkit)

@@ -59,6 +59,9 @@ namespace jh::sync {
          */
         void unlock() noexcept { queue_.unlock(); }
 
+        /// @brief Returns a snapshot of live requests waiting for this mutex.
+        [[nodiscard]] std::size_t waiting_count() const { return queue_.waiting_count(); }
+
     private:
         detail::fifo_queue queue_;
     };

@@ -32,6 +32,7 @@ the [FIFO mutex reference](fifo_mutex.md). It is also available through
 | `unlock()` | Transfers ownership to the oldest live waiter, or makes the mutex available. |
 | `try_lock_until(deadline)` | Applies the deadline to queued waiting; returns whether ownership was acquired. |
 | `try_lock_for(duration)` | Computes a steady-clock deadline; a nonpositive duration makes an immediate attempt. |
+| `waiting_count()` | Returns a snapshot of live registered waiters, excluding cancelled slots and the current owner. |
 
 Very large relative durations are capped at the steady clock's maximum time
 point to avoid overflowing the deadline calculation. A NaN floating-point

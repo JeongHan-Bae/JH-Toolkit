@@ -16,8 +16,9 @@
 
 ## 🏷️ Overview
 
-The [planned lock-selection change](slot_plan.md) is future work and does not
-alter the current API described here.
+The hub selects a timed exclusive admission mutex. The default is
+`std::timed_mutex`; `jh::sync::fifo_timed_mutex` is available when admission
+order matters.
 
 The **slot–listener–signal** system is a **coroutine-based abstraction for
 eager, time-sensitive signal handling**.
@@ -152,6 +153,26 @@ The hub enforces:
 * timeout policy,
 * admission control,
 * unified lifetime.
+
+`slot_hub<Mutex>` requires `jh::concepts::timed_excl_lockable<Mutex>`.
+Listeners and signals remain `listener<T>` and `event_signal<T>` for every hub.
+Only the hub owns and selects the mutex; listeners call the hub's admission
+interface without knowing the mutex type.
+
+Backpressure and timeout let a dense burst lose many events instead of
+blocking until the entire burst has been processed. Accepted events are still
+delivered synchronously, and later requests at a normal rate can proceed after
+the burst. With the default mutex, the order among contending emitters is
+unspecified, so which events survive resembles arbitrary dropping. Use it when
+low overhead matters and the choice of dropped burst events is unimportant.
+
+Use `slot_hub<jh::sync::fifo_timed_mutex>` when the earlier admitted requests
+must be processed first and later ones may time out. Its FIFO order is the
+atomic admission order, not thread start or wall-clock call order; it prioritizes
+FIFO over general fairness. An MCS admission step is short, then lock requests
+wait in a queue without intensive spinning. Unlike a design that first enters
+through an ordinary mutex and only then queues FIFO, this admission protocol
+preserves the observable atomic order through the whole lock request.
 
 ---
 
@@ -295,6 +316,15 @@ The hub defines the **synchronization domain** and the **timeout policy**.
 using namespace std::chrono_literals;
 
 jh::async::slot_hub hub(50ms);   // reject events that cannot be delivered within 50ms
+```
+
+For FIFO admission, include `<jh/synchronous/fifo_timed_mutex.h>` and use:
+
+```cpp
+jh::async::slot_hub<jh::sync::fifo_timed_mutex> hub(50ms);
+auto li = hub.make_listener<int>();
+jh::async::event_signal<int> sig;
+sig.connect(&li);
 ```
 
 ---

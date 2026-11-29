@@ -30,6 +30,7 @@
 #include <deque>
 #include <exception>
 #include <mutex>
+#include <cstddef>
 
 namespace jh::sync::detail {
 
@@ -123,6 +124,14 @@ namespace jh::sync::detail {
             locked_ = false;
         }
 
+        [[nodiscard]] std::size_t waiting_count() const {
+            std::lock_guard queue_guard(queue_mutex_);
+            std::size_t count = 0;
+            for (const fifo_waiter *waiter : queue_)
+                if (waiter) ++count;
+            return count;
+        }
+
     private:
         [[nodiscard]] std::unique_lock<std::mutex> lock_registered_waiter() noexcept {
             std::unique_lock queue_guard(queue_mutex_, std::defer_lock);
@@ -141,7 +150,7 @@ namespace jh::sync::detail {
         }
 
         fifo_admission admission_;
-        std::mutex queue_mutex_;
+        mutable std::mutex queue_mutex_;
         std::deque<fifo_waiter *> queue_;
         bool locked_ = false;
     };

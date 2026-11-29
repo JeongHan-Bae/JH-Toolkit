@@ -29,6 +29,7 @@ also available through `<jh/sync>` and models `jh::concepts::excl_lockable`.
 | `lock()` | Waits until the caller owns the mutex. |
 | `try_lock()` | Makes one immediate attempt using the same admission protocol. |
 | `unlock()` | Transfers ownership to the oldest live waiter, or makes the mutex available. |
+| `waiting_count()` | Returns a snapshot of live registered waiters, excluding the current owner. |
 
 The type cannot be copied or moved. The caller must own it before calling
 `unlock()` and must finish every use before destroying it.
