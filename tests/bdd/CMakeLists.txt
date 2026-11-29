@@ -13,3 +13,4 @@ target_compile_definitions(jh_toolkit_bdd_runner PRIVATE
     "JH_TOOLKIT_BDD_FEATURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/features\"")
 
 add_test(NAME bdd_behavioral_flows COMMAND jh_toolkit_bdd_runner)
+set_tests_properties(bdd_behavioral_flows PROPERTIES TIMEOUT 30)

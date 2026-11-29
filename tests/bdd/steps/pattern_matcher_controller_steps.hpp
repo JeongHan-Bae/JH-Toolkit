@@ -20,7 +20,7 @@
 #include "jh/pattern_matcher"
 #include "jh/test/cucumber/cucumber.hpp"
 
-namespace jh_toolkit_bdd::controller_sim {
+namespace jh_toolkit_bdd::simulated::controller {
     using JsonObject = std::map<std::string, std::string>;
 
     struct Request {
@@ -34,13 +34,13 @@ namespace jh_toolkit_bdd::controller_sim {
         JsonObject json;
     };
 
-    inline void reject(Response& response, int status, std::string_view reason) {
+    inline void reject(Response &response, int status, std::string_view reason) {
         response.status = status;
         response.json["error"] = std::string(reason);
     }
 
     using Captures = jh::runtime_arr<std::string_view>;
-    using Handler = void (*)(const Request&, Response&, const Captures&);
+    using Handler = void (*)(const Request &, Response &, const Captures &);
 
     struct NumericRule {
         [[maybe_unused]] static constexpr std::size_t rank = 10;
@@ -143,21 +143,22 @@ namespace jh_toolkit_bdd::controller_sim {
     };
 
     template<typename... Entries>
-    struct Routes {};
+    struct Routes {
+    };
 
     template<typename Controller, jh::meta::TStr Prefix, typename RouteList>
     struct Registry;
 
     template<typename Controller, jh::meta::TStr Prefix, typename... Entries>
     struct Registry<Controller, Prefix, Routes<Entries...>> {
-        static void register_into(Builder& get, Builder& post) {
+        static void register_into(Builder &get, Builder &post) {
             static_assert(Prefix.view().starts_with("/api/"));
             (add<Entries>(get, post), ...);
         }
 
     private:
         template<typename Entry>
-        static void add(Builder& get, Builder& post) {
+        static void add(Builder &get, Builder &post) {
             using Method = std::remove_cv_t<decltype(Entry::method)>;
             static_assert(std::same_as<Method, Handler>,
                           "Controller handler must be a static void function with the required arguments");
@@ -171,51 +172,75 @@ namespace jh_toolkit_bdd::controller_sim {
     };
 
     struct AuthController {
-        static void login(const Request& request, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
-            const auto* json = std::get_if<JsonObject>(&request.entity);
+        static void login(const Request &request, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
+            const auto *json = std::get_if<JsonObject>(&request.entity);
             if (request.content_type != "application/json" || !json) {
                 reject(response, 415, "unsupported-media-type");
                 return;
             }
-            if (!json->contains("password")) { reject(response, 400, "missing-password"); return; }
+            if (!json->contains("password")) {
+                reject(response, 400, "missing-password");
+                return;
+            }
             response.json["user"] = captures[0];
             response.json["authenticated"] = "true";
         }
 
-        static void status(const Request&, Response& response, const Captures& captures) {
-            if (!captures.empty()) { reject(response, 400, "capture-count"); return; }
+        static void status(const Request &, Response &response, const Captures &captures) {
+            if (!captures.empty()) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["status"] = "ready";
         }
     };
 
     struct CatalogController {
-        static void order(const Request&, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
+        static void order(const Request &, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["order_id"] = captures[0];
             response.json["route"] = "numeric";
         }
 
-        static void order_by_name(const Request&, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
+        static void order_by_name(const Request &, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["order_id"] = captures[0];
             response.json["route"] = "string";
         }
 
-        static void item(const Request&, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
+        static void item(const Request &, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["item"] = captures[0];
         }
 
-        static void featured_item(const Request&, Response& response, const Captures& captures) {
-            if (!captures.empty()) { reject(response, 400, "capture-count"); return; }
+        static void featured_item(const Request &, Response &response, const Captures &captures) {
+            if (!captures.empty()) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["item"] = "special";
             response.json["featured"] = "true";
         }
 
-        static void note(const Request& request, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
-            const auto* text = std::get_if<std::string>(&request.entity);
+        static void note(const Request &request, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
+            const auto *text = std::get_if<std::string>(&request.entity);
             if (request.content_type != "text/plain" || !text) {
                 reject(response, 415, "unsupported-media-type");
                 return;
@@ -226,38 +251,47 @@ namespace jh_toolkit_bdd::controller_sim {
     };
 
     struct UserController {
-        static void user(const Request&, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
+        static void user(const Request &, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["user_id"] = captures[0];
         }
 
-        static void user_details(const Request&, Response& response, const Captures& captures) {
-            if (captures.size() != 1) { reject(response, 400, "capture-count"); return; }
+        static void user_details(const Request &, Response &response, const Captures &captures) {
+            if (captures.size() != 1) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["detail_id"] = captures[0];
         }
 
-        static void profile(const Request&, Response& response, const Captures& captures) {
-            if (captures.size() != 2) { reject(response, 400, "capture-count"); return; }
+        static void profile(const Request &, Response &response, const Captures &captures) {
+            if (captures.size() != 2) {
+                reject(response, 400, "capture-count");
+                return;
+            }
             response.json["name"] = captures[0];
             response.json["number"] = captures[1];
         }
     };
 
     using AuthRegistration = Registry<AuthController, "/api/auth", Routes<
-        Route<&AuthController::login, "POST", Url<"/login/:user", "str">>,
-        Route<&AuthController::status, "GET", Url<"/status">>
+            Route<&AuthController::login, "POST", Url<"/login/:user", "str">>,
+            Route<&AuthController::status, "GET", Url<"/status">>
     >>;
     using CatalogRegistration = Registry<CatalogController, "/api/catalog", Routes<
-        Route<&CatalogController::order, "GET", Url<"/orders/:number", "numeric">>,
-        Route<&CatalogController::order_by_name, "GET", Url<"/orders/:name", "str">>,
-        Route<&CatalogController::item, "GET", Url<"/items/:name", "str">>,
-        Route<&CatalogController::featured_item, "GET", Url<"/items/special">>,
-        Route<&CatalogController::note, "POST", Url<"/notes/:number", "numeric">>
+            Route<&CatalogController::order, "GET", Url<"/orders/:number", "numeric">>,
+            Route<&CatalogController::order_by_name, "GET", Url<"/orders/:name", "str">>,
+            Route<&CatalogController::item, "GET", Url<"/items/:name", "str">>,
+            Route<&CatalogController::featured_item, "GET", Url<"/items/special">>,
+            Route<&CatalogController::note, "POST", Url<"/notes/:number", "numeric">>
     >>;
     using UserRegistration = Registry<UserController, "/api/users", Routes<
-        Route<&UserController::user, "GET", Url<"/:id", "uuid">>,
-        Route<&UserController::user_details, "GET", Url<"/:id/details", "uuid">>,
-        Route<&UserController::profile, "GET", Url<"/profile/:name/:number", "str", "numeric">>
+            Route<&UserController::user, "GET", Url<"/:id", "uuid">>,
+            Route<&UserController::user_details, "GET", Url<"/:id/details", "uuid">>,
+            Route<&UserController::profile, "GET", Url<"/profile/:name/:number", "str", "numeric">>
     >>;
 
     class DemoRouter {
@@ -275,14 +309,14 @@ namespace jh_toolkit_bdd::controller_sim {
         }
 
     public:
-        static const DemoRouter& instance() {
+        static const DemoRouter &instance() {
             static const DemoRouter router;
             return router;
         }
 
-        [[nodiscard]] Response dispatch(std::string_view url, std::string_view verb, const Request& request) const {
+        [[nodiscard]] Response dispatch(std::string_view url, std::string_view verb, const Request &request) const {
             Response response;
-            const Matcher* matcher = verb == "GET" ? &*get_ :
+            const Matcher *matcher = verb == "GET" ? &*get_ :
                                      verb == "POST" ? &*post_ : nullptr;
             if (!matcher) {
                 reject(response, 405, "method-not-allowed");
@@ -297,22 +331,22 @@ namespace jh_toolkit_bdd::controller_sim {
             return response;
         }
     };
-} // namespace jh_toolkit_bdd::controller_sim
+} // namespace jh_toolkit_bdd::simulated::controller
 
 namespace jh_toolkit_bdd {
     class PatternMatcherControllerSteps final {
-        const controller_sim::DemoRouter* router_ = nullptr;
-        controller_sim::Request request_;
-        controller_sim::Response response_;
+        const simulated::controller::DemoRouter *router_ = nullptr;
+        simulated::controller::Request request_;
+        simulated::controller::Response response_;
 
     public:
-        void given_registered_controller() { router_ = &controller_sim::DemoRouter::instance(); }
+        void given_registered_controller() { router_ = &simulated::controller::DemoRouter::instance(); }
 
         void given_empty_entity() { request_ = {}; }
 
         void given_json_entity(std::string_view key, std::string_view value) {
             request_.content_type = "application/json";
-            request_.entity = controller_sim::JsonObject{{std::string(key), std::string(value)}};
+            request_.entity = simulated::controller::JsonObject{{std::string(key), std::string(value)}};
         }
 
         void given_text_entity(std::string_view value) {
@@ -325,20 +359,20 @@ namespace jh_toolkit_bdd {
         }
 
         void invoke_login_without_captures() {
-            controller_sim::AuthController::login(request_, response_, controller_sim::Captures{});
+            simulated::controller::AuthController::login(request_, response_, simulated::controller::Captures{});
         }
 
-        void response_status_is(std::int64_t expected, jh::test::cucumber::StepContext& context) const {
+        void response_status_is(std::int64_t expected, jh::test::cucumber::StepContext &context) const {
             context.expect(response_.status == expected, "controller response status differs");
         }
 
         void response_media_type_is(std::string_view expected,
-                                    jh::test::cucumber::StepContext& context) const {
+                                    jh::test::cucumber::StepContext &context) const {
             context.expect(response_.content_type == expected, "controller response media type differs");
         }
 
         void response_json_field_is(std::string_view key, std::string_view expected,
-                                    jh::test::cucumber::StepContext& context) const {
+                                    jh::test::cucumber::StepContext &context) const {
             const auto it = response_.json.find(std::string(key));
             context.expect(it != response_.json.end() && it->second == expected,
                            "controller JSON response field differs");
@@ -346,24 +380,24 @@ namespace jh_toolkit_bdd {
     };
 
     using PatternMatcherControllerDefinition = jh::test::cucumber::StepDefinition<
-        PatternMatcherControllerSteps,
-        jh::test::cucumber::Given<
-            "three stateless controllers registered once", &PatternMatcherControllerSteps::given_registered_controller>,
-        jh::test::cucumber::Given<
-            "an empty request entity", &PatternMatcherControllerSteps::given_empty_entity>,
-        jh::test::cucumber::Given<
-            "a JSON request entity with <string> set to <string>", &PatternMatcherControllerSteps::given_json_entity>,
-        jh::test::cucumber::Given<
-            "a plain text request entity <string>", &PatternMatcherControllerSteps::given_text_entity>,
-        jh::test::cucumber::When<
-            "a <string> request for <string> is dispatched", &PatternMatcherControllerSteps::dispatch_request>,
-        jh::test::cucumber::When<
-            "the login handler receives no captures", &PatternMatcherControllerSteps::invoke_login_without_captures>,
-        jh::test::cucumber::Then<
-            "the response status is <int>", &PatternMatcherControllerSteps::response_status_is>,
-        jh::test::cucumber::Then<
-            "the response media type is <string>", &PatternMatcherControllerSteps::response_media_type_is>,
-        jh::test::cucumber::Then<
-            "the JSON response field <string> is <string>", &PatternMatcherControllerSteps::response_json_field_is>
+            PatternMatcherControllerSteps,
+            jh::test::cucumber::Given<
+                    "three stateless controllers registered once", &PatternMatcherControllerSteps::given_registered_controller>,
+            jh::test::cucumber::Given<
+                    "an empty request entity", &PatternMatcherControllerSteps::given_empty_entity>,
+            jh::test::cucumber::Given<
+                    "a JSON request entity with <string> set to <string>", &PatternMatcherControllerSteps::given_json_entity>,
+            jh::test::cucumber::Given<
+                    "a plain text request entity <string>", &PatternMatcherControllerSteps::given_text_entity>,
+            jh::test::cucumber::When<
+                    "a <string> request for <string> is dispatched", &PatternMatcherControllerSteps::dispatch_request>,
+            jh::test::cucumber::When<
+                    "the login handler receives no captures", &PatternMatcherControllerSteps::invoke_login_without_captures>,
+            jh::test::cucumber::Then<
+                    "the response status is <int>", &PatternMatcherControllerSteps::response_status_is>,
+            jh::test::cucumber::Then<
+                    "the response media type is <string>", &PatternMatcherControllerSteps::response_media_type_is>,
+            jh::test::cucumber::Then<
+                    "the JSON response field <string> is <string>", &PatternMatcherControllerSteps::response_json_field_is>
     >;
 } // namespace jh_toolkit_bdd

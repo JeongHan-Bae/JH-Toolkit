@@ -6,17 +6,27 @@ tiny-test executable and CTest entry per test module. Use `tests/bdd/` for
 caller-visible behavior expressed as Gherkin scenarios. Follow
 `tests/bdd/AGENTS.md` for feature and step organization.
 
+TDD verifies a component's contract. BDD verifies a composition or business
+workflow recommended to users, including the boundary conditions of that
+workflow. Keep the component's own edge cases in TDD; use BDD to demonstrate
+that the recommended combination remains safe with concrete inputs and results.
+
 ## Concurrent behavior
 
 Test a specific interleaving with explicit synchronization such as a latch,
-barrier, condition variable, or a controllable callback. Arrange the threads
-so the contested operation is known to be in progress before performing the
-conflicting operation, then join every thread before asserting the outcome.
+barrier, condition variable, or a controllable callback. State the observable
+before and after conditions, and use synchronization to establish the required
+happens-before order. For a lock or commit-gate conflict, ensure the gate is
+held while the conflicting operation attempts it; release the gate only after
+that attempt has produced its expected result. Join every thread before
+asserting final shared state.
 Prefer one reproducible transition and a precise invariant over many iterations
-that merely increase the chance of a race. Do not use random scheduling,
-sleep durations, or repeated attempts as the primary evidence for a concurrency
-correctness claim. Keep timeouts only as bounds for operations whose contract
-actually includes time or to prevent a broken test from hanging indefinitely.
+that merely increase the chance of a race. Do not use random scheduling or
+sleep durations to establish order. When the behavior calls for a retry, assert
+the first attempt's result and specify how many further attempts the test makes.
+For behavior without a time contract, keep timeout protection outside the
+scenario, on the whole CTest case, so a broken test cannot hang indefinitely.
+An operation whose contract includes time may test its own deadline directly.
 Stress runs and third-party detectors such as ThreadSanitizer may reveal risks,
 but their diagnostics and exit codes do not count as a red or green behavior
 test. For a defined-behavior concurrency defect, start with a separate red
@@ -59,8 +69,9 @@ test resources.
 
 ## BDD
 
-Use `Given` for setup, `When` or `And` for an operation, and `Then` with
-`StepContext::expect` for its observable result. `run` and `run_file` pass
+Use `Given` for setup, `When` for an operation, and `Then` with
+`StepContext::expect` for its observable result. `And` continues the preceding
+`Given`, `When`, or `Then` step kind. `run` and `run_file` pass
 their arguments as lvalues to a new step object for each scenario. A temporary
 argument remains alive for the synchronous run. Each step object owns its
 scenario state and releases its resources when the scenario scope ends.

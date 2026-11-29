@@ -81,6 +81,13 @@ file(GLOB JH_SIMPLE_CUCUMBER_PUBLIC_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/gherkin/include/jh/test/cucumber/*.hpp"
 )
 
+# Toolchains with import libraries package the bridge as a static dependency,
+# so consumers need only link the simple-cucumber target.
+if(CMAKE_IMPORT_LIBRARY_SUFFIX)
+    set(JH_SIMPLE_CUCUMBER_BRIDGE_STATIC ON)
+else()
+    set(JH_SIMPLE_CUCUMBER_BRIDGE_STATIC OFF)
+endif()
 add_subdirectory(gherkin)
 
 add_library(jh_test_cucumber INTERFACE)
@@ -132,6 +139,10 @@ if(JH_SIMPLE_CUCUMBER_INSTALL)
 
     install(TARGETS jh_test_cucumber EXPORT jh-simple-cucumber-targets)
     install(TARGETS jh_test_cucumber_gherkin EXPORT jh-simple-cucumber-targets
+        ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(TARGETS jh_gherkin_bridge EXPORT jh-simple-cucumber-targets
         ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

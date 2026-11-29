@@ -1,0 +1,4 @@
+{
+    global: jh_gherkin_bridge_parse;
+    local: *;
+};

@@ -67,18 +67,32 @@ major_version = 0
 cmake = "simple-cucumber/CMakeLists.txt"
 
 [[components.targets]]
+name = "jh_gherkin_bridge"
+type = "STATIC"
+standards = [ "20" ]
+file = "simple-cucumber/gherkin/CMakeLists.txt"
+line = 68
+condition = "(JH_SIMPLE_CUCUMBER_BRIDGE_STATIC)"
+
+[[components.targets.links]]
+name = "cucumber::gherkin"
+scope = "PRIVATE"
+file = "simple-cucumber/gherkin/CMakeLists.txt"
+line = 77
+
+[[components.targets]]
 name = "jh_test_cucumber"
 type = "INTERFACE"
 aliases = [ "jh::test::jh-simple-cucumber" ]
 standards = [ "20" ]
 file = "simple-cucumber/CMakeLists.txt"
-line = 86
+line = 93
 
 [[components.targets.links]]
 name = "jh::test::jh-simple-cucumber-gherkin"
 scope = "INTERFACE"
 file = "simple-cucumber/CMakeLists.txt"
-line = 93
+line = 100
 
 [[components.targets]]
 name = "jh_test_cucumber_gherkin"
@@ -86,19 +100,19 @@ type = "STATIC"
 aliases = [ "jh::test::jh-simple-cucumber-gherkin" ]
 standards = [ "20" ]
 file = "simple-cucumber/gherkin/CMakeLists.txt"
-line = 45
+line = 103
 
 [[components.targets.links]]
 name = "jh::jh-toolkit"
 scope = "PUBLIC"
 file = "simple-cucumber/gherkin/CMakeLists.txt"
-line = 64
+line = 119
 
 [[components.targets.links]]
-name = "cucumber::gherkin"
+name = "jh_gherkin_bridge"
 scope = "PRIVATE"
 file = "simple-cucumber/gherkin/CMakeLists.txt"
-line = 64
+line = 119
 
 [[components.dependencies]]
 name = "cucumber_gherkin"
@@ -113,7 +127,7 @@ line = 21
 name = "jh-toolkit"
 method = "linked_target"
 file = "simple-cucumber/gherkin/CMakeLists.txt"
-line = 64
+line = 119
 
 [[components.dependencies]]
 name = "nlohmann_json"

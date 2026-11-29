@@ -9,11 +9,15 @@
 </h1>
 
 <!-- CMake target name; keep it distinct from the public project name. -->
-<font size="4"><code>jh-simple-cucumber</code></font> is a small C++20 test library for typed Cucumber step definitions and Gherkin feature files. Its C++ API lives in `jh::test::cucumber`; the Gherkin C++ parser is fetched from the official Cucumber Gherkin project.
+<font size="4"><code>jh-simple-cucumber</code></font> is a small C++20 test library for typed Cucumber step definitions
+and Gherkin feature files. Its C++ API lives in `jh::test::cucumber`; the Gherkin C++ parser is fetched from the
+official Cucumber Gherkin project.
 
 ## Installation
 
-JH-Simple-Cucumber depends on the JH-Toolkit headers and `jh::meta::expected`. Its installed CMake target uses the shared `jh::test::` package namespace. From a JH-Toolkit checkout, configure and install it as a standalone CMake package:
+JH-Simple-Cucumber depends on the JH-Toolkit headers and `jh::meta::expected`. Its installed CMake target uses the
+shared `jh::test::` package namespace. From a JH-Toolkit checkout, configure and install it as a standalone CMake
+package:
 
 ```sh
 cmake -S simple-cucumber -B build/simple-cucumber \
@@ -23,7 +27,8 @@ cmake --build build/simple-cucumber
 cmake --install build/simple-cucumber
 ```
 
-The install prefix can be any directory you can write to. When using the installed package from another CMake project, install JH-Toolkit first and make both package prefixes discoverable through `CMAKE_PREFIX_PATH`:
+The install prefix can be any directory you can write to. When using the installed package from another CMake project,
+install JH-Toolkit first and make both package prefixes discoverable through `CMAKE_PREFIX_PATH`:
 
 ```cmake
 find_package(jh-toolkit CONFIG REQUIRED)
@@ -31,7 +36,18 @@ find_package(jh-simple-cucumber CONFIG REQUIRED)
 target_link_libraries(my_bdd_runner PRIVATE jh::test::jh-simple-cucumber)
 ```
 
-The `jh::test::jh-simple-cucumber-gherkin` adapter publicly links `jh::jh-toolkit`, since its headers use toolkit types. The package config also locates the Gherkin parser and Cucumber Messages dependencies. Parser dependencies are fetched by default; set `JH_SIMPLE_CUCUMBER_FETCH_PARSER_DEPS=OFF` to use an installed Cucumber Messages package instead.
+The `jh::test::jh-simple-cucumber-gherkin` adapter publicly links `jh::jh-toolkit`, since its headers use toolkit types.
+The official Gherkin and Cucumber Messages implementations are linked privately into the installed bridge library.
+Parser dependencies are fetched by default; set `JH_SIMPLE_CUCUMBER_FETCH_PARSER_DEPS=OFF` to use an installed Cucumber
+Messages package while building.
+
+### RTTI boundary
+
+The official Gherkin C++ implementation requires RTTI, and JH-Simple-Cucumber keeps that implementation. It is compiled
+behind a private shared bridge that exports only the plain-data parsing entry point used by the adapter. The bridge is
+installed with the package. JH-Simple-Cucumber's adapter and your BDD runner can be compiled with `-fno-rtti`; the
+upstream implementation's RTTI setting does not propagate to them. Keep the bridge library available at runtime when
+using the installed package.
 
 ### Fetch
 
@@ -41,21 +57,23 @@ The subproject can be fetched directly from the JH-Toolkit repository with CMake
 include(FetchContent)
 
 FetchContent_Declare(
-    jh_simple_cucumber
-    GIT_REPOSITORY https://github.com/JeongHan-Bae/JH-Toolkit.git
-    GIT_TAG <release-or-commit>
-    SOURCE_SUBDIR simple-cucumber
+        jh_simple_cucumber
+        GIT_REPOSITORY https://github.com/JeongHan-Bae/JH-Toolkit.git
+        GIT_TAG <release-or-commit>
+        SOURCE_SUBDIR simple-cucumber
 )
 FetchContent_MakeAvailable(jh_simple_cucumber)
 
 target_link_libraries(my_bdd_runner PRIVATE jh::test::jh-simple-cucumber)
 ```
 
-The project locates the JH-Toolkit root when fetched from this repository. Its Gherkin parser dependency is fetched during CMake configuration. Set `JH_SIMPLE_CUCUMBER_INSTALL=ON` only when the subproject's install rules are needed.
+The project locates the JH-Toolkit root when fetched from this repository. Its Gherkin parser dependency is fetched
+during CMake configuration. Set `JH_SIMPLE_CUCUMBER_INSTALL=ON` only when the subproject's install rules are needed.
 
 ### Tests
 
-The library's own behavior suite is in `simple-cucumber/tdd` and runs through CTest. Build and run it from the repository root:
+The library's own behavior suite is in `simple-cucumber/tdd` and runs through CTest. Build and run it from the
+repository root:
 
 ```sh
 cmake -S simple-cucumber -B build/simple-cucumber \
@@ -70,31 +88,44 @@ three test entries: `simple_cucumber_tdd`, `simple_cucumber_static_passes`, and
 `simple_cucumber_static_failures`. The first runs the test executable; the
 other two compile their static cases during CTest execution.
 
-Passing scenarios and their step definitions live in `tdd/pass/`; expected failures are in `tdd/fail/`. The suite covers scalar conversion, type-aware candidate selection, exponent-form doubles, constructor-injected services, `And`, Scenario Outlines, per-scenario state, DataTables, undefined steps, conversion failures, and ambiguous definitions. `JH_SIMPLE_CUCUMBER_BUILD_TDD` defaults on for standalone builds and when JH-Toolkit tests are enabled.
+Passing scenarios and their step definitions live in `tdd/pass/`; expected failures are in `tdd/fail/`. The suite covers
+scalar conversion, type-aware candidate selection, exponent-form doubles, constructor-injected services, `And`, Scenario
+Outlines, per-scenario state, DataTables, undefined steps, conversion failures, and ambiguous definitions.
+`JH_SIMPLE_CUCUMBER_BUILD_TDD` defaults on for standalone builds and when JH-Toolkit tests are enabled.
 
-Compile-time API contracts live in `static_tests/pass/` and `static_tests/fail/`. They run through separate pass and fail CTest runners; the fail runner collects all rejected-compilation checks before reporting mismatches. They are controlled by `JH_SIMPLE_CUCUMBER_BUILD_STATIC_TESTS`, which defaults on alongside the TDD checks.
+Compile-time API contracts live in `static_tests/pass/` and `static_tests/fail/`. They run through separate pass and
+fail CTest runners; the fail runner collects all rejected-compilation checks before reporting mismatches. They are
+controlled by `JH_SIMPLE_CUCUMBER_BUILD_STATIC_TESTS`, which defaults on alongside the TDD checks.
 
 ## Usage
 
 ### Basic API
 
-Define one `StepDefinition` by binding Gherkin expressions to `void` member or static functions. Expressions are compile-time `jh::meta::TStr` values, so their syntax and callable signatures can be checked at compile time. `Given`, `When`, and `Then` describe the step kind; an `And` step inherits the kind of the preceding step from the Gherkin parser.
+Define one `StepDefinition` by binding Gherkin expressions to `void` member or static functions. Expressions are
+compile-time `jh::meta::TStr` values, so their syntax and callable signatures can be checked at compile time. `Given`,
+`When`, and `Then` describe the step kind; an `And` step inherits the kind of the preceding step from the Gherkin
+parser.
 
 The built-in placeholders map to these C++ argument types:
 
-| Expression | C++ type |
-| --- | --- |
+| Expression | C++ type           |
+|------------|--------------------|
 | `<string>` | `std::string_view` |
-| `<int>` | `std::int64_t` |
-| `<uint>` | `std::uint64_t` |
-| `<double>` | `double` |
-| `<bool>` | `bool` |
+| `<int>`    | `std::int64_t`     |
+| `<uint>`   | `std::uint64_t`    |
+| `<double>` | `double`           |
+| `<bool>`   | `bool`             |
 
-The optional trailing parameters are `const DataTable&` and `StepContext&`, in that order. Bindings support const and non-const, static and non-static, `constexpr`, `noexcept`, and `noexcept(false)` functions. `<string>` borrows the current step text. Copy it into `std::string` for use after the feature run.
+The optional trailing parameters are `const DataTable&` and `StepContext&`, in that order. Bindings support const and
+non-const, static and non-static, `constexpr`, `noexcept`, and `noexcept(false)` functions. `<string>` borrows the
+current step text. Copy it into `std::string` for use after the feature run.
 
-Within one `StepDefinition`, each `StepKind` and expression pair must be unique; a duplicate fails compilation. A DataTable binding takes `const DataTable&`, optionally followed by `StepContext&`. A table mismatch records a step failure in `RunResult` before callable invocation. Each `StepDefinition` is checked for the feature run that uses it.
+Within one `StepDefinition`, each `StepKind` and expression pair must be unique; a duplicate fails compilation. A
+DataTable binding takes `const DataTable&`, optionally followed by `StepContext&`. A table mismatch records a step
+failure in `RunResult` before callable invocation. Each `StepDefinition` is checked for the feature run that uses it.
 
-Calls to `run<Definition>(feature)` and `run_file<Definition>(path)` default-construct each scenario's step object. Here is a basic definition for the user feature:
+Calls to `run<Definition>(feature)` and `run_file<Definition>(path)` default-construct each scenario's step object. Here
+is a basic definition for the user feature:
 
 ```cpp
 class BasicUserSteps {
@@ -114,7 +145,8 @@ using BasicUserDefinition = jh::test::cucumber::StepDefinition<
 >;
 ```
 
-The same steps can use a port so the feature can exercise different adapters. Each adapter implements the `UserService` interface; the step class depends only on that port:
+The same steps can use a port so the feature can exercise different adapters. Each adapter implements the `UserService`
+interface; the step class depends only on that port:
 
 ```cpp
 #include "database/handle.hpp"
@@ -235,7 +267,9 @@ bindings return `jh::meta::unexpected(run_error::ambiguous_step)`. `RunResult`
 owns the recorded names and failure messages; the caller retains ownership
 of injected lvalue fixtures.
 
-The scalar helpers `asString`, `asInt`, `asUint`, `asDouble`, and `asBool` are also available, along with the typed `as<T>` helper. Conversions that can fail return `jh::meta::expected`. `asString` makes an owned copy and is useful for values such as DataTable cells that must persist beyond their source view.
+The scalar helpers `asString`, `asInt`, `asUint`, `asDouble`, and `asBool` are also available, along with the typed
+`as<T>` helper. Conversions that can fail return `jh::meta::expected`. `asString` makes an owned copy and is useful for
+values such as DataTable cells that must persist beyond their source view.
 
 `format_report(const RunResult&)` returns a report string for the caller to
 display or log. It includes feature and file names, a `PASS` or `FAIL` line
@@ -244,7 +278,8 @@ for each scenario, and step locations and messages for failures. The top-level
 its own step failures. An ambiguous binding returns `run_error` through the
 outer `expected`.
 
-You can build another format from the public result fields and then print it, send it to a logger, or convert it to a structured report:
+You can build another format from the public result fields and then print it, send it to a logger, or convert it to a
+structured report:
 
 ```cpp
 #include <sstream>
@@ -286,7 +321,8 @@ if (result) {
 
 ### Example
 
-The following step definitions double an input and check the result. The feature path macro is set by the test target's CMake configuration, as shown in the project structure section.
+The following step definitions double an input and check the result. The feature path macro is set by the test target's
+CMake configuration, as shown in the project structure section.
 
 ```cpp
 #include <filesystem>
@@ -347,7 +383,8 @@ Feature: Calculator
 
 ### Project structure
 
-Keep Gherkin files and C++ step bindings under the test area, grouped by the behavior or subsystem they exercise. For example:
+Keep Gherkin files and C++ step bindings under the test area, grouped by the behavior or subsystem they exercise. For
+example:
 
 ```text
 tests/
@@ -364,21 +401,30 @@ tests/
         └── storage_main.cpp
 ```
 
-Each runner can define its own `StepDefinition` by composing bindings from its subsystem's step classes. Link each BDD executable to `jh::test::jh-simple-cucumber`, register it with CTest, and use source-tree feature paths for consistent execution from any working directory. For example, in `tests/bdd/CMakeLists.txt`:
+Each runner can define its own `StepDefinition` by composing bindings from its subsystem's step classes. Link each BDD
+executable to `jh::test::jh-simple-cucumber`, register it with CTest, and use source-tree feature paths for consistent
+execution from any working directory. For example, in `tests/bdd/CMakeLists.txt`:
 
 ```cmake
 target_link_libraries(calculator_bdd PRIVATE jh::test::jh-simple-cucumber)
 target_compile_definitions(calculator_bdd PRIVATE
-    "BDD_FEATURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/features\"")
+        "BDD_FEATURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/features\"")
 add_test(NAME calculator_bdd COMMAND calculator_bdd)
 ```
 
 ## BDD and Gherkin
 
-Behavior-driven development (BDD) describes expected behavior through concrete examples that developers, testers, and product owners can discuss together. Gherkin expresses those examples in readable feature files. A `Feature` groups behavior; each `Scenario` gives an example using `Given` for initial context, `When` for an action, and `Then` for an observable result. `And` continues the preceding step kind. `Scenario Outline` and `Examples` let the parser expand one scenario template into multiple cases.
+Behavior-driven development (BDD) describes expected behavior through concrete examples that developers, testers, and
+product owners can discuss together. Gherkin expresses those examples in readable feature files. A `Feature` groups
+behavior; each `Scenario` gives an example using `Given` for initial context, `When` for an action, and `Then` for an
+observable result. `And` continues the preceding step kind. `Scenario Outline` and `Examples` let the parser expand one
+scenario template into multiple cases.
 
-JH-Simple-Cucumber uses the official Cucumber Gherkin C++ parser to parse feature files and expand them into steps. The library binds those parsed steps to typed C++ functions, runs each scenario with fresh step state, and collects assertion or conversion failures into a report.
+JH-Simple-Cucumber uses the official Cucumber Gherkin C++ parser to parse feature files and expand them into steps. The
+library binds those parsed steps to typed C++ functions, runs each scenario with fresh step state, and collects
+assertion or conversion failures into a report.
 
 ## License
 
-JH-Simple-Cucumber is distributed under the Apache License 2.0, the same license as JH-Toolkit. See the [repository license](../LICENSE). Third-party dependencies retain their respective licenses.
+JH-Simple-Cucumber is distributed under the Apache License 2.0, the same license as JH-Toolkit. See
+the [repository license](../LICENSE). Third-party dependencies retain their respective licenses.

@@ -9,11 +9,11 @@ breaking change and its migration path.
 Use the following names consistently in documentation and user-facing text.
 When the projects appear in parallel, use the same naming category for each.
 
-| Project             | Internal short name | Public name        |
-|---------------------|---------------------|--------------------|
-| Core library        | `jh-toolkit`        | JH-Toolkit         |
-| TDD framework       | `tiny-test`         | JH-Tiny-Test       |
-| BDD framework       | `simple-cucumber`   | JH-Simple-Cucumber |
+| Project       | Internal short name | Public name        |
+|---------------|---------------------|--------------------|
+| Core library  | `jh-toolkit`        | JH-Toolkit         |
+| TDD framework | `tiny-test`         | JH-Tiny-Test       |
+| BDD framework | `simple-cucumber`   | JH-Simple-Cucumber |
 
 The CMake build targets have their own names: `jh-toolkit` and
 `jh::jh-toolkit`; `jh-tiny-test` and `jh::test::jh-tiny-test`;
@@ -47,6 +47,10 @@ add optional sections such as Docs, Tests, or other cross-module concerns when
 they help explain the change. Use plain text, `*` for bullets, and no nested
 lists or Markdown formatting in the body.
 
+Keep each explanation paragraph and each `*` entry on a single source line, regardless of its length. Do not manually
+wrap commit-message prose: previewers already wrap long lines to fit their width, and an inserted line break combines
+with that wrapping to make the message look awkward. Keep blank lines between sections and paragraphs.
+
 ```text
 <behavior>(<domain>[, <domain>...]): <short description>
 
@@ -64,14 +68,14 @@ For example:
 ```text
 feat(ipc): add process launch arguments
 
-This commit adds an argument API for POSIX process launches.
+This commit adds an argument API for POSIX process launches and keeps the behavior visible across the supported build configurations.
 
 process_launcher:
 * Copy arguments before starting the child process.
 * Reject unsupported arguments on Windows.
 
 Tests:
-* Check argument delivery and platform-specific failure behavior.
+* Check argument delivery and platform-specific failure behavior across the supported compiler and operating-system builds.
 ```
 
 The body may be omitted for a change that is clear from its subject. Choose

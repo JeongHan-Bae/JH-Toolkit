@@ -1,21 +1,6 @@
 /**
  * @file example_occ_box.cpp
- * @brief Usage examples for <code>jh::conc::occ_box</code>.
- *
- * @details
- * <h4>Philosophy</h4>
- * <ul>
- *   <li>Prefer <b>correctness</b> and <b>cognitive simplicity</b> over lock choreography.</li>
- *   <li>Read from validated snapshots and commit via atomic whole-state replacement.</li>
- *   <li>Treat updates as <em>build next state, then publish</em>, not in-place mutation.</li>
- * </ul>
- *
- * <p>
- * <code>occ_box</code> is a strong fit for prototype/MVP phases because it keeps concurrent
- * business logic explicit and auditable. The trade-off is structural: each write path may
- * allocate and retry, so heavy write-hot paths eventually benefit from a specialized model
- * derived from the same OCC principles.
- * </p>
+ * @brief Demonstrates direct occ_box snapshot and pointer update operations.
  */
 
 #include <iostream>
@@ -186,53 +171,6 @@ namespace example {
     }
 
     /**
-     * @brief Demonstrates <code>apply_to</code> for multi-box atomic updates.
-     *
-     * @details
-     * <ul>
-     *   <li>Two account boxes are updated as one logical transaction using <code>apply_to</code>.</li>
-     *   <li>Debit and credit either both commit or both fail.</li>
-     * </ul>
-     *
-     * @par Philosophy
-     * <p>
-     * Cross-object invariants belong to one atomic commit boundary. OCC can extend
-     * from single-value correctness to multi-value correctness when updates are
-     * composed into one transaction attempt.
-     * </p>
-     *
-     * @par Expected result
-     * <p>
-     * <code>A: 100 -&gt; 50</code>, <code>B: 200 -&gt; 250</code>.
-     * </p>
-     */
-    void apply_to_example() {
-        std::cout << "\n\U0001F539 Apply-To Example (Atomic Transfer):\n";
-
-        jh::conc::occ_box<int> accountA(100);
-        jh::conc::occ_box<int> accountB(200);
-
-        bool ok = jh::conc::apply_to(
-                std::tie(accountA, accountB),
-                std::make_tuple(
-                        [](int &a) { a -= 50; },  // withdraw
-                        [](int &b) { b += 50; }   // deposit
-                )
-        );
-
-        if (!ok) {
-            std::cout << "Transfer failed due to conflict\n";
-        }
-
-        auto finalA = accountA.read([](const int &v) { return v; });
-        auto finalB = accountB.read([](const int &v) { return v; });
-
-        std::cout << "Final balances: A=" << finalA << ", B=" << finalB
-                  << " (expected A=50, B=250)\n";
-        std::cout << "Versions: A=" << accountA.get_version()
-                  << ", B=" << accountB.get_version() << "\n";
-    }
-    /**
      * @brief Demonstrates pointer-based <code>apply_to</code> with object replacement.
      *
      * @details
@@ -285,54 +223,6 @@ namespace example {
                   << ", B=" << userB.get_version() << "\n";
     }
 
-    /**
-     * @brief Demonstrates passing runtime parameters to <code>apply_to</code> via captures.
-     *
-     * @details
-     * <p>
-     * <code>apply_to</code> intentionally keeps a tight callable shape.
-     * External policy inputs (such as transfer amount) are injected through lambda captures.
-     * </p>
-     *
-     * @par Philosophy
-     * <p>
-     * Keep transactional API signatures strict, and move dynamic business context
-     * to capture scope. This keeps template contracts simple while preserving
-     * expressive user logic.
-     * </p>
-     *
-     * @par Expected result
-     * <p>
-     * <code>A: 300 -&gt; 225</code>, <code>B: 100 -&gt; 175</code>.
-     * </p>
-     */
-    void apply_to_with_captures_example() {
-        std::cout << "\n\U0001F539 Apply-To Example (Lambda Capture for Parameters):\n";
-
-        jh::conc::occ_box<int> accountA(300);
-        jh::conc::occ_box<int> accountB(100);
-
-        int amount = 75; // external variable
-
-        bool ok = jh::conc::apply_to(
-                std::tie(accountA, accountB),
-                std::make_tuple(
-                        [=](int &a) { a -= amount; },  // capture amount
-                        [=](int &b) { b += amount; }   // capture amount
-                )
-        );
-
-        if (!ok) {
-            std::cout << "Transfer failed due to conflict\n";
-        }
-
-        auto finalA = accountA.read([](const int &v) { return v; });
-        auto finalB = accountB.read([](const int &v) { return v; });
-
-        std::cout << "Final balances: A=" << finalA << ", B=" << finalB
-                  << " (expected A=225, B=175)\n";
-    }
-
 } // namespace example
 
 
@@ -343,8 +233,6 @@ namespace example {
 int main() {
     example::pointer_replacement_no_copy();
     example::deterministic_backoff_example();
-    example::apply_to_example();
     example::apply_to_ptr_example();
-    example::apply_to_with_captures_example();
     return 0;
 }
