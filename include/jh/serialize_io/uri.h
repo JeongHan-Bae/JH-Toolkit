@@ -22,17 +22,17 @@
  * @brief High-level URI percent-encoding and decoding interface for the JH-Toolkit.
  *
  * <p>
- * This header provides a modern, safe, and portable implementation of
+ * This header provides a portable implementation of
  * <b>URI percent-encoding</b> and <b>percent-decoding</b>.
  * It belongs to the <b>JH-Toolkit Serialization I/O module</b>
- * (<code>jh::serio</code>) and provides text-safe encoding utilities
- * for URI and URL components.
+ * (<code>jh::serio</code>) and provides byte-preserving and text-validated
+ * encoding utilities for URI and URL components.
  * </p>
  *
  * <h3>Design overview</h3>
  * <ul>
  *   <li>Implements URI percent-encoding according to <b>RFC 3986</b>.</li>
- *   <li>Provides both <b>unchecked</b> and <b>validated</b> encoding/decoding interfaces.</li>
+ *   <li>Provides byte-preserving and text-validated encoding/decoding interfaces.</li>
  *   <li>Supports fast encoding using precomputed character classification.</li>
  *   <li>Validation-aware APIs ensure UTF-8 correctness and prevent control characters.</li>
  *   <li>Fully portable and suitable for network, HTTP, and web serialization.</li>
@@ -46,9 +46,7 @@
  * This is because, in practical use, <code>jh::meta::base64</code> enables embedding NTTP strings
  * via macros and parsing them into binary resources.
  * <br>
- * However, URI processing does not require this capability. The data handled by URI is
- * semantically UTF-8 strings, which should only be utilized within the runtime
- * serialization module <code>jh::serio</code>.
+ * URI processing accepts both arbitrary bytes and UTF-8 text at runtime.
  * <p></p>
  * @note
  * This header participates in the <b>Dual-Mode Header</b> system of the
@@ -80,9 +78,9 @@
  * @brief Implements URI percent-encoding and decoding utilities.
  *
  * <p>
- * URI percent-encoding converts unsafe characters into a textual
+ * URI percent-encoding converts reserved and other non-unreserved bytes into a textual
  * representation using the <code>\%XX</code> hexadecimal format.
- * This ensures that arbitrary data can be safely embedded within
+ * This allows arbitrary byte sequences to be represented within
  * URI strings and transported through text-based protocols such
  * as HTTP, REST APIs, or web forms.
  * </p>
@@ -93,22 +91,14 @@
  * </p>
  *
  * <ul>
- *   <li><b>Basic APIs</b> assume the user passes any arbitrary string,
- *       allowing non-UTF-8 encoding or arbitrary binary data.</li>
- *   <li><b>Safe APIs</b> assume that user input is always UTF-8 semantics
- *       and throw errors when encountering control characters or malformed
- *       UTF-8 concatenations.</li>
+ *   <li><b>Byte APIs</b> preserve arbitrary byte sequences; decoding still validates percent syntax.</li>
+ *   <li><b>Text APIs</b> additionally require valid UTF-8 without control characters.</li>
  * </ul>
  *
- * Whether to use the unchecked version has no impact on performance.
- * The additional checks in the <code>*_safe</code> functions are nearly
- * equivalent to traversing a <code>string_view</code>.
+ * The text APIs perform an additional validation pass.
  *
- * @note Although we support encoding and decoding for data representing arbitrary
- *       binary and its precent-encoding, for this particular semantics, we
- *       recommend base64 encoding from <code>jh::serio::base64</code> and
- *       <code>jh::serio::base64url</code>.
- *       URI percent-encoding is primarily intended for encoding textual data.
+ * @note Byte data can be percent-encoded when it must appear in a URI component.
+ *       Base64 and Base64URL are alternative encodings for other transport formats.
  * @see jh::serio::base64
  * @see jh::serio::base64url
  */
@@ -124,8 +114,7 @@ namespace jh::serio::uri {
      * </p>
      *
      * <p>
-     * This function performs <b>no input validation</b> and assumes that
-     * the input string is already legal UTF-8.
+     * This function accepts arbitrary bytes without requiring UTF-8 text.
      * </p>
      *
      * @param input Input string to encode.
@@ -133,8 +122,7 @@ namespace jh::serio::uri {
      *
      * @note
      * <ul>
-     *   <li>This function assumes the source intentionally permits non-UTF-8 encoding.</li>
-     *   <li>Use <code>encode_safe()</code> when input validation is required.</li>
+     *   <li>Use <code>encode_text()</code> when the input must be legal text.</li>
      * </ul>
      */
     [[nodiscard]] std::string encode(const std::string_view &input);
@@ -149,14 +137,17 @@ namespace jh::serio::uri {
      *
      * <p>
      * The input is validated to ensure that all percent-encoded
-     * sequences are syntactically correct.
+     * sequences are syntactically correct and unescaped bytes are permitted
+     * URI characters. Percent-encoded bytes may decode to arbitrary values,
+     * including control bytes and non-UTF-8 data.
      * </p>
      *
      * @param input Percent-encoded URI string.
      * @return Decoded URI string.
      *
      * @throw std::runtime_error
-     * Thrown if the input contains malformed percent-encoding.
+     * Thrown if the input contains malformed percent-encoding or a forbidden
+     * unescaped byte.
      */
     [[nodiscard]] std::string decode(const std::string_view &input);
 
@@ -180,14 +171,9 @@ namespace jh::serio::uri {
      * Thrown if the input string contains invalid UTF-8 or control characters.
      *
      * @note
-     * Use this function when you want to ensure that the input is a well-formed UTF-8 string.
-     * <ul>
-     *   <li>This function provides a stronger safety guarantee than
-     *       <code>encode()</code>.</li>
-     *   <li>Recommended for external or untrusted input.</li>
-     * </ul>
+     * Use this function when the input is required to be well-formed UTF-8 text.
      */
-    [[nodiscard]] std::string encode_safe(const std::string_view &input);
+    [[nodiscard]] std::string encode_text(const std::string_view &input);
 
     /**
      * @brief Decode a percent-encoded URI string with output validation.
@@ -211,11 +197,9 @@ namespace jh::serio::uri {
      * Or if the decoded result is not a legal UTF-8 string.
      *
      * @note
-     * This function should be used when decoding data from
-     * untrusted sources such as URLs, HTTP parameters, or
-     * user input.
+     * Use this function when the decoded result is required to be well-formed UTF-8 text.
      */
-    [[nodiscard]] std::string decode_safe(const std::string_view &input);
+    [[nodiscard]] std::string decode_text(const std::string_view &input);
 
 } // namespace jh::serio::uri
 
@@ -269,7 +253,7 @@ namespace jh::serio::uri {
         return {buffer.begin(), buffer.end()};
     }
 
-    [[nodiscard]] JH_INLINE std::string encode_safe(const std::string_view &input) {
+    [[nodiscard]] JH_INLINE std::string encode_text(const std::string_view &input) {
 
         if (!jh::pod::string_view{input.data(), input.size()}.is_legal())
             throw std::runtime_error(
@@ -279,7 +263,7 @@ namespace jh::serio::uri {
         return encode(input);
     }
 
-    [[nodiscard]] JH_INLINE std::string decode_safe(const std::string_view &input) {
+    [[nodiscard]] JH_INLINE std::string decode_text(const std::string_view &input) {
 
         auto output = decode(input);
 

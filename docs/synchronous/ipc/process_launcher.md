@@ -215,7 +215,7 @@ A generic, runtime-configurable launcher was **explicitly rejected**.
 ## 🧪 Typical Usage Pattern
 
 ```cpp
-using launcher_t = jh::sync::ipc::process_launcher<"process_lock/writer">;
+using launcher_t = jh::sync::ipc::process_launcher<"bin/worker">;
 
 auto h = launcher_t::start();
 // ...

@@ -1753,7 +1753,7 @@ void tiny_test_case_24_body(const int selected_section) {
         bitflags<8> f{};
         f.set(0);
         f.set(3);
-        f.set(7);  // binary: 10001001 → hex: 0x'89
+        f.set(7);  // binary: 10001001, hex: 0x'89
         oss << std::hex << f;
         jh::test::tiny_test::expect(static_cast<bool>((oss.str() == "0x'89'")), "oss.str() == \"0x'89'\"");
     }
@@ -1990,7 +1990,7 @@ void tiny_test_case_25_body(const int selected_section) {
         // NOT
         auto r_not = ~a;
         jh::test::tiny_test::expect_not(static_cast<bool>((r_not.has(0))), "r_not.has(0)");
-        jh::test::tiny_test::expect(static_cast<bool>((r_not.has(1))), "r_not.has(1)");  // was unset → now set
+        jh::test::tiny_test::expect(static_cast<bool>((r_not.has(1))), "r_not.has(1)");  // was unset, now set
     };
 
     if (selected_section == 1) { test_ops.template operator()<8>(); }if (selected_section == 2) { test_ops.template operator()<16>(); }if (selected_section == 3) { test_ops.template operator()<32>(); }if (selected_section == 4) { test_ops.template operator()<64>(); }

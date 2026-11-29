@@ -465,8 +465,8 @@ namespace jh {
          *     <code>{lower_bound(key), upper_bound(key)}</code>.
          *   </li>
          *   <li>
-         *     If no such element exists, both iterators in the returned pair
-         *     equal <code>end()</code>.
+         *     If no such element exists, both iterators refer to the same insertion
+         *     position, which equals <code>end()</code> only when the key follows every element.
          *   </li>
          *   <li>
          *     The returned range is half-open: the first iterator refers to

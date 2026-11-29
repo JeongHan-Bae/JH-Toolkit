@@ -146,12 +146,12 @@ namespace jh::async {
      * </ul>
      *
      * @tparam T The yielded value type (produced by <code>co_yield</code>).
-     *           Must be copy-constructible since it is stored within
-     *           <code>std::optional&lt;T&gt;</code>.
+     *           Must be copy-constructible because yielded values are copied into
+     *           iterator and value-access buffers.
      *           Prefer trivially copyable or POD-like types for best performance:
      *           <ul>
      *             <li>POD types such as <code>int</code>, <code>float</code>, <code>jh::pod::pair</code>.</li>
-     *             <li>Trivial objects such as <code>std::array</code>, <code>std::string</code>.</li>
+     *             <li>Copyable objects such as <code>std::array</code> and <code>std::string</code>.</li>
      *           </ul>
      *
      * @tparam U The input type sent to the generator (via <code>send()</code> or <code>send_ite()</code>).
@@ -160,8 +160,7 @@ namespace jh::async {
      *
      * @note
      * Move-only types (e.g. <code>std::unique_ptr&lt;T&gt;</code>) are not supported by default
-     * because the implementation relies on <code>std::optional&lt;T&gt;</code>.
-     * To support them, implement a custom buffering or ownership model.
+     * because this generator requires <code>std::is_copy_constructible_v&lt;T&gt;</code>.
      */
     template<typename T, typename U = typed::monostate> requires std::is_copy_constructible_v<T>
     class generator final {
@@ -185,7 +184,7 @@ namespace jh::async {
          *
          * <ul>
          *   <li><strong>Category:</strong> <code>std::input_iterator_tag</code></li>
-         *   <li><strong>Value semantics:</strong> dereferencing yields a copy of <code>T</code>.</li>
+         *   <li><strong>Value semantics:</strong> dereferencing yields a const reference to the iterator's cached copy of <code>T</code>.</li>
          *   <li><strong>Safety:</strong> dereferencing an exhausted iterator throws <code>std::runtime_error</code>.</li>
          * </ul>
          *

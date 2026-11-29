@@ -133,6 +133,13 @@ conventions; follow the conventions of the framework being changed.
   template template parameters. The code style check enforces this syntax.
 - Keep workflow TypeScript source printable ASCII with LF line endings. Write
   Unicode text in literals with `\u` escapes.
+- Keep extensionless code files, `.exports`, `.h`, `.hpp`, `.cpp`, and `.feature`
+  files under `include/`, `simple-cucumber/`, `tiny-test/`, and `tests/` limited
+  to printable ASCII and LF. Use HTML entities for non-ASCII symbols in Doxygen
+  comments. In C++ string literals, use `\x` for byte values or `\u`/`\U` for
+  Unicode characters; retain a `u8` prefix when the test or API needs UTF-8
+  literal semantics. Represent non-ASCII Gherkin data with ASCII encodings
+  that the step definitions decode explicitly.
 - Close each namespace with a same-line comment naming that namespace, such as
   `} // namespace jh::meta`. For a nested namespace definition, name only the
   namespace closed by that brace; use `// anonymous namespace` for an unnamed one.

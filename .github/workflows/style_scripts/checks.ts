@@ -3,7 +3,7 @@ import type { ConditionalClosure, CppSyntaxPort, NamespaceClosure, PreprocessorP
 export type StyleRule = 'template' | 'namespace' | 'anonymous' | 'conditional';
 
 export interface StyleIssue {
-  rule: StyleRule | 'typescript-ascii';
+  rule: StyleRule | 'typescript-ascii' | 'code-ascii';
   path: string;
   line: number;
   column: number;
@@ -15,6 +15,7 @@ export interface StyleReport {
   namespacesChecked: number;
   conditionalsChecked: number;
   typescriptFilesChecked?: number;
+  codeFilesChecked?: number;
 }
 
 function namesNamespace(comment: string | undefined, name: string): boolean {

@@ -274,8 +274,8 @@ namespace example {
     };
 
     template<typename T>
-    struct add_const_ref final {
-        using type = std::add_lvalue_reference_t<std::add_const_t<T>>;
+    struct add_const_pointer final {
+        using type = std::add_pointer_t<std::add_const_t<T>>;
     };
 
     template<typename>
@@ -295,8 +295,8 @@ namespace example {
 
         static_assert(jh::meta::check_all<default_constructible_rule, variant_t>);
 
-        using transformed = jh::meta::variant_transform_t<variant_t, add_const_ref>;
-        static_assert(std::is_same_v<transformed, std::variant<const int &, const long &, const double &>>);
+        using transformed = jh::meta::variant_transform_t<variant_t, add_const_pointer>;
+        static_assert(std::is_same_v<transformed, std::variant<const int *, const long *, const double *>>);
 
         using collapsed_uniform = jh::meta::variant_collapse_t<variant_t, to_size_t>;
         static_assert(std::is_same_v<collapsed_uniform, std::size_t>);
@@ -305,7 +305,7 @@ namespace example {
         static_assert(std::is_void_v<collapsed_mixed>);
 
         std::cout << "check_all(default_constructible_rule): true\n";
-        std::cout << "variant_transform_t -> variant<const T&...>: OK\n";
+        std::cout << "variant_transform_t -> variant<const T*...>: OK\n";
         std::cout << "variant_collapse_t (uniform) -> size_t: OK\n";
         std::cout << "variant_collapse_t (mixed) -> void: OK\n";
     }

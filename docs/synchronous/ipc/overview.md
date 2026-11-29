@@ -38,10 +38,6 @@ The design keeps syntax close to in-process synchronization:
 * different executables synchronize by instantiating the same compile-time names
 * shared objects are pure POD data; each process applies its own local semantics
 
-Unified runnable example:
-
-* `examples/example_ipc.cpp`
-
 ---
 
 ## 🔹 Core Components

@@ -921,14 +921,14 @@ namespace test {
 void tiny_test_case_19() {
     auto generator = test::range(10); // Create a simple generator
 
-    // 1️⃣ Manually advance the generator to confirm initial state
+    // 1. Manually advance the generator to confirm initial state.
     generator.next();
     auto init_val = generator.value().value();
 
-    // 2️⃣ Create iterator **after** generator has been advanced
+    // 2. Create the iterator after advancing the generator.
     auto iter = generator.begin();
 
-    // 3️⃣ Iterator should return the next value, NOT the `init_val`
+    // 3. The iterator should return the next value.
     jh::test::tiny_test::expect(static_cast<bool>((iter != generator.end())), "iter != generator.end()");
 
     auto iter_val = *iter;
@@ -936,10 +936,10 @@ void tiny_test_case_19() {
     // Ensure iterator value is different from the initial generator value
     jh::test::tiny_test::expect(static_cast<bool>((iter_val != init_val)), "iter_val != init_val");
 
-    // 4️⃣ Ensure generator has been advanced to the iterator's value
+    // 4. Ensure the generator has advanced to the iterator's value.
     jh::test::tiny_test::expect(static_cast<bool>((generator.value() == iter_val)), "generator.value() == iter_val");
 
-    // 5️⃣ Calling *iter again does NOT advance the generator further
+    // 5. Dereferencing the iterator again does not advance the generator.
     jh::test::tiny_test::expect(static_cast<bool>((*iter == iter_val)), "*iter == iter_val");
     jh::test::tiny_test::expect(static_cast<bool>((generator.value() == iter_val)), "generator.value() == iter_val");
 

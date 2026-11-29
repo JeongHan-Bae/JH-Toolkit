@@ -151,7 +151,7 @@ void tiny_test_case_3_body(const int selected_section) {
         bad.push_back('\x01');
         bad += "def";
 
-        jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(decode(bad)); }, "throws std::runtime_error: decode(bad)");
+        jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(decode(bad)); }, "raw control bytes are rejected in encoded input");
     }
 
 }
@@ -182,12 +182,12 @@ namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 5"> registration_5{};
 } // namespace test
 template<>
-struct jh::test::tiny_test::test<"URI Invalid Percent Encoding Detection / Invalid URI characters">
-    : jh::test::tiny_test::test_definition<"URI Invalid Percent Encoding Detection / Invalid URI characters", &::test::tiny_test_case_3_section_3> {};
+struct jh::test::tiny_test::test<"URI encoded input rejects raw control bytes">
+    : jh::test::tiny_test::test_definition<"URI encoded input rejects raw control bytes", &::test::tiny_test_case_3_section_3> {};
 template<>
 struct jh::test::tiny_test::session<"test module test_uri case 6">
     : jh::test::tiny_test::session_definition<
-          "test module test_uri case 6", jh::test::tiny_test::test<"URI Invalid Percent Encoding Detection / Invalid URI characters">
+          "test module test_uri case 6", jh::test::tiny_test::test<"URI encoded input rejects raw control bytes">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 6"> registration_6{};
@@ -201,21 +201,29 @@ void tiny_test_case_4_body(const int selected_section) {
     using namespace jh::serio::uri;
 
     if (selected_section == 1) {
+        const std::vector<std::pair<std::string, std::string>> cases = {
+                {"abc", "abc"},
+                {"Hello World", "Hello%20World"},
+                {"caf\xC3\xA9", "caf%C3%A9"},
+                {"\xE4\xBD\xA0\xE5\xA5\xBD", "%E4%BD%A0%E5%A5%BD"},
+        };
 
-        std::string input = "Hello World";
-
-        const auto encoded = encode_safe(input);
-        const auto decoded = decode_safe(encoded);
-
-        jh::test::tiny_test::expect(static_cast<bool>((decoded == input)), "decoded == input");
+        for (const auto &[input, expected] : cases) {
+            const auto encoded = encode_text(input);
+            jh::test::tiny_test::expect(encoded == expected, "text encoding matches expected URI bytes");
+            jh::test::tiny_test::expect(decode_text(encoded) == input, "text decoding restores UTF-8 input");
+        }
     }
 
     if (selected_section == 2) {
 
-        std::string bad = "abc";
-        bad.push_back('\x01');
-
-        jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(encode_safe(bad)); }, "throws std::runtime_error: encode_safe(bad)");
+        const std::vector<std::string> invalid = {
+                std::string{"a\x01" "b", 3},
+                std::string{"A\0B", 3},
+        };
+        for (const auto &bad : invalid) {
+            jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(encode_text(bad)); }, "text encoding rejects control bytes");
+        }
     }
 
     if (selected_section == 3) {
@@ -224,7 +232,7 @@ void tiny_test_case_4_body(const int selected_section) {
         bad.push_back(char(0xC3));
         bad.push_back(char(0x28)); // invalid UTF-8 sequence
 
-        jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(encode_safe(bad)); }, "throws std::runtime_error: encode_safe(bad)");
+        jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(encode_text(bad)); }, "throws std::runtime_error: encode_text(bad)");
     }
 
 }
@@ -233,34 +241,34 @@ void tiny_test_case_4_section_2() { tiny_test_case_4_body(2); }
 void tiny_test_case_4_section_3() { tiny_test_case_4_body(3); }
 } // namespace test
 template<>
-struct jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Valid UTF-8 passes">
-    : jh::test::tiny_test::test_definition<"URI URL-safe Encode legality checks / Valid UTF-8 passes", &::test::tiny_test_case_4_section_1> {};
+struct jh::test::tiny_test::test<"URI text encoding legality checks / Valid UTF-8 passes">
+    : jh::test::tiny_test::test_definition<"URI text encoding legality checks / Valid UTF-8 passes", &::test::tiny_test_case_4_section_1> {};
 template<>
 struct jh::test::tiny_test::session<"test module test_uri case 7">
     : jh::test::tiny_test::session_definition<
-          "test module test_uri case 7", jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Valid UTF-8 passes">
+          "test module test_uri case 7", jh::test::tiny_test::test<"URI text encoding legality checks / Valid UTF-8 passes">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 7"> registration_7{};
 } // namespace test
 template<>
-struct jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Control characters rejected">
-    : jh::test::tiny_test::test_definition<"URI URL-safe Encode legality checks / Control characters rejected", &::test::tiny_test_case_4_section_2> {};
+struct jh::test::tiny_test::test<"URI text encoding legality checks / Control characters rejected">
+    : jh::test::tiny_test::test_definition<"URI text encoding legality checks / Control characters rejected", &::test::tiny_test_case_4_section_2> {};
 template<>
 struct jh::test::tiny_test::session<"test module test_uri case 8">
     : jh::test::tiny_test::session_definition<
-          "test module test_uri case 8", jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Control characters rejected">
+          "test module test_uri case 8", jh::test::tiny_test::test<"URI text encoding legality checks / Control characters rejected">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 8"> registration_8{};
 } // namespace test
 template<>
-struct jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Illegal UTF-8 rejected">
-    : jh::test::tiny_test::test_definition<"URI URL-safe Encode legality checks / Illegal UTF-8 rejected", &::test::tiny_test_case_4_section_3> {};
+struct jh::test::tiny_test::test<"URI text encoding legality checks / Illegal UTF-8 rejected">
+    : jh::test::tiny_test::test_definition<"URI text encoding legality checks / Illegal UTF-8 rejected", &::test::tiny_test_case_4_section_3> {};
 template<>
 struct jh::test::tiny_test::session<"test module test_uri case 9">
     : jh::test::tiny_test::session_definition<
-          "test module test_uri case 9", jh::test::tiny_test::test<"URI URL-safe Encode legality checks / Illegal UTF-8 rejected">
+          "test module test_uri case 9", jh::test::tiny_test::test<"URI text encoding legality checks / Illegal UTF-8 rejected">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 9"> registration_9{};
@@ -273,19 +281,21 @@ void tiny_test_case_5_body(const int selected_section) {
     using namespace jh::serio::uri;
 
     if (selected_section == 1) {
-        jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(decode_safe("%01")); }, "throws std::runtime_error: decode_safe(\"%01\")");
+        for (const auto *encoded : {"%01", "%00", "%C3%28"}) {
+            jh::test::tiny_test::expect_throw<std::runtime_error>([&]() { (void)(decode_text(encoded)); }, "text decoding rejects invalid output");
+        }
     }
 
 }
 void tiny_test_case_5_section_1() { tiny_test_case_5_body(1); }
 } // namespace test
 template<>
-struct jh::test::tiny_test::test<"URI safe decode rejects malformed or unsafe output / Decoded control characters are rejected">
-    : jh::test::tiny_test::test_definition<"URI safe decode rejects malformed or unsafe output / Decoded control characters are rejected", &::test::tiny_test_case_5_section_1> {};
+struct jh::test::tiny_test::test<"URI text decoding rejects illegal output / Decoded control characters are rejected">
+    : jh::test::tiny_test::test_definition<"URI text decoding rejects illegal output / Decoded control characters are rejected", &::test::tiny_test_case_5_section_1> {};
 template<>
 struct jh::test::tiny_test::session<"test module test_uri case 10">
     : jh::test::tiny_test::session_definition<
-          "test module test_uri case 10", jh::test::tiny_test::test<"URI safe decode rejects malformed or unsafe output / Decoded control characters are rejected">
+          "test module test_uri case 10", jh::test::tiny_test::test<"URI text decoding rejects illegal output / Decoded control characters are rejected">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 10"> registration_10{};
@@ -325,23 +335,29 @@ void tiny_test_case_7() {
 
     using namespace jh::serio::uri;
 
-    std::string raw = std::string("A\0B",3);
+    const std::vector<std::pair<std::string, std::string>> cases = {
+            {std::string{"A\0B", 3}, "A%00B"},
+            {std::string{char(0), char(0xFF), char(0x10)}, "%00%FF%10"},
+            {"Hi!", "Hi%21"},
+    };
 
-    const auto encoded = encode(raw);
-    const auto decoded = decode(encoded);
-
-    jh::test::tiny_test::expect(static_cast<bool>((decoded.size() == raw.size())), "decoded.size() == raw.size()");
-    jh::test::tiny_test::expect(static_cast<bool>((decoded == raw)), "decoded == raw");
+    for (const auto &[raw, expected] : cases) {
+        const auto encoded = encode(raw);
+        jh::test::tiny_test::expect(encoded == expected, "byte encoding matches expected URI bytes");
+        const auto decoded = decode(encoded);
+        jh::test::tiny_test::expect(decoded.size() == raw.size(), "byte decoding preserves length");
+        jh::test::tiny_test::expect(decoded == raw, "byte decoding restores input");
+    }
 
 }
 } // namespace test
 template<>
-struct jh::test::tiny_test::test<"URI decode with embedded nulls">
-    : jh::test::tiny_test::test_definition<"URI decode with embedded nulls", &::test::tiny_test_case_7> {};
+struct jh::test::tiny_test::test<"URI byte payloads have exact encoding and round-trip">
+    : jh::test::tiny_test::test_definition<"URI byte payloads have exact encoding and round-trip", &::test::tiny_test_case_7> {};
 template<>
 struct jh::test::tiny_test::session<"test module test_uri case 12">
     : jh::test::tiny_test::session_definition<
-          "test module test_uri case 12", jh::test::tiny_test::test<"URI decode with embedded nulls">
+          "test module test_uri case 12", jh::test::tiny_test::test<"URI byte payloads have exact encoding and round-trip">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_uri case 12"> registration_12{};

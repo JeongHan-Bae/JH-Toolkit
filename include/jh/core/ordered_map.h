@@ -86,7 +86,7 @@
  *     <td>Fragmentation</td><td>high (many small allocations)</td><td>minimal (1 vector buffer)</td>
  *   </tr>
  *   <tr>
- *     <td>Iterator stability</td><td>stable</td><td>stable except erased node</td>
+ *     <td>Iterator stability</td><td>stable except erased node</td><td>erase invalidates existing iterators</td>
  *   </tr>
  *   <tr>
  *     <td>Erase cost</td><td><tt>O(log N)</tt></td><td><tt>O(log N)</tt> + compactification</td>

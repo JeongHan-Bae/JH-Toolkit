@@ -22,11 +22,12 @@ namespace example {
         {
             // capture by value
             int x = 10;
-            auto gen = [x]() -> jh::generator<int> {
+            auto make_gen = [x]() -> jh::generator<int> {
                 for (int i = 0; i < 3; ++i) {
                     co_yield x + i;
                 }
-            }();
+            };
+            auto gen = make_gen();
 
             for (auto v: gen)
                 std::cout << "by value: " << v << "\n";
@@ -37,12 +38,13 @@ namespace example {
         {
             // capture by value with mutable lambda (copy is mutable)
             int x = 20;
-            auto gen = [x]() mutable -> jh::generator<int> {
+            auto make_gen = [x]() mutable -> jh::generator<int> {
                 for (int i = 0; i < 3; ++i) {
                     x += 2;
                     co_yield x;
                 }
-            }();
+            };
+            auto gen = make_gen();
 
             for (auto v: gen)
                 std::cout << "by value mutable: " << v << "\n";
@@ -55,12 +57,13 @@ namespace example {
         {
             // capture by reference
             int x = 30;
-            auto gen = [&x]() -> jh::generator<int> {
+            auto make_gen = [&x]() -> jh::generator<int> {
                 for (int i = 0; i < 3; ++i) {
                     x += 3;
                     co_yield x;
                 }
-            }();
+            };
+            auto gen = make_gen();
 
             for (auto v: gen)
                 std::cout << "by reference: " << v << "\n";
@@ -73,11 +76,12 @@ namespace example {
         {
             // move capture (C++14 init capture with std::move)
             std::string s = "MoveCapture";
-            auto gen = [str = std::move(s)]() -> jh::generator<int> {
+            auto make_gen = [str = std::move(s)]() -> jh::generator<int> {
                 for (int i = 0; i < 3; ++i) {
                     co_yield static_cast<int>(str.size() + i);
                 }
-            }();
+            };
+            auto gen = make_gen();
 
             for (auto v: gen)
                 std::cout << "move capture size+: " << v << "\n";
@@ -91,11 +95,12 @@ namespace example {
             int base = 100;
             int factor = 5;
 
-            auto gen = [result = base * factor]() -> jh::generator<int> {
+            auto make_gen = [result = base * factor]() -> jh::generator<int> {
                 for (int i = 0; i < 3; ++i) {
                     co_yield result + i;
                 }
-            }();
+            };
+            auto gen = make_gen();
 
             for (auto v: gen)
                 std::cout << "explicit initialized capture: " << v << "\n";

@@ -11,7 +11,9 @@ export function publishStyleReport(report: StyleReport, options: {
     ? `Checked ${namespacesChecked} anonymous namespace closures.`
     : `Checked ${namespacesChecked} namespace closures and ${conditionalsChecked} conditional directives.` +
       (report.typescriptFilesChecked === undefined ? '' :
-        ` Checked ${report.typescriptFilesChecked} TypeScript files.`);
+        ` Checked ${report.typescriptFilesChecked} TypeScript files.`) +
+      (report.codeFilesChecked === undefined ? '' :
+        ` Checked ${report.codeFilesChecked} C++ and Gherkin source files for printable ASCII and LF.`);
   const lines = [`# ${options.title}`, count,
     issues.length ? `## ${issues.length} style issue(s)` : '## Passed',
     ...(issues.length ? [''] : options.success ? [options.success] : []),

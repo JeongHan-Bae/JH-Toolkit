@@ -17,17 +17,15 @@
 ## 🧭 Introduction
 
 `jh::serio::uri` provides the **URI percent-encoding and decoding layer**
-of the JH-Toolkit — a safe and portable implementation of **RFC 3986
-percent-encoding** designed for reliable transport of textual data
-through URI/URL components.
+of the JH-Toolkit — an implementation of **RFC 3986 percent-encoding**
+for byte sequences and UTF-8 text in URI/URL components.
 
 The module offers two API tiers:
 
-* **Basic APIs** — high-performance encoding/decoding without input validation.
-* **Safe APIs** — strict UTF-8 validation and control-character rejection.
+* **Byte APIs** — encode arbitrary bytes and decode with percent-syntax validation.
+* **Text APIs** — also require valid UTF-8 without control characters.
 
-This design allows developers to choose between **maximum flexibility**
-and **strong safety guarantees** depending on the context of the data.
+Choose the API according to whether the value is bytes or text.
 
 All functions are **header-only**, **cross-platform**, and throw
 **standard exceptions** when malformed data is encountered.
@@ -42,9 +40,8 @@ All functions are **header-only**, **cross-platform**, and throw
 | **Purpose**         | Encode and decode URI components using percent-encoding |
 | **Specification**   | RFC 3986                                                |
 | **Encoding format** | `%XX` hexadecimal byte representation                   |
-| **Text-safe**       | ✅ Yes                                                   |
-| **Binary support**  | Technically possible, but not recommended               |
-| **Safety layer**    | Optional UTF-8 validation                               |
+| **Text validation** | Available through `encode_text` and `decode_text`       |
+| **Binary support**  | Byte APIs preserve arbitrary byte sequences             |
 | **Integration**     | Uses `jh::pod::string_view` validation utilities        |
 
 ---
@@ -53,10 +50,10 @@ All functions are **header-only**, **cross-platform**, and throw
 
 | Function                        | Description                                         |
 |---------------------------------|-----------------------------------------------------|
-| `encode(std::string_view)`      | Percent-encode a string without validation.         |
-| `decode(std::string_view)`      | Decode percent-encoded text with syntax validation. |
-| `encode_safe(std::string_view)` | Encode after verifying UTF-8 legality.              |
-| `decode_safe(std::string_view)` | Decode and validate the resulting UTF-8 text.       |
+| `encode(std::string_view)`      | Percent-encode arbitrary bytes.                     |
+| `decode(std::string_view)`      | Decode with percent-syntax validation.              |
+| `encode_text(std::string_view)` | Encode after verifying UTF-8 text legality.         |
+| `decode_text(std::string_view)` | Decode and validate the resulting UTF-8 text.       |
 
 ---
 
@@ -90,8 +87,7 @@ auto encoded = jh::serio::uri::encode("hello world");
 
 ### Notes
 
-* Suitable when the caller already controls the input data.
-* Allows encoding of arbitrary byte sequences.
+* Accepts arbitrary byte sequences, including non-UTF-8 data.
 
 ---
 
@@ -121,18 +117,21 @@ The function verifies:
 * Proper `%XX` structure
 * Valid hexadecimal digits
 * Correct sequence boundaries
+* Unescaped bytes belong to the permitted URI character set
+
+Escaped bytes may decode to arbitrary data, including control bytes and invalid UTF-8.
 
 ### Throws
 
 | Exception            | Condition                                 |
 |----------------------|-------------------------------------------|
-| `std::runtime_error` | Input contains malformed percent-encoding |
+| `std::runtime_error` | Input contains malformed percent-encoding or a forbidden unescaped byte |
 
 ---
 
-## 🔐 Safe API Variants
+## 🔐 Text API Variants
 
-The safe variants enforce **textual legality guarantees**.
+The text variants enforce **textual legality guarantees**.
 
 They validate that the processed data:
 
@@ -143,10 +142,10 @@ These checks use the utility methods from `jh::pod::string_view`.
 
 ---
 
-### `encode_safe()`
+### `encode_text()`
 
 ```cpp
-[[nodiscard]] inline std::string encode_safe(
+[[nodiscard]] inline std::string encode_text(
     const std::string_view& input
 );
 ```
@@ -168,19 +167,19 @@ The input must satisfy:
 
 ### Recommended Use
 
-Use this variant when handling:
+Use this variant when these values are required to be text:
 
 * HTTP query parameters
 * URL path segments
 * Web form input
-* Any **external or untrusted text**
+* Any input whose contract requires UTF-8 text
 
 ---
 
-### `decode_safe()`
+### `decode_text()`
 
 ```cpp
-[[nodiscard]] inline std::string decode_safe(
+[[nodiscard]] inline std::string decode_text(
     const std::string_view& input
 );
 ```
@@ -203,34 +202,33 @@ After decoding, the output must satisfy:
 
 ### Recommended Use
 
-Use this function when decoding:
+Use this function when the decoded value must be text, such as:
 
 * URLs from browsers
 * HTTP query strings
 * External API inputs
-* Any untrusted source
+* Any source whose decoded value must be UTF-8 text
 
 ---
 
 ## 🧠 Design Notes
 
-### Two-tier Safety Model
+### Byte and Text Model
 
 The API separates **encoding mechanics** from **semantic validation**:
 
 | Layer     | Purpose                               |
 |-----------|---------------------------------------|
-| Basic API | Maximum flexibility and compatibility |
-| Safe API  | Strict textual safety                 |
+| Byte API | Preserves arbitrary bytes             |
+| Text API | Requires valid UTF-8 text             |
 
-This avoids unnecessary overhead for trusted internal data while
-still providing robust safety guarantees for external input.
+The distinction is the data contract, rather than whether the source is trusted.
 
 ---
 
 ### UTF-8 Legality Checking
 
-The safety layer relies on:
+The text validation layer relies on:
 
 ```cpp
 jh::pod::string_view::is_legal()
@@ -270,39 +268,38 @@ Although both modules exist under `jh::serio`, they solve different problems.
 |---------------|---------------------|-------------------------|
 | Category      | Text escaping       | Binary-to-text encoding |
 | Output format | `%XX` escapes       | Base64 alphabet         |
-| Data model    | Primarily textual   | Binary data             |
-| Output size   | Slightly larger     | ~33% larger             |
+| Data model    | Bytes or text       | Binary data             |
 | Typical usage | URLs, query strings | binary transport        |
 
 ### Recommendation
 
-For arbitrary binary payloads:
+For binary payloads, both encodings can be used according to the transport format. Base64 is available through:
 
 ```cpp
 jh::serio::base64
 jh::serio::base64url
 ```
 
-should be used instead of percent-encoding.
+Percent-encoding preserves arbitrary bytes when they must appear in a URI component.
 
 ---
 
 ## 🧩 Summary
 
-`jh::serio::uri` provides a **robust and standards-compliant
-percent-encoding implementation** for URI and URL components.
+`jh::serio::uri` provides percent encoding for byte data and validated text
+in URI and URL components.
 
-Its dual API design allows developers to choose between:
+Its API design allows developers to choose between:
 
-* **Flexible encoding for internal pipelines**
-* **Strict validation for external data**
+* **Byte-preserving encoding**
+* **UTF-8 text validation**
 
 | API             | Validation                   | Typical Usage     |
 |-----------------|------------------------------|-------------------|
-| `encode()`      | ✘ None                       | Internal encoding |
-| `decode()`      | ✔ Syntax only                | General decoding  |
-| `encode_safe()` | ✔ UTF-8 + control char check | User input        |
-| `decode_safe()` | ✔ Full validation            | Web/HTTP data     |
+| `encode()`      | ✘ None                       | Arbitrary bytes   |
+| `decode()`      | ✔ Percent syntax             | Arbitrary bytes   |
+| `encode_text()` | ✔ UTF-8 + control char check | Text input        |
+| `decode_text()` | ✔ Percent syntax + UTF-8     | Encoded text      |
 
 The module integrates seamlessly with the JH-Toolkit serialization
 ecosystem and complements binary codecs such as

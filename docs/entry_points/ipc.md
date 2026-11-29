@@ -6,16 +6,6 @@
 #include <jh/ipc>
 ```
 
-## Examples
-
-- [`examples/example_ipc.cpp`](../../examples/example_ipc.cpp)
-- [`examples/process_lock/example_awaker.cpp`](../../examples/process_lock/example_awaker.cpp)
-- [`examples/process_lock/example_counter.cpp`](../../examples/process_lock/example_counter.cpp)
-- [`examples/process_lock/example_pod_writer.cpp`](../../examples/process_lock/example_pod_writer.cpp)
-- [`examples/process_lock/example_reader.cpp`](../../examples/process_lock/example_reader.cpp)
-- [`examples/process_lock/example_sleeper.cpp`](../../examples/process_lock/example_sleeper.cpp)
-- [`examples/process_lock/example_writer.cpp`](../../examples/process_lock/example_writer.cpp)
-
 ## Entry Header
 
 - [`jh/ipc`](../../include/jh/ipc)

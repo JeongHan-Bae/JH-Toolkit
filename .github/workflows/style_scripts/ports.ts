@@ -11,6 +11,10 @@ export interface TypeScriptSourcePort {
   tsFiles(): SourceFile[];
 }
 
+export interface CheckedCodeSourcePort {
+  checkedCodeFiles(): SourceFile[];
+}
+
 export interface TypeParameterKeyword {
   line: number;
   column: number;

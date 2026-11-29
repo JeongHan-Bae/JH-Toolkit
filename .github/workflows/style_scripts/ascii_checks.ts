@@ -1,8 +1,7 @@
 import type { SourceFile } from './ports.ts';
 import type { StyleIssue } from './checks.ts';
 
-/** Enforce printable ASCII and LF in TypeScript source files. */
-export function typescriptAsciiIssues(files: readonly SourceFile[]): StyleIssue[] {
+function asciiIssues(files: readonly SourceFile[], rule: 'typescript-ascii' | 'code-ascii'): StyleIssue[] {
   const issues: StyleIssue[] = [];
   for (const { path, content } of files) {
     let line = 1;
@@ -16,11 +15,21 @@ export function typescriptAsciiIssues(files: readonly SourceFile[]): StyleIssue[
       }
       if (codePoint < 32 || codePoint > 126) {
         const code = codePoint.toString(16).toUpperCase().padStart(4, '0');
-        issues.push({ rule: 'typescript-ascii', path, line, column,
-          message: `Source contains U+${code}; use printable ASCII or \\u escapes in literals.` });
+        issues.push({ rule, path, line, column,
+          message: `Source contains U+${code}; use printable ASCII and LF, with escapes for non-ASCII data.` });
       }
       column += character.length;
     }
   }
   return issues;
+}
+
+/** Enforce printable ASCII and LF in TypeScript source files. */
+export function typescriptAsciiIssues(files: readonly SourceFile[]): StyleIssue[] {
+  return asciiIssues(files, 'typescript-ascii');
+}
+
+/** Enforce printable ASCII and LF in selected C++ and Gherkin source files. */
+export function codeAsciiIssues(files: readonly SourceFile[]): StyleIssue[] {
+  return asciiIssues(files, 'code-ascii');
 }

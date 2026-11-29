@@ -596,7 +596,7 @@ void tiny_test_case_8_body(const int selected_section) {
     using Arr = runtime_arr<int, AllocD>;
 
     if (selected_section == 1) {
-        Arr arr(8, AllocD{});   // AllocD::value_type = double, but T = int → MUST rebind
+        Arr arr(8, AllocD{});   // AllocD::value_type = double, but T = int requires rebinding.
 
         for (int i = 0; i < 8; ++i)
             arr.set(i, i * 10);

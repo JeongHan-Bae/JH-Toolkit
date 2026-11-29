@@ -161,7 +161,7 @@ namespace example {
  *   <li><code>equal_range</code> returns a pair of iterators defining the range of elements with the given key</li>
  *   <li>The returned range is half-open [first, last)</li>
  *   <li>All elements in the range have keys equivalent to the search key</li>
- *   <li>If no such key exists, both iterators equal <code>end()</code></li>
+ *   <li>If no such key exists, the range is empty at the insertion position</li>
  * </ul>
  */
 

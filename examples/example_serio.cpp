@@ -140,21 +140,21 @@ namespace example {
 } // namespace example
 
 /**
- * @page serio_uri_usage URI Percent-Encoding and Safe Validation
+ * @page serio_uri_usage URI Percent-Encoding for Bytes and Text
  *
  * <h3>Overview</h3>
  *
  * Demonstrates:
  * <ul>
  *   <li>Basic URI percent-encoding/decoding.</li>
- *   <li>Safe APIs that enforce UTF-8 legality and reject control characters.</li>
+ *   <li>Text APIs that enforce UTF-8 legality and reject control characters.</li>
  * </ul>
  *
  * <h3>Practical Guidance</h3>
  *
  * <ul>
- *   <li>Use <code>encode()</code> / <code>decode()</code> for trusted internal text.</li>
- *   <li>Use <code>encode_safe()</code> / <code>decode_safe()</code> for untrusted external input.</li>
+ *   <li>Use <code>encode()</code> / <code>decode()</code> for byte-preserving conversion.</li>
+ *   <li>Use <code>encode_text()</code> / <code>decode_text()</code> when the value must be legal UTF-8 text.</li>
  * </ul>
  */
 namespace example {

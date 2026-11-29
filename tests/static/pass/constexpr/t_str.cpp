@@ -185,9 +185,11 @@ consteval void check_t_str_compile_time_contracts()
     JH_STATIC_REQUIRE(ascii.is_printable_ascii());
     JH_STATIC_REQUIRE(ascii.is_legal());
 
-    constexpr char utf8_str[] = u8"你好";
+    constexpr char utf8_str[] = u8"\u4F60\u597D";
     constexpr t_str utf8(utf8_str);
+    constexpr t_str utf8_direct(u8"\u4F60\u597D");
     JH_STATIC_REQUIRE(utf8.is_legal());
+    JH_STATIC_REQUIRE(utf8 == utf8_direct);
 
     constexpr char ctrl_str[] = {'a', 'b', 'c', '\n', '\0'};
     constexpr t_str ctrl(ctrl_str);

@@ -115,7 +115,7 @@ Semantics:
     * returns `{lower_bound(key), upper_bound(key)}`
     * the returned range is **half-open**
     * all elements in the range have keys equivalent to `key`
-    * if no such key exists, both iterators equal `end()`
+    * if no such key exists, both iterators equal the insertion position (which may be `end()`)
 
 Complexity:
 

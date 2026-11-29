@@ -413,7 +413,7 @@ void tiny_test_case_8() {
     }
 
     // The shortest input is `prices` (3 elements)
-    // → only 3 iterations expected.
+    // Only 3 iterations expected.
     jh::test::tiny_test::expect(static_cast<bool>((out.str() ==
             "(100,10,apple,1.1,A) "
             "(101,20,banana,2.2,B) "
@@ -911,7 +911,7 @@ void tiny_test_case_19() {
         out << "(" << k << "," << v << ") ";
     }
 
-    // The order of unordered_map is unspecified — just check presence
+    // The order of unordered_map is unspecified; check presence.
     std::string result = out.str();
     jh::test::tiny_test::expect(static_cast<bool>((result.find("(apple,10)") != std::string::npos)), "result.find(\"(apple,10)\") != std::string::npos");
     jh::test::tiny_test::expect(static_cast<bool>((result.find("(banana,20)") != std::string::npos)), "result.find(\"(banana,20)\") != std::string::npos");

@@ -17,7 +17,8 @@
 # 3. Code Style Check
 #    - Uses C++ syntax and preprocessing adapters to check template parameter
 #      keywords, namespace closing comments, and conditional closing comments.
-#    - Requires printable ASCII or LF in TypeScript scripts.
+#    - Requires printable ASCII or LF in TypeScript scripts and selected
+#      C++/Gherkin sources under include/, simple-cucumber/, tiny-test/, tests/.
 #    - Triggered by C++ source or style checker changes.
 #
 # IMPORTANT:

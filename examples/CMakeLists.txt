@@ -20,9 +20,6 @@ set(EXAMPLE_SOURCES
         example_t_str.cpp
         hello.cpp
 )
-if (JH_TOOLKIT_ENABLE_IPCS)
-    list(APPEND EXAMPLE_SOURCES example_ipc.cpp)
-endif ()
 
 foreach(src ${EXAMPLE_SOURCES})
     get_filename_component(fname ${src} NAME)
@@ -33,8 +30,3 @@ foreach(src ${EXAMPLE_SOURCES})
             jh-toolkit
     )
 endforeach()
-
-if (JH_TOOLKIT_ENABLE_IPCS)
-    add_subdirectory(process_lock)
-    add_dependencies(example_ipc writer reader counter sleeper awaker pod_writer)
-endif ()
