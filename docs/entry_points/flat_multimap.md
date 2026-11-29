@@ -6,9 +6,11 @@
 #include <jh/flat_multimap>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_flat_multimap.cpp`](../../examples/example_flat_multimap.cpp)
+- [Insert and query duplicate keys](../core/flat_multimap.md#quick-start)
+- [Bulk insert entries](../core/flat_multimap.md#bulk-insertion)
+- [Use a PMR allocator](../core/flat_multimap.md#pmr-example)
 
 ## Entry Header
 

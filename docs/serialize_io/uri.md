@@ -27,6 +27,28 @@ The module offers two API tiers:
 
 Choose the API according to whether the value is bytes or text.
 
+## Quick Start
+
+```cpp
+#include <jh/serio>
+
+#include <iostream>
+#include <string>
+
+int main() {
+    const std::string bytes{"A\0B", 3};
+    const auto encoded_bytes = jh::serio::uri::encode(bytes);
+    const auto decoded_bytes = jh::serio::uri::decode(encoded_bytes);
+
+    const auto encoded_text = jh::serio::uri::encode_text("Hello world");
+    const auto decoded_text = jh::serio::uri::decode_text(encoded_text);
+    std::cout << encoded_bytes << ' ' << decoded_bytes.size()
+              << ' ' << decoded_text << '\n';
+}
+```
+
+Use the byte APIs when the value may contain arbitrary bytes. Use the text APIs when valid UTF-8 without control characters is part of the value's contract.
+
 All functions are **header-only**, **cross-platform**, and throw
 **standard exceptions** when malformed data is encountered.
 

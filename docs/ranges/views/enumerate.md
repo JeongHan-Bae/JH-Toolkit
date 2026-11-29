@@ -103,7 +103,7 @@ to `diff_t`. Invalid casts result in ill-formed code at compile time.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/views/enumerate.h>

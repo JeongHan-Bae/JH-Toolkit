@@ -18,11 +18,12 @@
  */
 /**
  * @file bytes_view.h
- * @brief POD-safe minimal byte-range view with reinterpreting and cloning utilities.
+ * @brief Byte-range view with reinterpreting and value-cloning utilities.
  *
  * This header defines <code>jh::pod::bytes_view</code> &mdash; a low-level, read-only,
- * non-owning abstraction over raw memory regions. It enables safe reinterpretation
- * and controlled cloning of memory blocks into POD-compatible types.
+ * non-owning abstraction over raw memory regions. Pointer and reference
+ * reinterpretation retain caller-side lifetime and alignment requirements;
+ * cloning copies a complete byte range into a new POD-compatible value.
  *
  * <h3>Design Goals:</h3>
  * <ul>
@@ -42,11 +43,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 #include <memory>
 #include <new>     // NOLINT for std::launder
 #include <cstring> // for memcmp, memcpy
 
 #include "jh/pods/pod_like.h"
+#include "jh/pods/span.h"
 #include "jh/metax/expected.h"
 #include "jh/metax/hash.h"
 
@@ -58,33 +61,33 @@ namespace jh::pod {
      * <h4>Requirements:</h4>
      * <ul>
      *   <li>Standard layout (predictable field order and layout)</li>
-     *   <li>Trivially constructible (safe to create via memcpy)</li>
+     *   <li>Trivially constructible</li>
      * </ul>
      *
-     * Suitable for reinterpretation, raw memory casting, and heap cloning.
+     * These traits constrain the target type. Pointer-returning operations
+     * still require a live, properly aligned object of that type at the address.
      */
     template<typename T>
-    concept trivial_bytes = requires(T)
-    {
-        std::is_standard_layout_v<T>;
-        std::is_trivially_constructible_v<T>;
-    };
+    concept trivial_bytes = std::is_standard_layout_v<std::remove_cv_t<T>> &&
+                            std::is_trivially_constructible_v<std::remove_cv_t<T>>;
 
     /**
      * @brief A read-only view over a block of raw bytes.
      *
      * This struct holds a pointer + length representing a memory region.
-     * It supports reinterpretation as POD types, safe view extraction,
+     * It supports reinterpretation as POD types, checked range extraction,
      * and object-level clone utilities.
      *
      * <h4>Clone Safety Model</h4>
      * The <code>clone&lt;T&gt;()</code> method is only available for <code>pod_like</code> types.
-     * This ensures:
+     * This checks:
      * <ul>
-     *   <li>Bitwise copies are semantically valid (no heap ownership, no reference count)</li>
-     *   <li>Cloned objects do not require custom destructors or resource management</li>
-     *   <li>Structures reconstructed from raw bytes behave identically to their originals</li>
+     *   <li>The destination type is trivially copyable and constructible.</li>
+     *   <li>The destination has no non-trivial destructor.</li>
      * </ul>
+     * The caller must ensure the source bytes form a valid representation of
+     * the requested destination type. The concept does not inspect pointer
+     * values or application-level invariants.
      *
      * <h4>Formal constraints</h4>
      * In essence, this maps to:
@@ -119,23 +122,25 @@ namespace jh::pod {
         using size_type = std::size_t;                             ///< Native object-size type.
         using difference_type = std::ptrdiff_t;                      ///< Difference type alias.
         using reference = value_type &;                              ///< Reference type.
-        using const_reference = const value_type &;                  ///< Const reference type.
+        using const_reference [[maybe_unused]] = const value_type &;                  ///< Const reference type.
         using pointer = value_type *;                                ///< Pointer type.
-        using const_pointer = const value_type *;                    ///< Const pointer type.
+        using const_pointer [[maybe_unused]] = const value_type *;                    ///< Const pointer type.
 
         /**
-         * @brief Construct a <code>bytes_view</code> from a trivially laid-out object.
+         * @brief Construct a <code>bytes_view</code> from a non-container trivially laid-out object.
          *
          * This function provides a safer alternative to manual <code>reinterpret_cast</code>
          * when creating a view over raw memory. It guarantees that only objects satisfying
          * <code>trivial_bytes</code> (standard layout, trivially constructible) are accepted,
          * preventing misuse with non-POD types.
          *
-         * @tparam T Must satisfy <code>trivial_bytes</code>.
+         * Linear containers use their detected data and size accessors instead.
+         * @tparam T Must satisfy <code>trivial_bytes</code> without modeling <code>linear_container</code>.
          * @param obj Source object (not copied).
          * @return A <code>bytes_view</code> representing the raw bytes of <code>obj</code>.
          */
         template<trivial_bytes T>
+        requires (!detail::linear_container<T>)
         static constexpr bytes_view from(const T &obj) noexcept {
             return {
                     reinterpret_cast<const std::byte *>(std::addressof(obj)),
@@ -168,6 +173,44 @@ namespace jh::pod {
         }
 
         /**
+         * @brief View a linear container's elements using its detected data and size accessors.
+         *
+         * The accessors follow <code>linear_status</code>: ADL helpers first,
+         * then data/length fields, then member functions. This overload is
+         * preferred even when the container itself also satisfies
+         * <code>trivial_bytes</code>.
+         * @tparam C Container classified by <code>linear_container</code>.
+         * @param values Container whose element storage remains alive while the view is used.
+         * @return A view of the contiguous element bytes, excluding unused capacity.
+         */
+        template<typename C>
+        requires detail::linear_container<C>
+        static constexpr bytes_view from(const C &values) noexcept(detail::linear_access_nothrow<C>()) {
+            constexpr auto status = detail::linear_status<C>;
+            using ref_type = typename decltype(detail::ref_type_helper<status, const C>::get())::type;
+            using element_type = std::remove_cv_t<std::remove_pointer_t<std::decay_t<ref_type>>>;
+            static_assert(trivial_bytes<element_type>);
+
+            const element_type *ptr;
+            if constexpr (status.first == detail::data_status::adl)
+                ptr = get_data(values);
+            else if constexpr (status.first == detail::data_status::field)
+                ptr = values.data;
+            else
+                ptr = values.data();
+
+            std::size_t count{};
+            if constexpr (status.second == detail::len_status::adl)
+                count = get_size(values);
+            else if constexpr (status.second == detail::len_status::field)
+                count = values.len;
+            else
+                count = values.size();
+
+            return from(ptr, count);
+        }
+
+        /**
          * @brief Returns the number of bytes in the view.
          *
          * This is equivalent to the <code>len</code> field and reflects the total size
@@ -181,21 +224,19 @@ namespace jh::pod {
         /**
          * @brief Reinterpret a subregion of the view as a reference to <code>T</code>.
          *
-         * This function provides POD-safe reinterpretation of the underlying bytes.
-         * The type <code>T</code> must satisfy <code>trivial_bytes</code>, ensuring
-         * the result is well-defined for POD-like memory.
-         *
-         * Internally it uses <code>std::launder</code> to avoid undefined behavior
-         * when reinterpreting object representations. The operation is marked
+         * This function returns a reference by reinterpreting the selected address.
+         * The address must contain a live, properly aligned <code>T</code> object
+         * or subobject. <code>std::launder</code> does not establish its lifetime
+         * or adjust alignment. The operation is marked
          * <code>noexcept</code> and is guaranteed not to throw.
          *
          * @tparam T Must satisfy <code>trivial_bytes</code>.
          * @param offset Offset in bytes into the view (default 0).
          * @return Reference to the reinterpreted value at the specified offset.
          *
-         * @note The caller must ensure <code>offset + sizeof(T) &lt;= size()</code>.
-         *       No bounds checking is performed; out-of-bounds access remains the
-         *       caller's responsibility.
+         * @note The caller must ensure <code>offset + sizeof(T) &lt;= size()</code>
+         *       and keep the backing storage alive and unchanged during access.
+         *       No bounds checking is performed.
          */
         template<trivial_bytes T>
         constexpr const T &at(const std::size_t offset = 0) const noexcept {
@@ -203,7 +244,7 @@ namespace jh::pod {
         }
 
         /**
-         * @brief Safely fetch a pointer to a <code>T</code> from the view.
+         * @brief Bounds-check and return a pointer to <code>T</code> in the view.
          *
          * This is the bounds-checked counterpart to <code>at</code>. It reinterprets
          * a subregion of the view as <code>T</code> if the memory range
@@ -211,9 +252,10 @@ namespace jh::pod {
          * If the range would exceed <code>size()</code>, or the view has no backing
          * data, the result carries an <code>error_code</code>.
          *
-         * The type <code>T</code> must satisfy <code>trivial_bytes</code>, ensuring POD-safe
-         * reinterpretation semantics. Internally it uses <code>std::launder</code> to avoid
-         * undefined behavior when accessing object representations. The operation is marked
+         * The range and null pointer checks do not verify alignment or object
+         * lifetime. The address must contain a live, properly aligned
+         * <code>T</code> object or subobject. <code>std::launder</code> cannot
+         * create that object or adjust the address. The operation is
          * <code>noexcept</code>.
          *
          * @tparam T Must satisfy <code>trivial_bytes</code>.
@@ -232,10 +274,9 @@ namespace jh::pod {
         }
 
         /**
-         * @brief Clone the entire view contents into a value of type <code>T</code> on the stack.
+         * @brief Copy the entire view contents into a new value of type <code>T</code>.
          *
-         * This is the safest way to materialize a <code>pod_like</code> object from a
-         * <code>bytes_view</code>. It requires that:
+         * This value operation reads the entire view from its first byte and requires that:
          * <ul>
          *   <li><code>len == sizeof(T)</code> &mdash; the view must exactly match the size of <code>T</code>.</li>
          *   <li><code>T</code> must satisfy <code>pod_like</code> (standard layout, trivially constructible,
@@ -243,8 +284,10 @@ namespace jh::pod {
          * </ul>
          *
          * If the size check fails, or the view has no backing data, the returned
-         * <code>expected</code> contains the matching error code. Otherwise, the
-         * reconstructed POD value is returned in its <code>value</code> member.
+         * <code>expected</code> contains the matching error code. Otherwise, bytes
+         * are copied into a newly created <code>T</code>. A different source type
+         * is allowed when its bytes form a valid representation of <code>T</code>.
+         * Size equality alone cannot establish that semantic validity.
          *
          * @tparam T Must satisfy <code>cv_free_pod_like</code>.
          *           Using <code>const</code> or <code>volatile</code> qualified types is disallowed,
@@ -257,7 +300,9 @@ namespace jh::pod {
                 return jh::meta::unexpected(error_code::size_mismatch);
             if (!data)
                 return jh::meta::unexpected(error_code::null_data);
-            return at<T>(0);
+            T value{};
+            std::memcpy(&value, data, sizeof(T));
+            return value;
         }
 
         /**

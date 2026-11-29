@@ -102,7 +102,7 @@ no runtime branching or dynamic resolution occurs.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/collect.h>

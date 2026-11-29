@@ -4,6 +4,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include "jh/macros/platform.h"
 #include "jh/meta"
@@ -42,6 +43,10 @@ constexpr auto checked_at_out_of_bounds = checked_at_values.at(3);
 
 static_assert(pod::pod_like<test::SamplePacket>);
 static_assert(pod::pod_like<test::Legacy>);
+static_assert(pod::trivial_bytes<int>);
+static_assert(pod::trivial_bytes<const char>);
+static_assert(!pod::trivial_bytes<std::string>);
+static_assert(!pod::trivial_bytes<std::vector<std::uint8_t>>);
 static_assert(checked_at_value);
 static_assert(**checked_at_value == 22);
 static_assert(!checked_at_out_of_bounds);

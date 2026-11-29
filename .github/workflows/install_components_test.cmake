@@ -35,8 +35,7 @@ function(_jh_install profile build_name clean)
         -DCMAKE_INSTALL_PREFIX=${_jh_prefix}
         -DJH_TOOLKIT_COMPONENTS=${profile}
         -DJH_TOOLKIT_CLEAN_INSTALL=${clean}
-        -DJH_ENABLE_TESTING=OFF
-        -DJH_ENABLE_EXAMPLES=OFF)
+        -DJH_ENABLE_TESTING=OFF)
     _jh_run("${build_name} build" "${CMAKE_COMMAND}" --build "${_jh_build_dir}" --config Release)
     _jh_run("${build_name} install" "${CMAKE_COMMAND}" --install "${_jh_build_dir}" --config Release)
     _jh_check_manifest()

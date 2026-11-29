@@ -9,6 +9,31 @@ A pattern is a sequence of `(literal, rule)` pairs. `jh::pattern::none` ends a p
 
 The matcher prefers a complete literal match, then custom rules in ascending `rank` order (smaller rank first), then catch-all. A failed descended branch can backtrack to another viable branch. `BacktrackLimit` counts those switches, not every failed prefix or rule check. Queries return `jh::pattern::match_error::unmatched` or `backtrack_limit_exceeded` when appropriate. The builder is mutable and not thread-safe; the built matcher has no rule modification API and supports repeated read-only queries.
 
+## Quick Start
+
+```cpp
+#include <jh/pattern_matcher>
+
+#include <iostream>
+#include <string>
+#include <utility>
+
+int main() {
+    jh::pattern_matcher_builder<std::string> builder;
+    builder.insert({{{"/items/", jh::pattern::all{}}}, "item"});
+    auto matcher = std::move(builder).build();
+
+    std::string path = "/items/42";
+    auto result = matcher.match_ref(path);
+    if (!result) return 1;
+
+    std::string owned_id(result.value().first[0]);
+    std::cout << *result.value().second << ": " << owned_id << '\n';
+}
+```
+
+`match_ref` returns a pointer to the value stored in the matcher. The capture is a view into `path`, so the example copies it before retaining it independently.
+
 ## Captures and ownership
 
 Both `match(input)` and `match_ref(input)` return a `jh::pattern::match_result<...>` whose success value is a pair: `.first` is `jh::runtime_arr<std::string_view>` and `.second` is the matched value or a `const T*`. The number of captures is decided at runtime; use `.first.size()`. Exact patterns return a valid empty array with size zero. Catch-all may produce one empty capture. The array is move-only, fixed in length after construction, and its elements remain assignable. The search uses a temporary vector; conversion moves its elements to a separately allocated `runtime_arr` buffer. It does not transfer the vector's buffer.
@@ -24,5 +49,3 @@ The array may remain alive after input destruction, but its views may then dangl
 ## Value access
 
 `T` must satisfy `std::movable`. `match(input)` copies the value and is available only when `T` is copy constructible and default initializable. The latter constraint comes from `jh::meta::expected`'s error construction. `match_ref(input)` works for any legal `T`, including move-only values, and returns a pointer into the matcher's value storage. It neither copies nor transfers the value. Do not use the pointer after matcher destruction or move assignment. After moving a matcher, query its new owner to obtain fresh pointers.
-
-See [the example](../../examples/example_pattern_matcher.cpp) for construction and matching.

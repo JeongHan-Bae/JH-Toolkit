@@ -6,9 +6,9 @@
 #include <jh/pattern_matcher>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_pattern_matcher.cpp`](../../examples/example_pattern_matcher.cpp)
+- [Build a matcher and read a capture](../core/pattern_matcher.md#quick-start)
 
 ## Entry Header
 

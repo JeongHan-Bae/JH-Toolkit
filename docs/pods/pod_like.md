@@ -17,8 +17,8 @@
 ## 🧭 Overview
 
 This header defines **fundamental POD concepts** used across all types in `jh::pod`.  
-They establish what it means for a type to be safely represented as *plain old data*
-and to maintain **trivial ABI and layout stability**.  
+They express the type properties required by the toolkit's POD-compatible
+wrappers. Byte layout still depends on the target ABI.
 
 The concepts are used throughout the toolkit to restrict and validate
 types in low-level containers like `jh::pod::array`, `jh::pod::pair`, and `jh::pod::optional`.
@@ -30,13 +30,13 @@ types in low-level containers like `jh::pod::array`, `jh::pod::pair`, and `jh::p
 ### `pod_like<T>`
 
 A type that behaves as *POD-compatible* under modern C++ object rules.  
-It ensures that the type can be **bitwise copied, serialized, or reinterpreted**
-without invoking any constructors or destructors.
+It requires trivial copy and destruction. A portable serialized format still
+needs explicit representation rules.
 
 | Property                               | Required | Description                          |
 |----------------------------------------|----------|--------------------------------------|
 | `std::is_trivially_copyable_v<T>`      | ✅        | Allows raw bitwise copies.           |
-| `std::is_trivially_constructible_v<T>` | ✅        | Safe to create by zero or memcpy.    |
+| `std::is_trivially_constructible_v<T>` | ✅        | Trivial construction requirement.    |
 | `std::is_trivially_destructible_v<T>`  | ✅        | No custom destructor.                |
 | `std::is_standard_layout_v<T>`         | ✅        | Predictable field order & alignment. |
 
@@ -88,7 +88,7 @@ static_assert(!jh::pod::cv_free_pod_like<const int>);
 
 * Serves as the **conceptual base** for all `jh::pod` containers.  
 * Enforced by templates such as `array`, `pair`, `optional`, and `bitflags`.  
-* Guarantees deterministic ABI, no hidden ownership, and safe serialization.  
+* Checks type traits; it does not define a portable binary format.
 * In **1.4+**, conceptual unification under
   `jh/conceptual/pod.h` is considered.  
   However, the canonical definition remains in

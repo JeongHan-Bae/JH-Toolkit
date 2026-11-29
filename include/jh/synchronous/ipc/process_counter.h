@@ -42,8 +42,8 @@
  *     <ul>
  *       <li>Backed by <code>CreateFileMapping</code> + <code>MapViewOfFile</code>.</li>
  *       <li>Objects are created under the <code>Global&bsol;&bsol;</code> namespace for inter-process visibility.</li>
- *       <li><strong>Administrator privilege</strong> is required to create or open
- *           <code>Global&bsol;&bsol;</code> objects.</li>
+ *       <li>Creating <code>Global&bsol;&bsol;</code> objects can require elevated privilege
+ *           under the Windows API permission model.</li>
  *     </ul>
  *   </li>
  * </ul>
@@ -73,9 +73,9 @@
  *
  * <h4>Windows privilege requirement</h4>
  * <p>
- * On Windows, <code>process_counter</code> requires <b>administrator privilege</b>
- * because shared memory objects are created in the <code>Global&bsol;&bsol;</code> namespace.
- * This does not affect POSIX systems.
+ * On Windows, creating the <code>Global&bsol;&bsol;</code> mapping can require
+ * elevated privilege. POSIX does not impose an equivalent administrator
+ * requirement for same-user IPC.
  * </p>
  *
  */

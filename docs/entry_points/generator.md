@@ -6,9 +6,9 @@
 #include <jh/generator>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_generator.cpp`](../../examples/example_generator.cpp)
+- [Produce and consume generator values](../asynchronous/generator.md#quick-start)
 
 ## Entry Header
 

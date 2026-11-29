@@ -18,16 +18,8 @@
 
 `jh::sync` defines the **synchronization layer** of the JH-Toolkit.
 
-It provides a set of **low-level, engineering-oriented synchronization primitives**
-designed for:
-
-* deterministic behavior
-* minimal abstraction overhead
-* composability
-* predictable lifetime and memory semantics
-
-Each component is a **standalone building block** that can be composed into
-larger systems.
+It provides synchronization primitives for thread-level and process-level
+coordination. Each component reference states its ordering and lifetime rules.
 
 ---
 
@@ -42,17 +34,6 @@ larger systems.
 | `fifo_mutex` | `<jh/synchronous/fifo_mutex.h>` | Initial | Exclusive mutex with FIFO handoff. |
 | `fifo_timed_mutex` | `<jh/synchronous/fifo_timed_mutex.h>` | Initial | FIFO mutex with timed cancellation. |
 | `ipc` (submodule)   | `<jh/synchronous/ipc.h>` / `<jh/ipc>` | ✅ Stable | **Inter-process synchronization primitives** built on OS semaphores and shared memory (mutexes, condition variables, counters, POD storage, process launchers).                                                         |
-
----
-
-## 🧩 Module Scope
-
-`jh::sync` currently covers:
-
-* **const-correct synchronization semantics** (`const_lock`)
-* **stable-address control-object storage** (`control_buf`)
-* **ordering-strengthened lock adapters** (`strong_lock`)
-* **process-level coordination via shared memory** (`ipc`)
 
 ---
 

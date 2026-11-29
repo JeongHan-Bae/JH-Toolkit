@@ -26,25 +26,8 @@ It provides:
 * **compile-time type transformations** (`variant_transform_t`)
 * **uniformity detection and collapse** (`variant_collapse_t`)
 
-The design is **not trait-oriented**, and **not OOP-oriented**.
-It enforces *closed-world semantics*, *deterministic layout*, and *compile-time verifiability*.
-
----
-
-## Design Philosophy
-
-### Why ADT, not inheritance?
-
-* The set of alternatives is **closed at compile time**
-* No vtables, no RTTI, no dynamic extension
-* No writable dispatch pointers
-* Predictable memory layout and CPU-friendly access
-* Safe interaction with PMR containers
-* ABI-stable static extension model
-
-All APIs in this module assume:
-
-> _"The variant defines the domain."_
+The alternatives form a closed set at compile time. These utilities validate and
+transform that set; the layout of `std::variant` follows the chosen standard library.
 
 ---
 

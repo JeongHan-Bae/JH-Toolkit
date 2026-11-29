@@ -99,7 +99,7 @@ are independent of this reentrancy contract.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/views/vis_transform.h>

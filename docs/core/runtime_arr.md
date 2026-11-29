@@ -43,7 +43,7 @@ but does not satisfy the standard range concept or expose a `bool*` span.
 
 ---
 
-## 🔹 Construction
+## Quick Start
 
 `jh::runtime_arr` provides several construction paths, covering fixed-size, raw POD allocation, and range-based
 initialization.  
@@ -78,6 +78,31 @@ Size construction value-initializes elements, matching `std::vector<T>(n)`
 with both default and custom allocation; the explicit `uninitialized` form leaves POD-like
 values indeterminate until written. Contiguous element storage and `as_span()` apply
 to the generic and flat boolean forms, not the packed boolean form.
+
+## Ownership and allocator example
+
+```cpp
+#include <jh/runtime_arr>
+
+#include <cstddef>
+#include <memory_resource>
+#include <utility>
+#include <vector>
+
+int main() {
+    std::vector<int> values{1, 2, 3};
+    jh::runtime_arr<int> fixed(std::move(values));
+    std::vector<int> moved{std::move(fixed)};
+
+    std::byte buffer[256]{};
+    std::pmr::monotonic_buffer_resource resource(buffer, sizeof(buffer));
+    using Alloc = std::pmr::polymorphic_allocator<int>;
+    jh::runtime_arr<int, Alloc> pooled(4, Alloc{&resource});
+    pooled[0] = moved[0];
+}
+```
+
+The conversion back to `std::vector` is explicit and consumes an rvalue array. The PMR array value-initializes its four elements and retains its chosen allocator for destruction.
 
 ---
 

@@ -30,6 +30,22 @@ The result is usable in range pipelines. A directly usable lvalue range stays
 borrowed; an rvalue produces an owned result. Repeatability depends on the
 source sequence honoring its non-consuming contract.
 
+## Quick Start
+
+```cpp
+#include <jh/ranges_ext>
+#include <jh/runtime_arr>
+
+#include <iostream>
+
+int main() {
+    jh::runtime_arr<int> values{1, 2, 3};
+    for (int value : values | jh::ranges::adapt()) {
+        std::cout << value << '\n';
+    }
+}
+```
+
 ---
 
 ## 🔹 Definition

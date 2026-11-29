@@ -132,7 +132,7 @@ their repeatability contract.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/views/flatten.h>

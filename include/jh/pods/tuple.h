@@ -92,9 +92,9 @@
  *
  *
  * <h4>Important Notes on Initialization</h4>
- * Clang (C++20 and later) fully supports direct aggregate initialization:
+ * Upstream LLVM Clang accepts this direct aggregate initialization form:
  * @code
- * jh::pod::tuple&lt;int, float&gt; t{7, 3.14f}; // valid in Clang
+ * jh::pod::tuple&lt;int, float&gt; t{7, 3.14f};
  * @endcode
  * However, GCC may reject the same form with an error such as
  * "too many initializers". This is due to stricter handling of

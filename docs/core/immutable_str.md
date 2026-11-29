@@ -153,7 +153,7 @@ Ideal for:
 
 ---
 
-## 🔹 Construction and Ownership
+## Quick Start
 
 ### From C-String
 

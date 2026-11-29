@@ -6,9 +6,11 @@
 #include <jh/ranges_ext>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_ranges.cpp`](../../examples/example_ranges.cpp)
+- [Adapt a sequence](../ranges/adapt.md#quick-start)
+- [Collect a range into a container](../ranges/collect.md#example)
+- [Construct a target container](../ranges/to.md#example)
 
 ## Entry Header
 

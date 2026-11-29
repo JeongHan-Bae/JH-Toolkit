@@ -270,18 +270,6 @@ add_compile_definitions(
 
 ---
 
-## 🧠 Design Philosophy
-
-* **Fail early**: invalid IPC names or paths cause compile-time errors
-* **No runtime cost**: all checks are `consteval`
-* **Portable and deterministic**: identical behavior across compilers and platforms
-* **Explicit constraints**: no hidden OS-specific surprises
-
-This guarantees that IPC namespaces behave consistently and safely
-on all supported platforms.
-
----
-
 ## Summary
 
 * `jh::sync::ipc::limits` enforces IPC naming and path rules at compile time

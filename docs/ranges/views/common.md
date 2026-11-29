@@ -116,7 +116,7 @@ An `iota_view` supports repeatable iteration and is not a one-shot stream.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/views/common.h>

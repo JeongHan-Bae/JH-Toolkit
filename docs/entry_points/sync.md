@@ -6,9 +6,10 @@
 #include <jh/sync>
 ```
 
-## Examples
+## Quick Start
 
-- No dedicated example currently.
+- [Protect a resource with `fifo_mutex`](../synchronous/fifo_mutex.md#quick-start)
+- [Use a named interprocess mutex when IPC is enabled](../synchronous/ipc/process_mutex.md#quick-start)
 
 ## Entry Header
 

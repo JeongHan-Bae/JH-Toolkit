@@ -36,6 +36,17 @@ without requiring element-wise insertion or mutation.
 It verifies that the container `C` exposes constructors capable of accepting
 data from range `R` in a standard, non-destructive way.
 
+## Example
+
+```cpp
+#include <jh/concepts>
+
+#include <vector>
+
+static_assert(jh::concepts::closable_container_for<
+    std::vector<int>, std::vector<int>>);
+```
+
 Closability is **bidirectional** —
 it depends not only on whether the container can accept data,
 but also on whether the range can be safely and repeatedly consumed.  

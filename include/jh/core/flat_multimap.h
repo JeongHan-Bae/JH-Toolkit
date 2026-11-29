@@ -809,17 +809,14 @@ namespace jh {
          * <ul>
          *   <li>The size becomes zero, but the capacity is preserved.</li>
          *   <li>No reallocation occurs.</li>
-         *   <li>
-         *     Under polymorphic allocators (PMR), no element-by-element
-         *     destruction or resource release takes place; the buffer is simply
-         *     marked empty.
-         *   </li>
+         *   <li>Every live element is destroyed, including with PMR allocators.</li>
+         *   <li>The PMR resource remains owned by the caller.</li>
          * </ul>
          * <p>
-         * This gives clear an effectively constant-time cost. Unlike pointer-based
-         * tree structures such as those used by the standard multimap, there is
-         * no need to traverse and destroy individual nodes;
-         * the entire storage is discarded in one step.
+         * Complexity is linear in the number of live elements by the vector
+         * contract. For trivially destructible elements, a particular allocator
+         * and standard-library implementation may optimize the destruction work
+         * so measured time approaches a constant; PMR alone does not guarantee it.
          * </p>
          *
          * @note

@@ -9,9 +9,11 @@
 This aggregate header includes the POD types, tuple integration for structured
 bindings, and `stringify` support for stream output.
 
-## Examples
+## Quick Start
 
-- [`examples/example_pod.cpp`](../../examples/example_pod.cpp)
+- [Construct a POD array](../pods/array.md#quick-start)
+- [Create a non-owning span](../pods/span.md)
+- [Inspect bytes without owning them](../pods/bytes_view.md)
 
 ## Entry Header
 

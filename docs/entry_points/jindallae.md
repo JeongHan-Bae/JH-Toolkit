@@ -6,9 +6,15 @@
 #include <jh/jindallae>
 ```
 
-## Examples
+## Quick Start
 
-- No dedicated example currently.
+```cpp
+#include <jh/jindallae>
+
+constexpr auto key = jh::jindallae::t_str{"user_id"};
+```
+
+`jh::jindallae` exposes the same meta facilities as `jh::meta`; see the component references below for their common operations.
 
 ## Entry Header
 

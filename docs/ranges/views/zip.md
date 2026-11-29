@@ -111,7 +111,7 @@ external element storage.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/views/zip.h>

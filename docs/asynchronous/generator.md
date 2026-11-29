@@ -18,7 +18,7 @@
 
 `jh::async::generator<T, U>` is a **C++20 coroutine-based generator**, 
 inspired by Python's `Generator[T, U, R]` type.  
-It provides **type-safe, header-only**, and **constexpr-friendly** coroutine iteration, 
+It provides **type-safe, header-only** coroutine iteration,
 with full support for both **yielding** and **receiving** values.
 
 ---
@@ -378,6 +378,30 @@ auto range = jh::to_range([]() -> jh::async::generator<int> {
 });
 ```
 
+### Captured coroutine lambda lifetime
+
+A coroutine lambda reads its captures from the lambda closure when it resumes. Keep that closure alive until the generator is exhausted or destroyed:
+
+```cpp
+#include <jh/generator>
+
+#include <iostream>
+
+int main() {
+    auto make_values = [base = 10]() -> jh::generator<int> {
+        co_yield base;
+        co_yield base + 1;
+    };
+
+    auto values = make_values();
+    while (values.next()) {
+        std::cout << values.value().value() << '\n';
+    }
+}
+```
+
+Do not create the generator by immediately invoking a temporary capturing coroutine lambda; its closure would end before later resumes.
+
 Under the hood, `to_range()` simply wraps your factory into a `generator_range<T>`,
 whose internal type is defined as:
 
@@ -439,7 +463,7 @@ snapshot's stored value.
 ---
 
 
-## 🧩 Example — Interactive Counter
+## Quick Start
 
 ```cpp
 jh::async::generator<int, int> counter() {

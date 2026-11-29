@@ -211,27 +211,15 @@ Read freshness is **explicitly selectable** via the chosen load method.
     * `CreateFileMapping`
     * `MapViewOfFile`
 * Uses the `Global\\` namespace
-* Requires **Administrator privilege**
+* Creating the named object can require elevated privileges under the Windows API permission model
 * Shared memory and mutex lifetime tied to open handles
 
-> Windows support preserves **API compatibility**, not atomic equivalence.
+The API shape is the same on POSIX and Windows. Follow the documented load and update operations on each platform.
 
 ---
 
-## ⚠️ Windows Usage Policy
-
-As with other shared-memory IPC primitives:
-
-* **MinGW / MSYS2 + GCC**
-  Suitable **only for prototype development**.
-* **Production usage on Windows**
-  Use **WSL2 + GCC** to obtain POSIX semantics and predictable behavior.
-
-This recommendation applies to:
-
-* [`process_counter`](process_counter.md)
-* `process_cond_var`
-* Other shared-memory–based IPC primitives
+For the distinction between compiler support and IPC operating-system behavior, see the
+[IPC module overview](overview.md#windows-ipc-scope).
 
 ---
 

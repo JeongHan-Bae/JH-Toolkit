@@ -81,10 +81,6 @@ option(JH_ENABLE_TESTING
         "${_jh_enable_testing_default}")
 unset(_jh_enable_testing_default)
 
-option(JH_ENABLE_EXAMPLES
-        "Build jh-toolkit examples"
-        OFF)
-
 set(JH_APPLY_COMPILE_OPT TRUE)
 
 # If used as subproject and user disables compile options

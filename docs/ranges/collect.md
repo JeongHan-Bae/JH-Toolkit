@@ -98,7 +98,7 @@ container supports it and the range models `sized_range`.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/collect.h>

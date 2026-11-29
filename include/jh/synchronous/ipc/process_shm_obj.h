@@ -50,7 +50,7 @@
  *     <ul>
  *       <li>Backed by <code>CreateFileMapping()</code> + <code>MapViewOfFile()</code>.</li>
  *       <li>Objects reside in <code>Global&bsol;&bsol;</code> namespace for inter-process visibility.</li>
- *       <li><strong>Administrator privilege</strong> required to open or create mappings.</li>
+ *       <li>Creating the named mapping can require elevated privileges under the Windows API permission model.</li>
  *     </ul>
  *   </li>
  * </ul>
@@ -64,7 +64,8 @@
  * </ul>
  *
  * <p>
- * Both mutexes are created in the same namespace as the shared object. Declaring a
+ * The mutexes use the <code>Local&bsol;&bsol;</code> namespace on Windows, while the mapping uses
+ * <code>Global&bsol;&bsol;</code>. Declaring a
  * separate <code>process_mutex&lt;S&gt;</code> or <code>process_mutex&lt;S + ".loc"&gt;</code>
  * externally will conflict with this internal synchronization scheme.
  * </p>
@@ -73,8 +74,9 @@
  * <ul>
  *   <li>Call <code>instance()</code> to obtain the singleton mapping.</li>
  *   <li>Use <code>lock()</code> to acquire the access mutex before any write.</li>
- *   <li>Perform reads using <code>flush_acquire()</code> beforehand to guarantee
- *       visibility of the latest writes from other processes.</li>
+ *   <li>Acquire <code>lock()</code> around reads that can overlap writes.
+ *       <code>flush_acquire()</code> is an ordering fence, not a snapshot lock
+ *       or a guarantee of the newest version.</li>
  *   <li>When writing:
  *     <ul>
  *       <li>Acquire a <code>std::lock_guard</code> (RAII style) on <code>lock()</code>.</li>
@@ -100,9 +102,9 @@
  *
  * <h3>Windows privilege requirement</h3>
  * <p>
- * On Windows, this primitive requires <b>administrator privilege</b> because
- * named shared objects and events are created under <code>Global&bsol;&bsol;</code>.
- * POSIX platforms impose no such restriction.
+ * On Windows, creating the named mapping under <code>Global&bsol;&bsol;</code>
+ * can require elevated privilege. POSIX does not impose an equivalent
+ * administrator requirement for same-user IPC.
  * </p>
  */
 
@@ -286,18 +288,22 @@ namespace jh::sync::ipc {
         [[nodiscard]] lock_t &lock() noexcept { return lock_; }
 
         /**
-         * @brief Acquire fence ensuring visibility of preceding writes by other processes.
+         * @brief Acquire fence for an application-defined publication protocol.
          *
-         * Use this before reading from the shared object to guarantee memory ordering.
+         * The fence can help a reader observe published writes under a valid
+         * synchronization protocol, but does not make a concurrent read of
+         * <code>T</code> atomic or guarantee the newest version. Use
+         * <code>lock()</code> when reads can overlap writes.
          */
         [[maybe_unused]] static inline void flush_acquire() noexcept {
             std::atomic_thread_fence(std::memory_order_acquire);
         }
 
         /**
-         * @brief Release fence ensuring visibility of local writes to other processes.
+         * @brief Release fence for an application-defined publication protocol.
          *
          * Call this before releasing the lock after modifying the shared object.
+         * The fence alone does not replace the inter-process lock.
          */
         [[maybe_unused]] static inline void flush_release() noexcept {
             std::atomic_thread_fence(std::memory_order_release);

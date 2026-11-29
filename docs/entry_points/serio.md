@@ -6,9 +6,11 @@
 #include <jh/serio>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_serio.cpp`](../../examples/example_serio.cpp)
+- [Encode or decode Base64](../serialize_io/base64.md#quick-start)
+- [Encode URI bytes or validated text](../serialize_io/uri.md#quick-start)
+- [Compress and decompress a stream](../serialize_io/huffman.md#quick-start)
 
 ## Entry Header
 

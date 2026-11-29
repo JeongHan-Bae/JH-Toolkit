@@ -23,8 +23,7 @@ It is a compile-time–sized, trivially copyable type that stores
 all bits inline — **no heap, no STL dependency, no virtual dispatch**.
 
 Conceptually, it is a **POD version of a fixed-size `std::bitset`**,  
-but with deterministic ABI, constexpr-friendly operations,
-and full interoperability with binary I/O and memory mapping.
+with constexpr-friendly operations and explicit byte conversion helpers.
 
 ---
 
@@ -66,8 +65,7 @@ struct bitflags;
 | Bitwise operators                             | <code>&#124;</code>, `&`, `^`, `~`, `==` supported.              |
 | `.bits` / `.data`                             | Internal field (native integer or byte array). Avoid direct use. |
 
-All operations are `constexpr`, `noexcept`, and have zero runtime overhead.
-They operate purely on stack memory, never touching heap or globals.
+The operations are `constexpr` and `noexcept`. The value stores its bits inline.
 
 ---
 
@@ -126,7 +124,7 @@ Unlike `std::bitset`, it guarantees:
 
 * ✅ Trivial copy, assignment, and destruction
 * ✅ No constructors, destructors, or hidden state
-* ✅ Deterministic layout across compilers and architectures
+* ✅ An explicit cross-platform byte form through `to_bytes()` and `from_bytes()`
 * ✅ Compatibility with `memcpy`, `mmap`, and placement-new
 * ✅ Full `constexpr` evaluation in C++20 and newer
 
@@ -138,11 +136,8 @@ Each bit corresponds to one boolean value, compacted in order.
 ## 🚀 Performance Notes
 
 * Direct bitwise manipulation — no proxy references.
-* In native specializations (`8–64` bits), operations compile
-  to single machine instructions (`bts`, `bt`, `xor`, etc.).
-* Larger arrays are optimized via unrolled loops or vectorized code.
-* `popcount()` is implemented using compiler intrinsics
-  (`__builtin_popcount*` or `std::popcount`), ensuring maximum speed.
+* Native specializations use integer bit operations.
+* Larger arrays use byte-wise operations; generated instructions depend on the compiler and target.
 * Memory usage is deterministic — exactly `N / 8` bytes.
 
 Because of its POD nature, `bitflags<N>` can be embedded
@@ -237,20 +232,9 @@ All bitwise operations are constexpr and no longer require explicit wrapping.
 |---------------|-------------------------------------|
 | Category      | POD bit container                   |
 | Storage       | Inline bit buffer (no heap)         |
-| ABI           | Deterministic, little-endian stable |
+| Byte format   | Stable little-endian representation via to_bytes() |
 | Behavior      | Compile-time fixed-size flag array  |
 | Range         | 8 ≤ N ≤ 32 768 (multiple of 8)      |
 | Serialization | `to_bytes()`, `from_bytes()`        |
 | Comparison    | `==`, bitwise ops                   |
-| Overhead      | None (trivial POD)                  |
-
----
-
-> 📌 **Design Philosophy**
->
-> `jh::pod::bitflags` is a **compile-time–bounded, POD-based bitfield abstraction**.
-> It compresses Boolean sequences into fixed binary form
-> while maintaining strict layout predictability and full constexpr semantics.
->
-> Use it when you need a bit container that the compiler
-> can reason about *as data* — not as an object.
+| Type          | Trivially copyable value            |

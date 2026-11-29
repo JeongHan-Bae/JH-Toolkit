@@ -195,7 +195,7 @@ class huffman;
 
 ---
 
-## 🚀 Usage Example
+## Quick Start
 
 ```cpp
 using jh::serio::huff_algo;

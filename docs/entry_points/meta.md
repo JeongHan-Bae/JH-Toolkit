@@ -6,10 +6,11 @@
 #include <jh/meta>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_meta.cpp`](../../examples/example_meta.cpp)
-- [`examples/example_t_str.cpp`](../../examples/example_t_str.cpp)
+- [Use compile-time strings as template arguments](../metax/t_str.md#quick-start)
+- [Build a fixed lookup table](../metax/lookup_map.md#quick-start)
+- [Encode and decode Base64 at compile time](../metax/base64.md#quick-start)
 
 ## Entry Header
 

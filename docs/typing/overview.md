@@ -24,43 +24,12 @@ type traits, semantic placeholders, and structural typing used across generic pr
 
 ---
 
-## 🌍 Overview
-
-The Typing subsystem focuses on utilities that clarify or manipulate
-types at the compile-time level.  
-It includes both small self-contained primitives (like `monostate`)
-and type-adapted constructs (like `null_mutex`) designed to integrate
-smoothly with the Toolkit's concept and synchronization layers.
-
-Future releases may extend this subsystem with meta-type reflection tools,
-concept adapters, and POD-safe compile-time helpers.
-
----
-
 ## 🔹 Core Components
 
 | Component    | Header                     |  Status  | Description                                                                                        |
 |--------------|----------------------------|:--------:|----------------------------------------------------------------------------------------------------|
 | `monostate`  | `<jh/typing/monostate.h>`  | ✅ Stable | POD-safe placeholder that explicitly represents "no value".                                        |
 | `null_mutex` | `<jh/typing/null_mutex.h>` | ✅ Stable | Zero-overhead placeholder for `mutex_like` synchronization; <br> all locking functions are no-ops. |
-
----
-
-## 🧠 Design Notes
-
-* Focuses on **typing**, **templating**, and **meta-programming** facilities.
-* Keeps all components **STL-minimal**, **header-only**, and **constexpr-safe**.
-* Establishes common building blocks for type utilities and concept integration.
-* Intended to evolve as the base layer for future meta-type and compile-time systems.
-
----
-
-## 🧩 Module Summary
-
-* **Scope:** typing helpers, concept adapters, and structural placeholders.
-* **Integration:** used by concept and synchronization modules.
-* **Design focus:** clarity of type semantics, composability, and zero runtime cost.
-* **Extensibility:** open for new meta-programming and compile-time utilities.
 
 ---
 

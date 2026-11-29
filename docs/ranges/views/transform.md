@@ -117,7 +117,7 @@ semantically repeatable. Those are requirements of the observational contract.
 
 ---
 
-## 🔹 Example
+## Example
 
 ```cpp
 #include <jh/ranges/views/transform.h>

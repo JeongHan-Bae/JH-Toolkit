@@ -6,6 +6,13 @@
 #include <jh/ipc>
 ```
 
+## Quick Start
+
+Enable the `jh-ipcs` component for the consuming target before including this header.
+
+- [Coordinate processes with a named mutex](../synchronous/ipc/process_mutex.md#quick-start)
+- [Launch and join a worker process](../synchronous/ipc/process_launcher.md#quick-start)
+
 ## Entry Header
 
 - [`jh/ipc`](../../include/jh/ipc)

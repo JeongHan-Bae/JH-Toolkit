@@ -36,6 +36,7 @@
  *   <li><code>closable_container.h</code> &mdash; defines direct range-to-container constructibility.</li>
  *   <li><code>collectable_container.h</code> &mdash; extends closability with incremental insertion modes.</li>
  *   <li><code>container_traits.h</code> &mdash; provides unified value-type deduction for containers.</li>
+ *   <li><code>enum.h</code> &mdash; defines enumeration concepts and underlying-type deduction.</li>
  *   <li><code>hashable.h</code> &mdash; generalizes <code>std::hash</code> through ADL and member discovery.</li>
  *   <li><code>iterator.h</code> &mdash; behavioral iterator and sentinel recognition layer.</li>
  *   <li><code>mutex_like.h</code> &mdash; defines the synchronization and reentrance concept hierarchy.</li>

@@ -57,7 +57,34 @@ It does **not** behave like an inserting map:
 
 ---
 
-## 🔹 Construction Modes
+## Quick Start
+
+```cpp
+#include <jh/meta>
+
+#include <array>
+#include <string_view>
+#include <utility>
+
+using namespace std::literals;
+
+constexpr auto http_code = jh::meta::make_lookup_map(
+    std::array{
+        std::pair{"ok"sv, 200},
+        std::pair{"created"sv, 201}
+    },
+    -1
+);
+
+constexpr int known = http_code["ok"];
+constexpr int missing = http_code["missing"];
+```
+
+`known` is `200`; `missing` is the declared default value `-1`.
+
+---
+
+## Construction Modes
 
 ### Runtime construction (ordinary initialization)
 

@@ -27,6 +27,20 @@ JH range subsystem, especially for:
 * unified forwarding of value categories,
 * deduction of range storage policy inside wrappers and views.
 
+## Example
+
+```cpp
+#include <jh/concepts>
+
+#include <vector>
+
+struct Twice {
+    int operator()(int value) const { return value * 2; }
+};
+
+static_assert(jh::concepts::vis_function_for<Twice, std::vector<int>>);
+```
+
 This module acts as the **conceptual catch-all** for *range-adjacent* logic
 that does not belong to lower-level categories like iterators or sequences.
 

@@ -11,7 +11,6 @@ on:
       - 'CMakeLists.txt'
       - 'src/**'
       - 'include/**'
-      - 'examples/**'
       - 'tests/**'
       - 'simple-cucumber/**'
       - 'tiny-test/**'
@@ -66,7 +65,6 @@ jobs:
           -DCMAKE_BUILD_TYPE=FastDebug
           -G Ninja
           -DJH_ENABLE_TESTING=ON
-          -DJH_ENABLE_EXAMPLES=ON
           -DCMAKE_CXX_COMPILER=/usr/bin/g++
 
       - name: Build
@@ -136,6 +134,35 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build-fastdebug --output-on-failure
+
+  pod-layout-ubuntu:
+    name: POD layout (Ubuntu / GCC 15 + LLVM Clang 20)
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install compilers and standard libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-15 clang-20 libc++-20-dev libc++abi-20-dev
+
+      - name: Compare public POD layouts
+        run: bash tests/static/check_pod_layout.sh /usr/bin/g++-15 /usr/bin/clang++-20 "${{ runner.temp }}/pod-layout"
+
+  pod-layout-macos:
+    name: POD layout (macOS / GCC 15 + LLVM Clang 20)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install compilers
+        run: |
+          brew install gcc@15 llvm@20
+
+      - name: Compare public POD layouts
+        run: bash tests/static/check_pod_layout.sh "$(brew --prefix gcc@15)/bin/g++-15" "$(brew --prefix llvm@20)/bin/clang++" "${{ runner.temp }}/pod-layout"
 
   windows-ci:
     name: Windows (MSYS2 UCRT64 / MinGW-w64)

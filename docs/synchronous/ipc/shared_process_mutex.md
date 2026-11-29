@@ -299,16 +299,14 @@ This is **strongly recommended** for production IPC systems.
 
 * Semaphores: `Local\\`
 * Shared memory and events: `Global\\`
-* `Global\\` requires **Administrator privilege**
+* Creating the `Global\\` objects can require elevated privileges under the Windows API permission model
 
 Consequently:
 
-* `shared_process_mutex` on Windows **requires elevation**
-* POSIX semantics are preserved
-* Privilege requirement is unavoidable
+* Construction can fail without the privileges required by the underlying Win32 objects
+* The composed condition variable has the [Windows notification boundary](process_cond_var.md#windows-notification-boundary)
 
-> For production-grade behavior on Windows,
-> **WSL2 + GCC is recommended**.
+The API shape is shared with POSIX; the operating-system permissions and notification behavior differ.
 
 ---
 
@@ -333,19 +331,6 @@ Operation is idempotent.
 
 ---
 
-## 🧠 Design Philosophy
-
-* No implicit promotion
-* No fairness guarantees
-* No hidden coordination
-* Explicit intent over convenience
-
-> **Correctness is explicit.
-> Reentrance is local.
-> Coordination is global.**
-
----
-
 ## Summary
 
 * `shared_process_mutex` is a named, process-wide shared timed mutex
@@ -353,4 +338,4 @@ Operation is idempotent.
 * Adds explicit, privileged upgrade semantics
 * Reentrance is **idempotent**, **participant-local**, and **non-recursive**
 * RAII + timed locking is the recommended production pattern
-* Windows requires elevation; POSIX is first-class
+* Windows construction depends on the privileges required by its Win32 objects

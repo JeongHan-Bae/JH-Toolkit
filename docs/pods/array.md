@@ -89,7 +89,7 @@ fill_half(xs, 42);
 
 ---
 
-## 🧩 Template and Type Deduction
+## Quick Start
 
 `jh::pod::array` supports **class template argument deduction (CTAD)**
 for aggregate initialization — similar to `std::array`,
@@ -141,21 +141,6 @@ jh::pod::array<char, 6> s = {'h','e','l','l','o','\0'};
 
 Any element type that can be streamed (`operator<<`) is printable
 when `<jh/pods/stringify.h>` is included.
-
----
-
-## 🧭 Design Motivation
-
-`jh::pod::array` is a **stack-based**, **trivially copyable** array
-intended for deterministic low-level data storage.  
-It eliminates the minor ABI variance and constructor semantics
-of `std::array`, especially under MinGW or Windows-linked builds.
-
-This makes it ideal for:
-
-* Embedded systems or game engines using **no-RTTI / no-heap** policies
-* Serialization and memory mapping (`mmap`, `arena`, `placement-new`)
-* Predictable in-memory layout for binary I/O or IPC buffers
 
 ---
 
@@ -239,15 +224,9 @@ auto doubled = arr | std::views::transform([](int x){ return x * 2; });
 
 ---
 
-## 🚀 Performance Notes
+## Storage layout
 
-* `alignas(alignof(T))` guarantees optimal memory alignment.
-* Predictable contiguous layout allows the compiler to perform **loop prefetching**.
-* Access and iteration generate identical machine code to `T[N]`.
-* No heap, no indirection, no RTTI → perfect cache predictability.
-
-This property makes it suitable for numeric kernels,
-binary IO, and any code path sensitive to memory locality.
+The array stores its elements inline and contiguously with `alignas(alignof(T))`. Generated machine code and cache behavior depend on the compiler, target, and access pattern.
 
 ---
 
@@ -261,9 +240,7 @@ binary IO, and any code path sensitive to memory locality.
 | Out-of-bounds `operator[]` | Undefined (unchecked).                       |
 | Out-of-bounds `at()`      | Returns `array<T, N>::error_code::out_of_bounds`. |
 
-All static constraints are enforced at compile time.  
-Clang-based toolchains and IDEs (via Clangd)
-emit immediate diagnostics when constraints are violated.
+The listed static constraints are enforced at compile time.
 
 ---
 
@@ -288,13 +265,6 @@ emit immediate diagnostics when constraints are violated.
 * Natively satisfies `std::ranges::range`,
   so it integrates seamlessly with range-based for-loops
   and STL range pipelines.
-
----
-
-> 🧠 **Conceptually:**
-> `jh::pod::array` is equivalent to a fixed-size C array that
-> *does not decay into a pointer*, ensuring deterministic layout,
-> safe range compatibility, and optimal compiler optimization.
 
 ---
 
@@ -422,24 +392,3 @@ int main() {
 For aggregate-header features, see [`<jh/pod>`](../entry_points/pod.md).
 
 ---
-
-## 🧠 Summary
-
-| Aspect         | Description                                  |
-|----------------|----------------------------------------------|
-| Category       | POD buffer (container-like)                  |
-| ABI            | Deterministic, portable                      |
-| Storage        | Inline contiguous buffer                     |
-| Initialization | Aggregate (C array-compatible)               |
-| Deduction      | CTAD with `{{...}}`, full type alias support |
-| Range support  | Satisfies `std::ranges::range`               |
-| Performance    | Prefetch/vectorization-friendly              |
-
----
-
-> 📌 **Design Philosophy**
->
-> `jh::pod::array` is a **predictable, low-level** array with a transparent layout.
-> It gives you exactly what `T[N]` provides,
-> while ensuring strong compile-time validation,
-> modern range interoperability, and optimal layout alignment.

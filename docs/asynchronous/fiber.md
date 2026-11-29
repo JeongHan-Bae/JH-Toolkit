@@ -158,7 +158,7 @@ A moved-from fiber becomes empty and inert.
 
 ---
 
-## 🧩 Example — State-Driven Execution
+## Quick Start
 
 ```cpp
 jh::async::fiber make_fiber() {

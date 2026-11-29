@@ -6,9 +6,10 @@
 #include <jh/pool>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_pool.cpp`](../../examples/example_pool.cpp)
+- [Intern values with an observe pool](../concurrent/observe_pool.md)
+- [Acquire set-like and map-like resources](../concurrent/resource_pool.md#quick-start)
 
 ## Entry Header
 

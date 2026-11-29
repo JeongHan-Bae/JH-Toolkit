@@ -6,10 +6,11 @@
 #include <jh/async>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_async.cpp`](../../examples/example_async.cpp)
-- [`examples/example_generator.cpp`](../../examples/example_generator.cpp)
+- [Advance a fiber](../asynchronous/fiber.md#quick-start)
+- [Produce and consume generator values](../asynchronous/generator.md#quick-start)
+- [Handle slot events](../asynchronous/slot.md#quick-start)
 
 ## Entry Header
 

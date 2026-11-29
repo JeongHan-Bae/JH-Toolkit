@@ -41,18 +41,15 @@
  *     <ul>
  *       <li>Backed by <code>CreateEventA</code> and <code>WaitForSingleObject</code>.</li>
  *       <li>Uses <code>Global&bsol;&bsol;</code> namespace for inter-process visibility.</li>
- *       <li><strong>Administrator privilege</strong> is required to create or open
- *           <code>Global&bsol;&bsol;</code> named events.</li>
+ *       <li>Creating <code>Global&bsol;&bsol;</code> named events can require
+ *           elevated privilege under the Windows API permission model.</li>
  *     </ul>
  *   </li>
  * </ul>
  *
- * <h3>Design stance</h3>
- * <p>
- * In the <b>jh-toolkit IPC model</b>, Windows is treated as a <b>second-class citizen</b>:
- * API compatibility and basic semantics are preserved, but exact parity of behavior
- * (particularly in multi-notification semantics) is <b>not</b> guaranteed.
- * </p>
+ * <h3>Platform scope</h3>
+ * <p>The C++ API has the same shape on POSIX and Windows. The Windows notification
+ * behavior is limited by the named-event API used here.</p>
  *
  * <h4>Notification semantics</h4>
  * <ul>
@@ -60,7 +57,8 @@
  *       (default 32). Exceeding waiters remain blocked until the next call.</li>
  *   <li><b>Windows</b>: there is no native multi-waiter broadcast.
  *       <code>notify_all()</code> simulates this behavior by setting the event for
- *       ~1 ms, which is sufficient for most engineering use cases but not strictly equivalent.</li>
+ *       approximately 1 ms. The event does not report how many waiters wake
+ *       during that interval, so a requested wake count is not guaranteed.</li>
  *   <li>For deterministic coordination across multiple listeners, users should
  *       layer a <code>process_counter</code> to implement precise wake control.</li>
  * </ul>
@@ -68,8 +66,9 @@
  * <h3>Privilege requirement</h3>
  * <p>
  * On POSIX systems, <code>process_cond_var</code> requires no special privileges.
- * On Windows, due to <code>Global&bsol;&bsol;</code> namespace policy, creation and access require
- * administrative rights. The same restriction applies to <code>process_counter</code>.
+ * On Windows, creating the <code>Global&bsol;&bsol;</code> object can require
+ * elevated privilege under the OS API permission model. The same concern
+ * applies to <code>process_counter</code>.
  * </p>
  *
  * <h3>Design guarantees</h3>
@@ -152,7 +151,7 @@ namespace jh::sync::ipc {
      *     <ul>
      *       <li>Backed by a named <code>Event</code> object in the
      *           <code>Global&bsol;&bsol;</code> namespace.</li>
-     *       <li>Requires Administrator privilege to create or open.</li>
+     *       <li>Creation can require elevated privilege under the Windows API permission model.</li>
      *     </ul>
      *   </li>
      * </ul>

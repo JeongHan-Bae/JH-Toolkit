@@ -25,7 +25,7 @@
  * <p>
  * <code>jh::ordered_set&lt;K&gt;</code> and <code>jh::ordered_map&lt;K,V&gt;</code>
  * implement a <b>contiguous AVL tree</b> stored inside a <code>std::vector</code>
- * (or PMR-aware vector), eliminating pointer chasing and reducing allocator
+ * (or PMR-aware vector), reducing pointer chasing and allocator
  * fragmentation. Nodes are referred to by <b>indices</b> instead of pointers,
  * enabling stable, cache-friendly traversal and compact memory layout.
  * </p>
@@ -41,7 +41,7 @@
  *   <li>allocator churn is expensive or unstable,</li>
  *   <li>iterators need predictable traversal cost,</li>
  *   <li>large-scale workloads favor cache locality,</li>
- *   <li>PMR-based pooling is desired for <tt>O(1)</tt> mass-clear operations.</li>
+ *   <li>PMR-based pooling is desired to control allocation costs across reuse cycles.</li>
  * </ul>
  *
  * <h3>Design Goals</h3>
@@ -49,7 +49,7 @@
  *   <li>Minimize fragmentation by storing all nodes in a contiguous vector.</li>
  *   <li>Provide stable, predictable erasure via compactification.</li>
  *   <li>Offer STL-like API semantics (find, lower_bound, iteration, erase).</li>
- *   <li>Exploit cache locality by avoiding pointer-heavy RB-tree structures.</li>
+ *   <li>Exploit cache locality by avoiding individually allocated tree nodes.</li>
  *   <li>Ensure deterministic <code>clear()</code> behavior under PMR.</li>
  * </ul>
  *
@@ -80,7 +80,7 @@
  *     <th>Aspect</th><th><code>std::set</code> <code>std::map</code></th><th><code>jh::ordered_set</code> <code>ordered_map</code></th>
  *   </tr>
  *   <tr>
- *     <td>Node layout</td><td>pointer-linked RB-tree</td><td>contiguous AVL (vector)</td>
+ *     <td>Node layout</td><td>typically a node-based balanced tree</td><td>contiguous AVL (vector)</td>
  *   </tr>
  *   <tr>
  *     <td>Fragmentation</td><td>high (many small allocations)</td><td>minimal (1 vector buffer)</td>
@@ -95,7 +95,7 @@
  *     <td>Traversal locality</td><td>poor (pointer chasing)</td><td>excellent</td>
  *   </tr>
  *   <tr>
- *     <td>PMR <code>clear()</code></td><td>deep node destruction</td><td><tt>O(1)</tt>, vector reset</td>
+ *     <td>PMR <code>clear()</code></td><td>destroys each node</td><td>destroys each element; retains vector capacity</td>
  *   </tr>
  *   <tr>
  *     <td>For >5k elements</td><td>stable but noisy</td><td>predictable, low jitter</td>
@@ -120,8 +120,8 @@
  * <p>
  * The contiguous AVL model eliminates these issues by placing all nodes into
  * a single dynamic buffer. Erasing a node does not free any memory; it simply
- * moves the last node into the removed slot. Combined with a monotonic-buffer
- * resource, <code>clear()</code> becomes nearly <tt>O(1)</tt>.
+ * moves the last node into the removed slot. Clearing the vector destroys
+ * every live element while retaining its capacity and PMR resource.
  * </p>
  *
  * <h3>About Performance</h3>
@@ -146,9 +146,9 @@
  *   </tr>
  *   <tr>
  *     <td>Ordered insert</td>
- *     <td>degenerates (right-heavy RB)</td>
- *     <td>consistently faster</td>
- *     <td>vector locality dominates</td>
+ *     <td>remains balanced with logarithmic insertion</td>
+ *     <td>remains balanced with logarithmic insertion</td>
+ *     <td>Red-black trees permit somewhat greater height than AVL trees; runtime depends on the implementation and workload</td>
  *   </tr>
  *   <tr>
  *     <td>Random lookup</td>
@@ -170,9 +170,9 @@
  *   </tr>
  *   <tr>
  *     <td>Clear (PMR)</td>
- *     <td><tt>O(N)</tt> destruct</td>
- *     <td><tt>O(1)</tt></td>
- *     <td>pool discard</td>
+ *     <td><tt>O(N)</tt> destruction</td>
+ *     <td><tt>O(N)</tt> destruction</td>
+ *     <td>vector capacity remains available for reuse</td>
  *   </tr>
  * </table>
  *
@@ -188,7 +188,7 @@
  * <ul>
  *   <li>No per-node allocation &rarr; extremely low fragmentation.</li>
  *   <li><code>erase()</code> never frees memory.</li>
- *   <li><code>clear()</code> under PMR is almost zero-cost.</li>
+ *   <li><code>clear()</code> retains vector capacity and destroys live elements.</li>
  *   <li>Ideal for systems where pointers must not be invalidated by allocators.</li>
  *   <li>Much more stable than pointer-based trees under long uptimes.</li>
  * </ul>
@@ -540,7 +540,7 @@ namespace jh::avl {
      * <p>
      * This structure aims to provide an STL-like ordered associative container with
      * performance and predictability guarantees that are difficult to achieve using
-     * the traditional node-based red-black tree employed by <code>std::map</code> and
+     * common node-based balanced-tree implementations of <code>std::map</code> and
      * <code>std::set</code>.
      * It is not intended as a drop-in replacement, but rather a complementary tool
      * focused on:
@@ -551,7 +551,7 @@ namespace jh::avl {
      *   <li><b>Zero fragmentation</b> through contiguous storage</li>
      *   <li><b>Predictable latency</b> with no per-node allocations</li>
      *   <li><b>High traversal speed</b> due to cache-friendly layout</li>
-     *   <li><b><tt>O(1)</tt> <code>clear()</code></b> behavior, especially with PMR resources</li>
+ *   <li><b>Capacity-preserving <code>clear()</code></b> with element destruction</li>
      *   <li><b>Optional <tt>O(N)</tt> construction</b> from strictly sorted, unique input</li>
      * </ul>
      *
@@ -2672,17 +2672,14 @@ namespace jh::avl {
          * <ul>
          *   <li>The size becomes zero, but the capacity is preserved.</li>
          *   <li>No reallocation occurs.</li>
-         *   <li>
-         *     Under polymorphic allocators (PMR), no element-by-element
-         *     destruction or resource release takes place; the buffer is simply
-         *     marked empty.
-         *   </li>
+         *   <li>Every live element is destroyed, including with PMR allocators.</li>
+         *   <li>The PMR resource remains owned by the caller.</li>
          * </ul>
          * <p>
-         * This gives clear an effectively constant-time cost. Unlike pointer-based
-         * tree structures such as those used by the standard ordered
-         * containers, there is no need to traverse and destroy individual nodes;
-         * the entire tree is discarded in one step.
+         * Complexity is linear in the number of live elements by the vector
+         * contract. For trivially destructible elements, a particular allocator
+         * and standard-library implementation may optimize the destruction work
+         * so measured time approaches a constant; PMR alone does not guarantee it.
          * </p>
          *
          * @note
@@ -3075,7 +3072,7 @@ namespace jh {
      * stored in sorted key order, and the mapped value is accessible via
      * key lookup or iterator dereferencing. Internally this type is backed
      * by <code>avl::tree_map</code>, using a contiguous storage layout
-     * rather than the pointer-based red-black tree used by STL maps.
+     * rather than a typical node-based balanced tree used by standard maps.
      *
      * @tparam K     Key type.
      * @tparam V     Mapped value type.

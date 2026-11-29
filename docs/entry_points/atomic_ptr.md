@@ -10,6 +10,11 @@
 
 - [`jh/atomic_ptr`](../../include/jh/atomic_ptr)
 
+## Quick Start
+
+- [Publish and load an owning snapshot](../atomic/shared_ptr.md#quick-start)
+- [Load a non-owning snapshot](../atomic/weak_ptr.md#quick-start)
+
 ## Including Modules
 
 - [`jh::atomic::shared_ptr<T>`](../atomic/shared_ptr.md)

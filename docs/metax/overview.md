@@ -32,12 +32,11 @@ It provides a cohesive set of **constexpr / consteval–safe utilities** for:
 * tuple-like structural manipulation
 * compile-time data tables and ADT validation
 
-All components are **header-only**, **heap-free**, **RTTI-free**, and designed to be
-**fully evaluable during compilation**.
+The components are header-only and do not require RTTI. Individual APIs state
+which operations support constant evaluation.
 
-Starting from **1.4.x**, `jh::meta` evolves from a *pure helper layer* into a
-**foundational compile-time infrastructure**, supporting string-driven NTTP design,
-static registries, and closed-world algebraic modeling.
+The module supports string-driven NTTP design, static registries, and closed
+algebraic type modeling.
 
 ---
 
@@ -56,25 +55,6 @@ runtime STL facilities.
 | **Compile-time codecs**      | Base64 / Base64URL encode–decode at compile time.                        |
 | **Static lookup tables**     | Fixed-capacity hash-dispatch maps (`lookup_map`).                        |
 | **Closed ADT validation**    | Variant-wide invariant checks and transformations.                       |
-
----
-
-## 🪼 Design Philosophy (1.4.x)
-
-* 🔍 **Compile-time determinism**
-  All observable behavior is defined at template instantiation time.
-
-* 🧱 **Structural, not hierarchical**
-  Relies on concepts, NTTPs, and ADL — not inheritance or virtual dispatch.
-
-* 🧬 **Closed-world semantics**
-  Variants, tables, and registries define their full domain statically.
-
-* ⚙️ **Zero runtime cost**
-  No allocation, no RTTI, no hidden initialization; templates inline completely.
-
-* 🧭 **Explicit abstraction boundaries**
-  Meta utilities describe *what exists* at compile time, not *how to extend it at runtime*.
 
 ---
 

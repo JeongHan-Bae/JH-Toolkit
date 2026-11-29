@@ -212,7 +212,7 @@ A generic, runtime-configurable launcher was **explicitly rejected**.
 
 ---
 
-## 🧪 Typical Usage Pattern
+## Quick Start
 
 ```cpp
 using launcher_t = jh::sync::ipc::process_launcher<"bin/worker">;
@@ -260,22 +260,9 @@ This mirrors `std::thread`’s philosophy.
 
 ---
 
-## 🧩 Design Philosophy
-
-* Static identity over runtime flexibility
-* Determinism over convenience
-* Ownership must be explicit
-* IPC orchestration must be auditable
-
-> **Processes are not tasks.
-> They are resources with global side effects.**
-
----
-
 ## Summary
 
 * `process_launcher` is a `std::thread`-like launcher for processes
 * Compile-time validated, relative-only paths
 * Strict handle ownership and lifetime rules
 * No detach, no kill, no runtime substitution
-* Designed for deterministic IPC orchestration

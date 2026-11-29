@@ -180,12 +180,9 @@ For aggregate-header features, see [`<jh/pod>`](../entry_points/pod.md).
 
 ## 🚀 Performance Notes
 
-* Layout identical to `{T1 first; T2 second;}`.  
 * Fully trivially copyable and trivially destructible.  
 * No hidden constructors, no RTTI, no heap use.  
-* Predictable memory layout — safe for binary reinterpretation.  
-
-When stored in arrays, compilers fully unroll and prefetch because layout is contiguous.
+* Standard-layout representation; padding and ABI details depend on the target.
 
 ---
 

@@ -6,9 +6,10 @@
 #include <jh/runtime_arr>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_runtime_arr.cpp`](../../examples/example_runtime_arr.cpp)
+- [Construct and access a fixed-size array](../core/runtime_arr.md#quick-start)
+- [Transfer ownership and choose an allocator](../core/runtime_arr.md#ownership-and-allocator-example)
 
 ## Entry Header
 

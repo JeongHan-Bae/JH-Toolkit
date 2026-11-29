@@ -16,50 +16,19 @@
 
 ## 🧭 Introduction
 
-`jh::pod` defines the **Plain Old Data layer** of the JH-Toolkit —<br>
-a collection of **layout-stable, trivially copyable** types designed
-for predictable memory modeling and zero-overhead data handling.
+`jh::pod` provides trivially copyable, standard-layout data types for explicit
+memory modeling and low-overhead data handling. For the same platform and
+target ABI, JH-provided POD layouts are intended to agree across the supported
+GCC and upstream LLVM Clang toolchains. Template member types must also use
+compatible layouts.
 
-Unlike STL's higher-level abstractions (`std::array`, `std::pair`, etc.),
-`jh::pod` types provide full transparency and ABI determinism.  
-They are **plain data types** — normally stack-allocated by default,
-yet fully compatible with heap-based storage via STL containers or shared pointers.
+These types work in ordinary C++ storage, including standard containers and shared ownership when the caller chooses it.
 
-`jh::pod` ensures:
-
-* Trivial construction, destruction, and copying
-* Standard layout and cross-platform binary stability
-* No RTTI, metadata, or hidden allocation overhead
-* Safe reinterpretation via [`jh::pod::bytes_view`](bytes_view.md) from trivial memory sources
-
-It forms the foundation for **safe binary access**, **memory mapping**,
-and **bare-metal compatible structures** with complete compiler-level optimization.
-
----
-
-## 🌍 Overview
-
-The `jh::pod` module defines a complete system for working with **Plain Old Data (POD)-like types**,  
-optimized for **raw memory containers**, **placement-new**, and **low-overhead computation**.
-
-This module enforces memory-safe layout and guarantees:
-
-* Zero-cost construction
-* `memcpy`-safe semantics
-* Standard layout
-* High-performance compatibility with `std::stack`, `arena`, `mmap`, etc.
-
----
-
-## 🧠 POD Design Philosophy
-
-* 🧱 **POD means full control over memory layout**
-* 🧼 No constructors, destructors, virtual tables, or hidden heap allocations
-* 🔒 Enables safe serialization, memory mapping, and bare-metal operation
-* 💡 All fields known at compile time → layout-stable and tooling-friendly
-
-In essence, `jh::pod` types behave as **modernized C structs** —  
-optimized for binary safety, deterministic layout, and predictable performance.
+The [type constraints](pod_like.md) and each component guide describe applicable construction and byte-access rules.
+Same-platform compiler compatibility does not define a cross-platform file format; persistence still needs explicit
+rules for layout, padding, and byte order.
+The [POD layout check](../../tests/static/check_pod_layout.sh) compares sizes, alignments, and selected field offsets
+between GCC/libstdc++ and upstream LLVM Clang/libc++ on each tested platform.
 
 ---
 
@@ -68,7 +37,7 @@ optimized for binary safety, deterministic layout, and predictable performance.
 | Component                       | Header                    |  Status  | Description                                                                                                                          |
 |---------------------------------|---------------------------|:--------:|--------------------------------------------------------------------------------------------------------------------------------------|
 | [`array<T, N>`](array.md)       | `<jh/pods/array.h>`       | ✅ Stable | Fixed-size POD array — layout-stable and ABI transparent.                                                                            |
-| [`bitflags<T>`](bits.md)        | `<jh/pods/bits.h>`        | ✅ Stable | POD-compatible fixed-size bitfield. Provides deterministic bit operations and constexpr-safe manipulation.                           |
+| [`bitflags<N>`](bits.md)        | `<jh/pods/bits.h>`        | ✅ Stable | POD-compatible fixed-size bitfield with constexpr operations.                                                                         |
 | [`bytes_view`](bytes_view.md)   | `<jh/pods/bytes_view.h>`  | ✅ Stable | Zero-copy proxy for trivial memory regions.                                                                                          |
 | [`optional<T>`](optional.md)    | `<jh/pods/optional.h>`    | ✅ Stable | POD-safe optional value wrapper without hidden state or RTTI.                                                                        |
 | [`pair<T1, T2>`](pair.md)       | `<jh/pods/pair.h>`        | ✅ Stable | Lightweight POD-compatible pair container.                                                                                           |
@@ -77,7 +46,7 @@ optimized for binary safety, deterministic layout, and predictable performance.
 | [`string_view`](string_view.md) | `<jh/pods/string_view.h>` | ✅ Stable | POD-safe, constexpr-compatible UTF-8 string view.                                                                                    |
 | [`stringify`](stringify.md)     | `<jh/pods/stringify.h>`   | ✅ Stable | Submodule for human-readable debug printing of POD structures.                                                                       |
 | [`tools`](tools.md)             | `<jh/pods/tools.h>`       | ✅ Stable | Contains compile-time macros like `JH_POD_STRUCT` and `JH_ASSERT_POD_LIKE`. <br>Transitional `tuple` has been removed since v1.3.4+. |
-| [`tuple<Ts...>`](tuple.md)      | `<jh/pods/tuple.h>`       | ✅ Stable | Variadic compositional POD tuple — supports `make_tuple()` and structured bindings (Clang 15+).                                      |
+| [`tuple<Ts...>`](tuple.md)      | `<jh/pods/tuple.h>`       | ✅ Stable | Variadic compositional POD tuple with `make_tuple()` and structured bindings.                                                         |
 
 ## ⚙️ Initialization Model
 
@@ -91,7 +60,7 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 | `bytes_view`   | ⚠️                               | —                 | `jh::pod::bytes_view::from(const T &obj)`             | Aggregate init legal but discouraged; prefer explicit `from()` for lifetime clarity.            |
 | `optional<T>`  | ✅                                | ✅ `make_optional` | `jh::pod::make_optional(const T &value)`              | Presence, storage, and fallback access are constexpr-capable. |
 | `pair<T1, T2>` | ✅                                | ✅ `make_pair`     | — / `jh::pod::make_pair(a, b)`                        | Pure aggregate type; `make_pair()` provides readable construction.                              |
-| `tuple<Ts...>` | ✅ (Clang 15+) <br> ⚠️ (GCC ≤ 13) | ✅ `make_tuple`    | `jh::pod::make_tuple(v1, v2, ...)`                    | Clang 15+ supports direct `{}` initialization; GCC ≤ 13 may require `make_tuple()`.             |
+| `tuple<Ts...>` | ✅ (upstream LLVM Clang) <br> ⚠️ (GCC ≤ 13) | ✅ `make_tuple`    | `jh::pod::make_tuple(v1, v2, ...)`                    | Direct `{}` initialization can differ by compiler; the helper is the recommended form. |
 | `span<T>`      | ✅                                | —                 | —                                                     | Aggregate (`{ptr, size}`) or constructed via `to_span()` for containers.                        |
 | `string_view`  | ✅                                | —                 | — / `from_literal()`                                  | Aggregate init valid; `from_literal()` preferred for string literals.                           |
 
@@ -99,8 +68,8 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 >
 > * `make_*` helpers exist purely for **clarity and cross-compiler consistency** —
 >   they are `constexpr` and add no runtime cost.  
-> * For compilers older than Clang 15 or GCC 13,
->   `jh::pod::make_tuple()` ensures portable initialization syntax.  
+> * Use `jh::pod::make_tuple()` across the supported compiler combinations
+>   when direct aggregate initialization differs.
 > * `pair` and `optional` helpers match STL naming for familiarity,
 >   but remain pure POD factories — zero constructors or hidden state. 
 
@@ -108,12 +77,11 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 
 ## 🧩 Module Summary
 
-* `jh::pod` provides a **layout-deterministic, ABI-stable** system
-  for memory-safe Plain Old Data objects.  
+* `jh::pod` provides standard-layout, trivially copyable data types. Matching
+  layouts across supported compilers on one platform are a design goal checked
+  by the CI comparison above.
 * It is the **foundation for binary I/O and low-level data handling**
   throughout the JH-Toolkit.<br>
-* The module is **functionally complete** —  
-  no major structural extensions are planned beyond 1.4.0.
 
 ---
 
@@ -136,20 +104,6 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 
 ---
 
-> 📌 **Size policy:** memory-facing lengths, capacities, and indices use `std::size_t` and follow the target ABI width.
->
-> 💡 Fixed-width integers remain for fields whose width is part of a binary format, bit representation, or shared counter.
-> Normalized `std::size_t` usage prepares the API for WebAssembly build experiments planned for `1.5.0-dev`; current WebAssembly buildability is not guaranteed.
->
-> * For **runtime memory lengths, capacities, and indices**, JH-Toolkit uses
->   `std::size_t` to match addressable storage and standard-library containers.
-> * Compile-time bounds may use narrower non-type template parameters where the API defines an explicit maximum.
-> * For **generic interfaces, structured bindings, and STL interop**,
->   types such as `jh::pod::tuple` and related utilities
->   use `std::size_t` to match the expectations of standard algorithms and
->   trait-based deduction (`tuple_size`, `tuple_element`, ranges, etc.).  
->
-> Serialized fields and bit-packed words retain explicitly sized integer types so their representation remains stable.
->
-> All buffer sizes and POD aggregates remain **statically bounded**;
-> any oversize or non-trivial instantiation triggers a compile-time concept failure.
+## Size types
+
+Memory-facing lengths, capacities, and indices use `std::size_t` and follow the target ABI width. Fields whose width belongs to a binary format, bit representation, or shared counter retain fixed-width integer types. See the [release plan](../release_policy.md) for exploratory WebAssembly work.

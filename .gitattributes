@@ -18,6 +18,5 @@ include/jh/**/*.h linguist-language=C++
 include/jh/* linguist-language=C++
 include/jh/*.* -linguist-language
 
-# Force examples and tests to be treated as C++.
-examples/**/*.h linguist-language=C++
+# Force test headers to be treated as C++.
 tests/**/*.h linguist-language=C++

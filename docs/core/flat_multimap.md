@@ -12,15 +12,27 @@
 
 `jh::flat_multimap<K, V, Alloc>` is an **ordered multimap implemented as a flat, contiguous container**.
 
-It is **not**:
+It stores a sorted contiguous sequence and exposes range operations for equivalent keys.
 
-* a multimap extension of `ordered_map`,
-* a tree-based associative container,
-* or a node-oriented data structure.
+## Quick Start
 
-Instead, it is a **containerized algorithm**:
+```cpp
+#include <jh/flat_multimap>
 
-> **A sorted contiguous sequence with explicit, first-class support for multimap range semantics.**
+#include <iostream>
+#include <string>
+
+int main() {
+    jh::flat_multimap<std::string, int> counts;
+    counts.emplace("apple", 3);
+    counts.emplace("apple", 5);
+
+    const auto [first, last] = counts.equal_range(std::string{"apple"});
+    for (auto it = first; it != last; ++it) {
+        std::cout << it->second << '\n';
+    }
+}
+```
 
 ---
 
@@ -60,19 +72,7 @@ This model is intentional and fundamental.
 
 This is part of the observable behavior of the container.
 
-### `stable_sort` Exploits Existing Order
-
-All practical implementations of `std::stable_sort`:
-
-* exploit **existing partial order** in the input,
-* run near-linear time when the data is already mostly sorted,
-* behave optimally on append-heavy workloads.
-
-In `flat_multimap`, this property is fundamental.
-
----
-
-## Bulk Insertion: Append + `stable_sort` Is Optimal
+## Bulk Insertion
 
 The intended bulk workflow is:
 
@@ -81,12 +81,8 @@ append new elements at the end
 stable_sort the entire sequence
 ```
 
-Why this is fast:
-
-* existing elements are already sorted,
-* newly inserted elements form a small unsorted suffix,
-* `stable_sort` naturally minimizes movement,
-* no per-node allocation or rebalancing occurs.
+This avoids one insertion search and element shift per input item. Its cost still depends on the size and ordering of
+the complete sequence and on the standard-library sorting implementation.
 
 ---
 
@@ -254,10 +250,10 @@ Semantics:
 
 * `clear()`
 
-    * resets the underlying vector
+    * destroys every live element and resets the underlying vector size
     * preserves capacity
-    * effectively constant-time
-    * particularly efficient under PMR allocators
+    * has linear complexity by the vector contract; trivially destructible elements can approach constant measured time with a suitable allocator and standard library
+    * does not release the PMR resource
 
 * `reserve(n)`
 
@@ -272,11 +268,49 @@ Semantics:
 
 ---
 
+## PMR example
+
+```cpp
+#include <jh/flat_multimap>
+
+#include <cstddef>
+#include <memory_resource>
+#include <string>
+
+int main() {
+    std::byte buffer[4096]{};
+    std::pmr::monotonic_buffer_resource resource(buffer, sizeof(buffer));
+    using Alloc = std::pmr::polymorphic_allocator<std::byte>;
+    jh::flat_multimap<std::string, int, Alloc> values(&resource);
+    values.emplace("apple", 3);
+    values.clear();
+    values.emplace("banana", 7);
+}
+```
+
+The resource controls allocation and lets the vector reuse capacity. `clear()` still destroys each live element.
+
 ### Bulk insertion
 
 ```cpp
 template<typename It>
 void bulk_insert(It first, It last);
+```
+
+```cpp
+#include <jh/flat_multimap>
+
+#include <string>
+#include <utility>
+#include <vector>
+
+int main() {
+    std::vector<std::pair<std::string, int>> entries{
+        {"banana", 7}, {"apple", 3}, {"apple", 5}
+    };
+    jh::flat_multimap<std::string, int> index;
+    index.bulk_insert(entries.begin(), entries.end());
+}
 ```
 
 Semantics:
@@ -303,50 +337,6 @@ Design intent:
 | `emplace`     | yes               | yes             | constructs temporary pair |
 | `bulk_insert` | yes               | yes             | append + stable rebuild   |
 
-`flat_multimap` never rejects insertion based on key existence.
-All multimap semantics are expressed through **range structure**, not key uniqueness.
-
----
-
-## Why Not Extend [`ordered_map`](ordered_map.md)?
-
-Multimap workloads are **structurally range-oriented**:
-
-* process all values for a key,
-* erase all values for a key at once,
-* scan contiguous groups.
-
-In a balanced tree (including contiguous AVL trees):
-
-* range deletion becomes repeated node erasure,
-* each erase may trigger rotations,
-* cost and latency become unpredictable.
-
-For this reason, the `ordered_*` family deliberately avoids:
-
-* multimap semantics,
-* bulk key erasure,
-* range-oriented deletion APIs.
-
-Attempting to support these would compromise their core invariants.
-
----
-
-## Flat Multimap: Algorithm Containerization
-
-`flat_multimap` takes the opposite approach:
-
-> **Turn the "sorted vector + stable binary search" algorithm into a container with explicit semantics.**
-
-It provides:
-
-* guaranteed contiguity of equivalent keys,
-* transparent range-based operations,
-* predictable cost models based on bulk movement,
-* no hidden structural side effects.
-
-The container does not pretend to be something else.
-
 ---
 
 ## Iterator Semantics
@@ -372,24 +362,11 @@ This is a deliberate tradeoff in favor of:
 | `insert`      | `O(N)`                                      | contiguous shift         |
 | `erase(key)`  | `O(N)`                                      | single range compaction  |
 | iteration     | `O(N)`                                      | sequential memory access |
-| `clear()`     | ~`O(1)`                                     | vector reset             |
-| `bulk_insert` | theoretically `O(N log N)` but actually low | append + `stable_sort`   |
+| `clear()`     | `O(N)`                                     | destroys elements; preserves capacity |
+| `bulk_insert` | `std::stable_sort` cost | append + `stable_sort`   |
 
-All costs are explicit and deterministic.
-
-> **Notes:**
->
-> Although some operations are expressed as `O(N)` in Big-O terms, the underlying cost model is dominated by
-> contiguous memory movement rather than pointer traversal or dynamic allocation.
->
-> In practice, these operations compile down to linear `memmove` / `memcpy`-style transfers that are highly
-> optimized by modern CPUs, benefiting from cache-line locality, hardware prefetching, and SIMD acceleration.
->
-> As a result, the constant factors are extremely small and the observed runtime is often lower than that of
-> theoretically cheaper `O(log N)` tree-based containers whose operations involve cache misses, branch
-> mispredictions, and allocator interaction.
->
-> Big-O here describes asymptotic growth, not the real-world cost of the executed instructions.
+Here `N` is the resulting element count. Actual time depends on element types, allocation, and the target standard
+library. Measure representative workloads when comparing it with a tree-based multimap.
 
 ---
 
@@ -410,57 +387,3 @@ All costs are explicit and deterministic.
 * workloads requiring stable iterators
 * very small datasets
 * cases where multimap behavior is incidental rather than central
-
----
-
-## Why There Is No `flat_multiset`
-
-A multiset adds no meaningful structure here:
-
-* a sorted sequence of duplicate keys is already fully expressible,
-* `std::vector<K> + stable_sort` suffices,
-* no key–value association or range deletion semantics exist to formalize.
-
-`flat_multimap` exists because **multimap semantics are inherently range-based**.
-A multiset is not.
-
----
-
-## Performance Reality
-
-Empirical benchmarks consistently show:
-
-* random insertion favors tree-based multimaps,
-* ordered or bulk construction strongly favors `flat_multimap`,
-* sequential iteration shows **order-of-magnitude improvements**,
-* lookup converges toward tree performance as datasets grow and cache effects dominate.
-
-These results are **memory-layout driven**, not compiler-dependent.
-
----
-
-## Design Summary
-
-`jh::flat_multimap` follows the same engineering philosophy as the `ordered_*` family:
-
-* prioritize memory layout over pointer stability,
-* favor cache locality over per-operation asymptotics,
-* embrace bulk rebuilds as first-class workflows,
-* ensure behavior does not degrade over time.
-
-But it applies this philosophy to a **different problem domain**:
-
-> **Multimap semantics are range semantics.**
-
----
-
-## Final Notes
-
-`jh::flat_multimap` is:
-
-* not a drop-in replacement for `std::multimap`,
-* not a general-purpose associative container,
-* a purpose-built, locality-optimized structure.
-
-If your workload is **batch-oriented, range-centric, and cache-sensitive**,
-this container expresses that reality directly — and efficiently.

@@ -16,7 +16,7 @@ export async function populateInstallProfiles(root: string, project: Component):
       const trace = join(build, 'cmake-trace.json');
       execFileSync('cmake', [
         '-S', root, '-B', build, '-DCMAKE_BUILD_TYPE=Release',
-        '-DJH_ENABLE_TESTING=OFF', '-DJH_ENABLE_EXAMPLES=OFF',
+        '-DJH_ENABLE_TESTING=OFF',
         `-DJH_TOOLKIT_COMPONENTS=${profile.name}`, '-DUSE_JH_COMPILE_OPT=OFF',
         '--trace-format=json-v1', '--trace-expand',
         `--trace-source=${join(root, 'cmake', 'jh-toolkit-components.cmake')}`,

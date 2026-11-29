@@ -22,7 +22,7 @@ It exposes a set of **named, globally addressable primitives** (mutexes, conditi
 and process launchers) that coordinate inter-process workflows without any runtime registries or supervising daemons.
 
 Every primitive is bound to a **compile-time name** and uses OS-level semaphores, shared memory, or Win32 handles to
-enforce deterministic behavior.
+coordinate processes under its documented platform rules.
 
 The module is available through two headers:
 
@@ -54,7 +54,7 @@ The design keeps syntax close to in-process synchronization:
 
 ---
 
-## 🧩 Cross-Platform Policies
+## 🧩 Naming and platform behavior
 
 * **Compile-time naming** — Every primitive requires a `jh::meta::TStr` literal name. Names are validated via
   `limits::valid_object_name`; invalid or over-length identifiers fail at compile time.
@@ -62,96 +62,28 @@ The design keeps syntax close to in-process synchronization:
   enforces the absence of internal `".."` segments unless `JH_ALLOW_PARENT_PATH == 1`, ensures no leading slash, and
   limits length to 128 (or 30 on BSD/when `JH_FORCE_SHORT_SEM_NAME` is forced).
 * **Windows privilege** — Shared-memory-backed primitives (`process_counter`, `process_cond_var`, `process_shm_obj`,
-  `shared_process_mutex`) use the `Global\\` namespace and therefore **require administrator rights** to create or open.
-  `process_mutex` (Local namespace) and the launcher do not.
+  `shared_process_mutex`) use the `Global\\` namespace and may require elevated privileges to create their objects.
+  `process_mutex` uses the `Local\\` namespace.
 * **High-privilege operations** — Each class supplies a `HighPriv` boolean parameter that gates `unlink()` and
   upgrade-related helpers. Pass `true` only when the process owns the right to remove global objects.
 
-### Windows-Specific Notes and Limitations
+### Windows IPC scope
 
-#### Privilege and Namespace Constraints
+The supported MinGW compiler provides the same C++ API on Windows. IPC objects there use Win32 handles, and their
+operating-system behavior can differ from the POSIX primitives that this module wraps. In particular, the named
+`process_mutex` semaphore uses `Local\\`, while shared-memory-backed primitives use `Global\\` objects. Creating some
+of those objects can require administrator privileges because of the Windows API permission model. POSIX IPC does not
+impose an equivalent administrator requirement on processes coordinating as the same user. This difference comes from
+the operating-system APIs; consult each component reference for its Windows behavior and caller requirements.
 
-On **Windows**, IPC behavior differs fundamentally from POSIX systems due to OS-level namespace and privilege rules:
-
-* **All semaphores must be created in the `Global\\` namespace** to be visible across processes.
-* **All shared-memory objects (SHM) must be created in the `Local\\` namespace**; placing them in `Global\\` makes them
-  inaccessible.
-* As a result, **using this module on Windows requires administrator privileges** in order to successfully create or
-  open the required IPC objects.
-
-This is a constraint imposed by the Windows kernel and is not abstracted away by the library.
-
----
-
-#### Design Intent and Platform Priority
-
-The `jh::sync::ipc` module is **designed primarily for POSIX-based systems**, including:
-
-* Unix systems (Darwin)
-* Unix-like systems (Linux, BSD)
-
-Its **core philosophy, semantics, and guarantees are rooted in POSIX IPC behavior**.
-
-On Windows:
-
-* The platform is supported **only via API-level emulation**
-* Behavior is **best-effort**, not guaranteed to be identical
-* The implementation attempts to *approximate* POSIX semantics, but **perfect alignment is neither assumed nor promised
-  **
-
-Therefore:
-
-> **Windows support exists for feasibility, not parity.**
-
----
-
-#### Intended Use on Windows
-
-For projects that **must** be developed or tested on Windows:
-
-* Windows support is intended **only for early-stage prototyping and initial validation**
-* Long-term production use on Windows is **not recommended**, especially if administrator privileges cannot be
-  guaranteed
-
-Notably:
-
-* The provided **MinGW-GCC toolchain under MSYS2 runs with administrator privileges by default**
-* Therefore, **examples and tests will reliably succeed in that environment**
-
-However:
-
-> **Final projects should not depend on administrator privileges.**
-
----
-
-#### Recommended Path Forward
-
-For Windows-based development workflows, the recommended solution is:
-
-* **Migrate to WSL2 + GCC**
-
-This provides:
-
-* Native POSIX semantics
-* Predictable IPC behavior
-* Alignment with the design assumptions of `jh::ipc`
-
----
-
-#### Platform Status Statement
-
-In summary:
-
-> **Windows is a second-class platform in `jh::ipc`.**
-
-Support is provided pragmatically, but the module’s guarantees, philosophy, and long-term expectations are **POSIX-first
-**.
+This IPC-specific scope does not change the compiler support policy or the Windows support of other modules such as the
+pools. For toolchains and builds, see the [Build & Platform Guide](../../build.md).
 
 ---
 
 ## 🧠 Summary
 
-* `jh::sync::ipc` offers deterministic, compile-time-named IPC primitives based on OS semaphores, shared memory, and
+* `jh::sync::ipc` offers compile-time-named IPC primitives based on OS semaphores, shared memory, and
   Win32 handles.
 * Naming, hashing, and validation are all enforced by `<jh/synchronous/ipc/ipc_limits.h>`.
 * `<jh/ipc>` merely re-exports this module under `jh::ipc`; include it when you want a shorter namespace.

@@ -6,9 +6,11 @@
 #include <jh/concurrency>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_occ_box.cpp`](../../examples/example_occ_box.cpp)
+- [Read and update an OCC box](../concurrent/occ_box.md#quick-start)
+- [Intern values with a pointer pool](../concurrent/pointer_pool.md#quick-start)
+- [Use a resource pool](../concurrent/resource_pool.md#quick-start)
 
 ## Entry Header
 

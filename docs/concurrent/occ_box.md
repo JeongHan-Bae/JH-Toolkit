@@ -28,11 +28,41 @@ Single-box writes commit with CAS. Multi-box transactions coordinate atomic
 state publication with commit gates.
 No reader ever observes partial or torn writes.
 
-> We highly recommend using `occ_box<T>` during the prototype development/MVP phase, as it significantly reduces
-> cognitive load.  
-> The primary overhead of `occ_box` stems from its versatility (supporting lambda calls and generic operations).
-> Once your business logic is fully implemented, if performance becomes a bottleneck, we suggest designing your own
-> `occ_T` business model based on `occ_box<T>`. `occ_box` already provides various implementation approaches and models.
+## Quick Start
+
+```cpp
+#include <jh/concurrency>
+
+#include <iostream>
+#include <memory>
+#include <tuple>
+
+int main() {
+    jh::conc::occ_box<int> source(10);
+    jh::conc::occ_box<int> destination(20);
+
+    source.write_ptr([](const std::shared_ptr<int>& current) {
+        return std::make_shared<int>(*current + 2);
+    });
+
+    const bool committed = jh::conc::apply_to(
+        std::tie(source, destination),
+        std::tuple{
+            [](int& value) { value -= 3; },
+            [](int& value) { value += 3; }
+        });
+
+    if (committed) {
+        std::cout << source.read([](const int& value) { return value; }) << '\n';
+    }
+}
+```
+
+Callbacks may run again after a conflict. Keep external side effects outside them, and handle a `false` result from `apply_to` according to the caller's retry policy.
+
+`occ_box<T>` can be useful while modeling shared state and its update rules. If
+it becomes a measured bottleneck in a particular workload, compare a tailored
+state representation and commit protocol against it.
 
 ---
 
@@ -56,28 +86,14 @@ must follow the [commit coordination contract](#commit-coordination).
 
 ---
 
-## ⚠️ Fundamental Cost Model (Critical)
+## Cost model
 
-`occ_box` **heavily relies on atomic replacement of `std::shared_ptr`**.
-
-This means:
-
-* every write allocates new heap objects
-* every CAS failure may discard allocations
-* heap fragmentation is **inevitable**
-
-> This is a structural limitation, not an implementation flaw.
-
-### Performance Implication
-
-`occ_box` is **not suitable** for:
-
-* high-frequency mutation
-* performance-critical hot paths
-* cache-line–sensitive data structures
-
-This limitation is inherent to all pointer-heavy OCC designs
-(just like `std::map`, `std::list`, and other node-based containers).
+Updates construct candidate state and coordinate publication through atomic
+shared ownership. Retries can repeat candidate work and may create allocations,
+depending on the update API and caller-supplied allocation strategy. This can
+matter for high-frequency writes or latency-sensitive paths. Measure the
+expected read/write ratio, conflict rate, allocation behavior, and state size
+before choosing a different representation.
 
 ---
 
@@ -209,7 +225,7 @@ void f(T&, Args...)
 
 * The original object is never mutated
 * Readers never observe intermediate state
-* Always completes before returning
+* Returns after a successful commit; contention can cause repeated retries
 
 ---
 
@@ -308,29 +324,11 @@ std::shared_ptr<T> f(const std::shared_ptr<T>&, Args...)
 
 ---
 
-### 🔁 Retry, Backoff, and High Contention
+### 🔁 Retry and contention
 
-Under contention, **user code must explicitly back off**.
-
-Recommended pattern inside `f`:
-
-1. **sleep first**
-2. then perform logic
-3. update backoff duration externally
-
-Example (conceptual):
-
-```cpp
-sleep(duration);
-do_work();
-```
-
-* Initial sleep may be `0`
-* Duration may grow exponentially
-* Capped by a maximum
-
-Sleeping **after** the operation is ineffective —
-failed CAS attempts would otherwise spin uselessly.
+`try_write` and `try_write_ptr` bound the number of attempts and report failure.
+The corresponding `write` operations retry internally. A callback may execute
+more than once, so keep one-time external side effects outside the callback.
 
 ---
 
@@ -438,34 +436,6 @@ are reserved, then runs a conflicting operation at that known point. It checks
 rejection, gate ownership, retries, exception cleanup, and post-commit reads.
 Repeating transactions can supplement this test but cannot prove those rules
 without controlling the interleaving.
-
----
-
-## Retry & Backoff Guidance (Important)
-
-For **high contention** scenarios, user code **must explicitly back off**.
-
-### Recommended Pattern
-
-Inside your lambda:
-
-1. **sleep first**
-2. then perform logic
-3. update backoff duration externally
-
-Example conceptually:
-
-```cpp
-sleep(duration);
-do_work();
-```
-
-* Initial sleep may be `0`
-* Duration increases exponentially
-* Capped by a maximum
-
-> Sleeping **after** work is useless —
-> failed CAS results would spin without effect.
 
 ---
 

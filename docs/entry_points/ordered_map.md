@@ -6,9 +6,11 @@
 #include <jh/ordered_map>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_ordered_map.cpp`](../../examples/example_ordered_map.cpp)
+- [Insert and look up keys](../core/ordered_map.md#quick-start)
+- [Build from sorted data](../core/ordered_map.md#bulk-construction)
+- [Use a PMR allocator](../core/ordered_map.md#pmr-example)
 
 ## Entry Header
 

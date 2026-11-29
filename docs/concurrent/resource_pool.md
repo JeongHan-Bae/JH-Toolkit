@@ -22,6 +22,29 @@
 It is available in the **`jh::` namespace**. Concurrency, lifetime, and storage
 behavior follow [`jh::conc::flat_pool`](flat_pool.md).
 
+## Quick Start
+
+```cpp
+#include <jh/pool>
+
+#include <iostream>
+#include <string>
+#include <tuple>
+
+int main() {
+    jh::resource_pool<int, std::string> labels;
+    auto first = labels.acquire(7, std::forward_as_tuple("initial"));
+    auto same_key = labels.acquire(7, std::forward_as_tuple("ignored"));
+    std::cout << first->second << ' ' << same_key->second << '\n';
+
+    jh::resource_pool_set<int> ids;
+    auto id = ids.acquire(42);
+    std::cout << *id << '\n';
+}
+```
+
+The second acquisition of key `7` returns the existing entry, whose value remains `"initial"`. Keep a returned handle while using its entry; releasing the last handle removes the entry from the pool.
+
 ---
 
 ## Aggregate Header Availability

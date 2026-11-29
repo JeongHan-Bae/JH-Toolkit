@@ -20,8 +20,9 @@
 It preserves presence, equality, and fallback behavior while supporting
 `constexpr` storage and access.
 
-The type is **trivially copyable**, **ABI-stable**, and safe for
-**serialization**, **mmap-backed regions**, or **static aggregates**.
+The type is trivially copyable and can be used in static aggregates. Its byte
+layout depends on `T` and the target ABI; persistence and shared-memory
+protocols must define their own representation and lifetime rules.
 
 ---
 
@@ -43,7 +44,7 @@ struct optional final {
 | Layout    | Flat POD layout — one T-sized union + one flag.                 |
 | Alignment | Explicitly `alignas(alignof(T))` for correct pointer alignment. |
 | Size      | ≥ `sizeof(T) + 1` (compiler may add padding).                   |
-| ABI       | Stable across all compilers.                                    |
+| ABI       | Follows the target ABI and the layout of `T`.                   |
 
 ### Why `cv_free_pod_like<T>`?
 
@@ -191,11 +192,11 @@ auto b = jh::pod::make_optional<int>(42);
 
 ## 🧩 Integration Notes
 
-* `jh::pod::optional<T>` is **POD-stable** — safe for embedding in any other `jh::pod` type.
-* Acts as a **direct ABI substitute** for `std::optional<T>` in binary or mapped memory.
+* `jh::pod::optional<T>` can be embedded in another POD-compatible type when that outer type satisfies its constraints.
+* Its layout is defined by this type and the target ABI; it is not the ABI of `std::optional<T>`.
 * Access via `.get()` / `.ref()` is valid only if `.has() == true`.
 * `store()`, `get()`, `ref()`, `value_or()`, `has()`, and `empty()` are constexpr-capable.
-* For serialization or file I/O, always use `sizeof(optional<T>)` (not `sizeof(T) + 1`).
+* Raw object size includes padding. A persistent format must define how presence and value bytes are encoded.
 * Equality is **bytewise** — guarantees deterministic comparison, never invokes `T::operator==`.
 
 ---
@@ -253,28 +254,3 @@ printing support requires the `stringify` header.
 > ensuring consistent and convenient debug printing.
 
 ---
-
-## 🧠 Summary
-
-| Aspect      | Description                                 |
-|-------------|---------------------------------------------|
-| Category    | POD optional wrapper                        |
-| Storage     | Byte buffer + flag                          |
-| ABI         | Flat layout, alignment preserved            |
-| Size        | ≥ `sizeof(T) + 1` (depends on padding)      |
-| Concept     | `cv_free_pod_like<T>`                       |
-| Semantics   | Equivalent to `std::optional<T>`            |
-| Comparison  | Requires `has()` match; bytewise data check |
-| Consteval   | Not supported                               |
-| Integration | Fully compatible with other `jh::pod` types |
-
----
-
-> 📌 **Design Philosophy**
->
-> `jh::pod::optional<T>` provides the same logical contract as `std::optional<T>`
-> but with a **pure POD ABI**. It trades constructor semantics for direct memory layout control,
-> ensuring deterministic, byte-level behavior for serialization, embedding, and binary transport.  
->
-> All equality and access are strictly byte-driven, guaranteeing stability
-> even when used with complex POD-like types such as `jh::pod::string_view`.

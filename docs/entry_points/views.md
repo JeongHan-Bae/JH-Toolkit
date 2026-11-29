@@ -6,9 +6,14 @@
 #include <jh/views>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_ranges.cpp`](../../examples/example_ranges.cpp)
+- [Enumerate a range](../ranges/views/enumerate.md#example)
+- [Zip ranges](../ranges/views/zip.md#example)
+- [Flatten a tuple-like range](../ranges/views/flatten.md#example)
+- [Transform a range](../ranges/views/transform.md#example)
+- [Project a reusable view](../ranges/views/vis_transform.md#example)
+- [Normalize a common range](../ranges/views/common.md#example)
 
 ## Entry Header
 

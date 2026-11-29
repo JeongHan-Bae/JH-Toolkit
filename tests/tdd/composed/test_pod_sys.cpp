@@ -6,6 +6,9 @@ namespace test::tiny_test {
 } // namespace test::tiny_test
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 #include <ranges>
@@ -2231,4 +2234,94 @@ namespace test {
         constexpr auto t = jh::pod::make_tuple(1, 2, 3);
         return get<0>(t) + get<1>(t) + get<2>(t);
     }
+} // namespace test
+
+namespace test {
+    void bytes_view_clone_materializes_by_value() {
+        using source_type = pod::pair<std::uint32_t, std::uint32_t>;
+        using target_type = pod::array<std::uint32_t, 2>;
+        static_assert(sizeof(source_type) == sizeof(target_type));
+        static_assert(offsetof(source_type, second) == sizeof(std::uint32_t));
+
+        alignas(target_type) std::byte storage[sizeof(target_type)]{};
+        {
+            const source_type source{17, 29};
+            std::memcpy(storage, &source, sizeof(source));
+        }
+        const pod::bytes_view raw{storage, sizeof(storage)};
+        const auto cross_type = raw.clone<target_type>();
+        jh::test::tiny_test::expect(static_cast<bool>(cross_type), "same-size POD clone succeeded");
+        jh::test::tiny_test::expect(cross_type.value()[0] == 17 && cross_type.value()[1] == 29,
+                                    "cross-type POD clone retained field values");
+    }
+} // namespace test
+
+template<>
+struct jh::test::tiny_test::test<"bytes_view clone materializes same-size POD bytes by value">
+    : jh::test::tiny_test::test_definition<
+          "bytes_view clone materializes same-size POD bytes by value",
+          &::test::bytes_view_clone_materializes_by_value> {};
+template<>
+struct jh::test::tiny_test::session<"test module test_pod_sys case 85">
+    : jh::test::tiny_test::session_definition<
+          "test module test_pod_sys case 85",
+          jh::test::tiny_test::test<"bytes_view clone materializes same-size POD bytes by value">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 85"> registration_85{};
+} // namespace test
+
+namespace test::adl_bytes {
+    struct source {
+        const std::uint8_t *payload;
+        std::size_t count;
+    };
+
+    constexpr const std::uint8_t *get_data(const source &value) noexcept { return value.payload; }
+    constexpr std::size_t get_size(const source &value) noexcept { return value.count; }
+} // namespace test::adl_bytes
+
+namespace test {
+    void bytes_view_prefers_linear_container_access() {
+        const std::uint8_t bytes[]{1, 2, 3};
+        struct field_source {
+            const std::uint8_t *data;
+            std::size_t len;
+        };
+        static_assert(pod::trivial_bytes<field_source>);
+        static_assert(pod::detail::linear_container<field_source>);
+
+        const field_source field{bytes, 3};
+        const auto field_view = pod::bytes_view::from(field);
+        jh::test::tiny_test::expect(field_view.size() == 3 && field_view.data[0] == std::byte{1},
+                                    "trivial container uses its data field and length");
+
+        const adl_bytes::source adl{bytes, 3};
+        const auto adl_view = pod::bytes_view::from(adl);
+        jh::test::tiny_test::expect(adl_view.size() == 3 && adl_view.data[2] == std::byte{3},
+                                    "ADL accessors select the container element region");
+
+        const std::vector<std::uint8_t> vector{1, 2, 3};
+        const auto vector_view = pod::bytes_view::from(vector);
+        jh::test::tiny_test::expect(vector_view.size() == 3 && vector_view.data[1] == std::byte{2},
+                                    "vector methods select the element region");
+
+        const std::string text{"abc"};
+        const auto text_view = pod::bytes_view::from(text);
+        jh::test::tiny_test::expect(text_view.size() == 3 && text_view.data[1] == std::byte{'b'},
+                                    "string methods select character storage");
+    }
+} // namespace test
+
+template<>
+struct jh::test::tiny_test::test<"bytes_view prefers linear container access over object bytes">
+    : jh::test::tiny_test::test_definition<
+          "bytes_view prefers linear container access over object bytes",
+          &::test::bytes_view_prefers_linear_container_access> {};
+template<>
+struct jh::test::tiny_test::session<"test module test_pod_sys case 86">
+    : jh::test::tiny_test::session_definition<
+          "test module test_pod_sys case 86",
+          jh::test::tiny_test::test<"bytes_view prefers linear container access over object bytes">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 86"> registration_86{};
 } // namespace test

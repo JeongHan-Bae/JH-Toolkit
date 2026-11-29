@@ -151,7 +151,7 @@ entirely at compile time.
 
 ---
 
-## 🔁 Complete Compile-time Base64 Round-trip
+## Quick Start
 
 The following demonstrates the **full compile-time Base64 pipeline**:
 

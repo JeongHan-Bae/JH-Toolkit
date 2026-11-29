@@ -29,6 +29,26 @@ contract to `std::timed_mutex`, implemented using **OS-level named semaphores**.
 Instances are accessed exclusively through the `instance()` singleton.
 Copy and move operations are disabled to preserve global identity.
 
+## Quick Start
+
+```cpp
+#include <jh/ipc>
+
+#include <mutex>
+
+int main() {
+    using mutex_type = jh::ipc::process_mutex<"quick_start_lock">;
+    auto& mutex = mutex_type::instance();
+    {
+        std::lock_guard guard(mutex);
+        // Access process-shared state while holding the named mutex.
+    }
+    jh::ipc::process_mutex<"quick_start_lock", true>::unlink();
+}
+```
+
+Only the process that owns cleanup should call `unlink()` after all users have finished using the named object.
+
 ---
 
 ## 🎯 Standard Library Correspondence

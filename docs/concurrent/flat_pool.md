@@ -34,43 +34,8 @@ observing the ordering failure with a custom mutex. See the
 [pool platform note](overview.md#pool-platform-support) for the evidence and
 its limits.
 
----
-
-> ### Complexity and Storage Characteristics
->
-> `flat_pool` stores **values, control blocks, and indices** using `std::vector` or
-> vector-like contiguous data structures.
-> All internal memory regions grow monotonically and are reused in place, resulting
-> in **minimal fragmentation** and highly predictable access patterns.
->
-> Insertions write directly into contiguous storage. When a previously released slot
-> exists, the pool locates the next available position using a lightweight scan over
-> an occupation bitmap. Although this scan is *theoretically* amortized **O(log N)**,
-> in practice it degenerates into a sequence of simple `0/1` checks with excellent
-> branch predictability and cache locality.
->
-> Once the pool reaches a stable working size, it is expected **not to expand further**.
-> The intended usage pattern is:
->
-> * grow to a peak size,
-> * then continuously acquire and invalidate entries,
-> * reusing existing slots rather than allocating new ones.
->
-> Conceptually, this places `flat_pool` closer to an **arena + GC-style reuse model**
-> than to a classical associative container.
->
-> `flat_pool` stores values contiguously and is optimized for:
->
-> * pure or near-pure data objects,
-> * relatively large populations,
-> * frequent reuse rather than destruction,
-> * and cache-friendly, contiguous memory access.
->
-> Stored values must support the pool's copy or move operations. A movable
-> pointer wrapper can hold an immovable object. Released slots are reused.
-> `pointer_pool` constructs each object in a stable heap node and destroys it
-> when its last handle is released. Its handles use the configured mutex for
-> reference counts.
+The pool stores values and index state in contiguous backing containers. Released slots can be reused, while growth
+may relocate the backing storage; guard a dereference when concurrent operations can cause that relocation.
 
 ---
 
@@ -82,7 +47,7 @@ Object identity is defined **exclusively** by `Key`.
 * Hashing and equality are performed only on `Key`
 * Keys are accepted in cv/ref-qualified form and are **not retained** unless insertion succeeds
 
-Requirements for `Key`:
+For efficient use, choose a `Key` that is:
 
 * cheap to hash
 * cheap to compare
@@ -95,15 +60,6 @@ This enables **lookup-before-construction** and avoids provisional object creati
 and the value storage, each with its own instance. A custom implementation
 must supply the required cross-thread synchronization; the concept checks
 the lock interface but cannot prove its runtime behavior.
-
-The pool unit test injects a controllable RW mutex. It pauses the first value
-construction while both exclusive locks are held, observes the second
-acquisition attempting the index shared lock, and checks that both callers
-receive the same slot with one value construction. It also checks that the
-index and storage exclusive lock paths were reached.
-
----
-
 
 ---
 
@@ -504,7 +460,8 @@ auto p = pool.acquire(key);
 use(*p);   // safe
 ```
 
-`guard()` is **not required** and has no effect.
+`guard()` is not required for single-threaded dereferencing. Calling it still
+acquires the selected synchronization lock.
 
 ---
 
@@ -550,9 +507,8 @@ use(*p);
 
 even in single-threaded builds.
 
-* The performance cost is negligible
-* The code becomes future-proof
-* No behavioral change is introduced
+* The same guarded access pattern can be retained when the pool is used concurrently
+* The lock cost depends on the selected mutex and workload
 
 ---
 
@@ -692,17 +648,3 @@ Do **not** use `flat_pool` if:
 Use `pointer_pool` / `observe_pool` instead.
 
 ---
-
-## Summary
-
-> **`flat_pool` is a concurrent, key-addressed, GC-like object table with contiguous storage.**
-
-* Key defines identity
-* Value is constructed once
-* Handles behave like `shared_ptr`
-* Destruction is deferred
-* Slot reuse is preferred over churn
-* Concurrency is pool-controlled and deterministic
-
-This makes `flat_pool` ideal for **high-frequency deduplication**, **cache-friendly layouts**, and **platform-stable
-concurrency behavior**.

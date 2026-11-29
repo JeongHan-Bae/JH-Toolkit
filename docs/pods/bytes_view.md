@@ -16,11 +16,11 @@
 
 ## 🏷️ Overview
 
-`jh::pod::bytes_view` is a **POD-safe memory observation proxy**,
+`jh::pod::bytes_view` is a non-owning byte-range view,
 representing a typed, read-only view over an arbitrary contiguous memory region.
 
 It is composed of a **pointer and a byte length**, and provides
-safe reinterpretation, binary inspection, and optional reconstruction
+pointer/reference reinterpretation, binary inspection, and value reconstruction
 of trivially representable objects.
 
 Unlike `std::ranges::range`, it is **not an iterable container** —  
@@ -64,17 +64,20 @@ are relative to `data`,
 interpreting the memory as a **flat byte sequence**.
 
 ```cpp
-struct Header { uint16_t id; float value; };
+#include <cstddef>
+#include <cstdint>
+
+struct Header { std::uint16_t id; float value; };
 
 Header h{1, 2.5f};
 auto bv = jh::pod::bytes_view::from(h);
 
-auto val = bv.at<float>(sizeof(uint16_t)); // reinterpret offset +2
+auto val = bv.at<float>(offsetof(Header, value)); // live float subobject
 ```
 
 Offsets are counted in **bytes**, not in source object structure.  
-This design makes `bytes_view` predictable and portable
-for binary or protocol inspection.
+Use actual field offsets when observing a C++ object; padding depends on the
+target ABI.
 
 ---
 
@@ -94,53 +97,35 @@ concept trivial_bytes =
 | Property                | Required | Note                     |
 |-------------------------|----------|--------------------------|
 | Standard layout         | ✅        | Predictable field order  |
-| Trivially constructible | ✅        | Safe reinterpretation    |
-| Trivially copyable      | ❌        | Optional for observation |
-| Trivially destructible  | ❌        | Optional for observation |
+| Trivially constructible | ✅        | Required by this concept |
+| Trivially copyable      | ❌        | Not checked by this concept |
 
-> Allows inspection of memory that is layout-compatible
-> but not strictly POD (e.g., has custom destructor).
-
----
-
-### Example — Observing Non-POD Objects
-
-```cpp
-struct FileHandle {
-    int fd;
-    ~FileHandle() { puts("closed"); } // non-trivial destructor
-};
-FileHandle fh{3};
-
-auto view = jh::pod::bytes_view::from(fh);
-auto* ptr = view.fetch<int>(); // OK: safe byte-level observation
-```
-
-`FileHandle` cannot be cloned (not POD),
-but it can be observed safely as raw bytes.
+`trivial_bytes` checks the two listed traits. It does not check the lifetime or
+alignment of a target object at a requested offset.
 
 ---
 
-## 🧩 Safe Type Reinterpretation
+## 🧩 Type Reinterpretation
 
-`jh::pod::bytes_view` acts as a **safe reinterpretation proxy**,
-internally using `std::addressof()` and `std::launder()`
-to ensure all reinterpreted references are valid
-under modern C++ object model semantics.
+`at<T>()` reinterprets an address as a `const T&`; `fetch<T>()` returns a
+`const T*` wrapped in `expected`. Both borrow the underlying storage.
+`fetch<T>()` reports only null data and an out-of-range request. Callers
+must supply an address that satisfies the C++ alignment and object-lifetime
+requirements for accessing `T` and keep the storage valid while using the
+result. `std::launder` is used for pointer access; it cannot validate those
+conditions.
 
 ```cpp
 struct Vec2 { float x, y; };
 Vec2 v{1.0f, 2.0f};
 
 auto bv = jh::pod::bytes_view::from(v);
-auto& x = bv.at<float>();  // safe reinterpretation
-auto  c = bv.clone<Vec2>(); // POD copy
+auto& x = bv.at<float>();  // refers to the live x subobject
+auto  c = bv.clone<Vec2>(); // copies the complete view into a new value
 ```
 
-> ✅ Source and target must satisfy `trivial_bytes`.
-> ✅ `clone<T>()` additionally requires `T` to be `pod_like`
-> and the size to match exactly.  
-> ⚙️ All pointer laundering is automatic and constexpr-safe.
+`clone<T>()` has a different result: it copies the entire view into a new
+value and requires `cv_free_pod_like<T>` and an exact size match.
 
 ---
 
@@ -150,37 +135,28 @@ auto  c = bv.clone<Vec2>(); // POD copy
 |-------------------------------|-------------------------------------------|
 | **Pointer + length model**    | Describes raw memory, not a container.    |
 | **Non-owning**                | Never allocates or frees.                 |
-| **Safe reinterpretation**     | via `from()`, `at()`, `fetch()`.          |
+| **Borrowed reinterpretation** | `at()` returns a reference; `fetch()` returns a checked pointer. |
 | **Clone support**             | For `cv_free_pod_like` types only.        |
 | **Hashable**                  | Deterministic `std::size_t` content hash. |
 | **Constexpr (not consteval)** | Optimizable, not compile-evaluable.       |
-| **Endianness-stable**         | Operates on native raw bytes.             |
+| **Byte order**                | Observes the target's native representation. |
 
 ---
 
 ## 🔬 **API Breakdown — `jh::pod::bytes_view`**
 
-### 🧩 Example Types
+### Example type
 
 ```cpp
-// ✅ trivial_bytes: trivially laid out but not POD (has destructor)
-struct TrivialBytes {
-    double x;
-    std::uint64_t y;
-    ~TrivialBytes() { puts("~TrivialBytes"); }
-};
+#include <cstdint>
 
-// ✅ cv_free_pod_like: fully trivial and POD
 struct PlainPod {
     std::uint64_t a;
     double b;
 };
 ```
 
-| Type           | Layout              | `trivial_bytes` | `pod_like` | `cv_free_pod_like` | Observable | Cloneable |
-|----------------|---------------------|-----------------|------------|--------------------|------------|-----------|
-| `TrivialBytes` | `double + uint64_t` | ✅               | ❌          | ❌                  | ✅          | ❌         |
-| `PlainPod`     | `uint64_t + double` | ✅               | ✅          | ✅                  | ✅          | ✅         |
+`PlainPod` satisfies both `trivial_bytes` and `cv_free_pod_like`.
 
 ---
 
@@ -196,15 +172,15 @@ Creates a read-only byte view of a trivially laid-out object.
 
 | Aspect     | Description                                                    |
 |------------|----------------------------------------------------------------|
-| Constraint | `T` must satisfy `trivial_bytes`.                              |
-| Behavior   | Produces `{ std::as_bytes(&obj), sizeof(T) }`.                 |
+| Constraint | `T` satisfies `trivial_bytes` and is not a `linear_container`. |
+| Behavior   | Produces a byte pointer to `obj` and `sizeof(T)`.            |
 | Lifetime   | The view must not outlive the referenced object (no dangling). |
 
 **Example:**
 
 ```cpp
-TrivialBytes t{3.14, 42};
-auto bv = jh::pod::bytes_view::from(t); // observation only
+PlainPod p{42, 3.14};
+auto bv = jh::pod::bytes_view::from(p);
 ```
 
 ---
@@ -235,6 +211,26 @@ auto bv = jh::pod::bytes_view::from(buf, 4); // 16-byte observation
 
 ---
 
+### `from(const C& container)`
+
+For a `linear_container`, `from()` views the elements selected by its data and
+size accessors. It uses the existing `linear_status` precedence: ADL
+`get_data`/`get_size`, then `data`/`len` fields, then `data()`/`size()` methods.
+This container path also takes precedence when `C` itself is trivial.
+
+```cpp
+std::vector<std::uint8_t> bytes{1, 2, 3};
+auto byte_view = jh::pod::bytes_view::from(bytes); // 3 element bytes
+
+std::string text{"abc"};
+auto text_view = jh::pod::bytes_view::from(text); // 3 character bytes
+```
+
+The view borrows the container's element storage, so the container must keep
+that storage valid during use. Unused capacity is excluded.
+
+---
+
 ### 🔬 `at()`
 
 ```cpp
@@ -249,7 +245,7 @@ Reinterpret a subregion of the view as a `const T&`.
 |------------|--------------------------------------------------------------------|
 | Constraint | `T` must satisfy `trivial_bytes`.                                  |
 | Bounds     | **Unchecked** — caller must ensure `offset + sizeof(T) <= size()`. |
-| UB         | Out-of-bounds access results in undefined behavior.                |
+| Caller preconditions | The range is valid and the address contains a live, properly aligned `T`. |
 
 **Example:**
 
@@ -270,13 +266,15 @@ fetch(std::size_t offset = 0) const noexcept;
 
 **Purpose:**
 Bounds-checked variant of `at()`. Check the expected before reading `value`.
+The result checks only the byte range and null pointer; it cannot verify the
+target object's alignment or lifetime.
 
 | Aspect     | Description                                         |
 |------------|-----------------------------------------------------|
 | Constraint | `T` must satisfy `trivial_bytes`.                   |
 | Success    | `value` contains the pointer.                         |
 | Failure    | `out_of_bounds` or `null_data`.                       |
-| UB         | Never — always safe.                                |
+| Caller preconditions | The address contains a live, properly aligned `T`. |
 
 **Example:**
 
@@ -287,12 +285,6 @@ if (result)
 ```
 
 ---
-Exactly — excellent point.
-That detail belongs to the **semantic note** section of `clone()` because it clarifies an *advanced but safe* capability of the reinterpretation model.  
-Here’s the updated, clean, final version of the `clone()` section (and its adjacent summary table) that correctly documents that feature.
-
----
-
 ### 🔬 `clone()`
 
 ```cpp
@@ -321,30 +313,30 @@ if (result) {
 }
 ```
 
-**Advanced Semantics:**
-`clone()` can also safely reinterpret *nested POD aggregates*
-as long as both source and target are `cv_free_pod_like`
-and the total byte size matches.
+`clone<T>()` reads from the first byte of the view and succeeds only when the entire view length equals `sizeof(T)`.
+It creates a new `T` and copies those bytes into it. The source bytes must remain accessible during the copy and form
+a valid representation of the target type. The original source object need not still exist. Equal size alone does not
+establish representation compatibility.
 
-For example:
+For a cross-type clone with a documented matching layout:
 
 ```cpp
-// Source: nested pairs
-jh::pod::array<jh::pod::pair<int, int>, 4> a{};
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 
-// Clone as a flat array of 8 ints (same total size)
-auto flat = jh::pod::bytes_view::from(a)
-               .clone<jh::pod::array<int, 8>>();
+using source_type = jh::pod::pair<std::uint32_t, std::uint32_t>;
+using target_type = jh::pod::array<std::uint32_t, 2>;
+static_assert(sizeof(source_type) == sizeof(target_type));
+static_assert(offsetof(source_type, second) == sizeof(std::uint32_t));
+
+alignas(target_type) std::byte storage[sizeof(target_type)]{};
+{
+    source_type source{17, 29};
+    std::memcpy(storage, &source, sizeof(source));
+}
+auto flat = jh::pod::bytes_view{storage, sizeof(storage)}.clone<target_type>();
 ```
-
-This works because `jh::pod::pair` and `jh::pod::array` are both trivially representable,
-so their internal memory layout is byte-compatible and deterministic.
-
-**Safety:**
-
-* Only valid when both layouts are trivially representable.  
-* No pointer, reference, or padding-sensitive members.  
-* Still subject to `sizeof(T) == size()`.
 
 ---
 
@@ -397,61 +389,6 @@ auto h2 = bv.hash(jh::meta::c_hash::xxhash64);
 
 ---
 
-### 🔬 Memory Boundary Summary
-
-| Function  | Bounds Checked | UB Possible | Return on Failure |
-|-----------|----------------|-------------|-------------------|
-| `from()`  | —              | ❌           | —                 |
-| `at()`    | ❌              | ✅           | UB                |
-| `fetch()` | ✅              | ❌           | `error_code`      |
-| `clone()` | ✅              | ❌           | `error_code`      |
-
----
-
-## 🧩 Construction and Access
-
-```cpp
-auto bv1 = jh::pod::bytes_view::from(my_pod);
-auto bv2 = jh::pod::bytes_view::from(buffer, count);
-
-auto& hdr = bv1.at<MyHeader>(0);   // unchecked
-auto ptr = bv2.fetch<MyHeader>(); // check before reading ptr.value()
-auto obj = bv1.clone<MyStruct>(); // check before reading obj.value()
-```
-
----
-
-## 🧠 Conceptual Rules
-
-| Function           | Concept            | Purpose                                 |
-|--------------------|--------------------|-----------------------------------------|
-| `from()`           | `trivial_bytes`    | Build view from trivially laid-out data |
-| `at()` / `fetch()` | `trivial_bytes`    | Safe reinterpretation by offset         |
-| `clone()`          | `cv_free_pod_like` | Reconstruct POD object from bytes       |
-
-Observation and reconstruction are **separated**:  
-`bytes_view` describes layout, not ownership or lifetime.
-
----
-
-## ⚠️ Safety and Limitations
-
-| Constraint              | Enforcement                       |
-|-------------------------|-----------------------------------|
-| Memory lifetime         | Caller-managed                    |
-| consteval               | ❌ not allowed                     |
-| Clone size mismatch     | Returns `size_mismatch`            |
-| Out-of-bounds `at()`    | Undefined behavior                |
-| Out-of-bounds `fetch()` | Returns `out_of_bounds`            |
-| Endianness              | Native byte order                 |
-| Ownership               | Non-owning, no destructor         |
-
-All methods are `constexpr` for optimization,
-but none may be used in `consteval` evaluation
-due to internal use of `reinterpret_cast` and `launder()`.
-
----
-
 ## 🧩 Example — Binary Inspection
 
 ```cpp
@@ -473,32 +410,9 @@ int main() {
 
 ---
 
-## 🧩 Integration Notes
+## Integration notes
 
-* Serves as a **reinterpretation-safe, read-only memory descriptor**.  
-* Ideal for low-level binary protocols, serialization, and inspection.  
-* Can interoperate with `bitflags`, `array`, or `optional`.  
-* Has no STL dependency or hidden state.  
-* Provides debug-friendly printing and deterministic hashing.
-* `constexpr` members cannot execute in `consteval` contexts —
-  this is a **safety boundary**, not a limitation.  
-  Functions such as `from()`, `at()`, and `clone()`
-  are declared `constexpr` purely for optimization and inlining benefits,
-  not for compile-time evaluation.
-
-> 🧩 **Static Analysis Note**  
-> Attempting to use these reinterpretation functions inside `consteval` contexts
-> (e.g., constant expressions or compile-time object construction)
-> will be **flagged by clangd’s static analysis**.
->
-> Editors such as **CLion**, **VSCode**, or any IDE powered by clangd
-> can detect and highlight such misuse instantly — before compilation.  
-> This behavior is **intentional and correct**,
-> as it defines the safe boundary between compile-time and runtime reinterpretation.
->
-> Do not treat these diagnostics as errors of design:  
-> they represent **clangd’s enforcement of semantic safety**,
-> ensuring `bytes_view` stays within the valid, defined subset of POD reinterpretation.
+`bytes_view` borrows the supplied memory. The caller keeps that memory valid for every view operation. Debug printing is provided separately by `<jh/pods/stringify.h>`; use the dedicated serialization codecs when a stable interchange format is required.
 
 ---
 
@@ -556,30 +470,3 @@ printing support requires the `stringify` header.
 > [`jh::serio::base64::encode`](../serialize_io/base64.md) directly.
 
 ---
-
-
-## 🧠 Summary
-
-| Aspect      | Description                             |
-|-------------|-----------------------------------------|
-| Category    | POD memory proxy                        |
-| Ownership   | Non-owning                              |
-| Model       | Pointer + byte length                   |
-| Observation | `trivial_bytes`                         |
-| Clone       | `cv_free_pod_like` only                 |
-| Hashing     | Runtime-only (constexpr, not consteval) |
-| Evaluation  | `constexpr` (for optimization only)     |
-| ABI         | Deterministic 2-field POD layout        |
-| Printing    | Base64 literal (debug only)             |
-
----
-
-> 📌 **Design Philosophy**
->
-> `jh::pod::bytes_view` provides a **safe, constexpr-optimized runtime reinterpretation layer**
-> for arbitrary binary data.  
-> It intentionally avoids compile-time semantics such as `consteval` evaluation or symbolic hashing,
-> ensuring strict runtime boundaries and predictable ABI behavior.  
->
-> Its Base64 printing, hashing, and reinterpretation tools
-> make it the foundation for deterministic, POD-stable memory inspection and serialization.

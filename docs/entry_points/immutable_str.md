@@ -6,9 +6,10 @@
 #include <jh/immutable_str>
 ```
 
-## Examples
+## Quick Start
 
-- [`examples/example_immutable_str.cpp`](../../examples/example_immutable_str.cpp)
+- [Construct immutable text](../core/immutable_str.md#quick-start)
+- [Choose trimming policy and shared handles](../core/immutable_str.md#policy-specializations-and-migration)
 
 ## Entry Header
 

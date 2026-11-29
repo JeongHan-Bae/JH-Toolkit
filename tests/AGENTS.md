@@ -11,6 +11,16 @@ workflow recommended to users, including the boundary conditions of that
 workflow. Keep the component's own edge cases in TDD; use BDD to demonstrate
 that the recommended combination remains safe with concrete inputs and results.
 
+## Byte access in tests
+
+Do not use bare `reinterpret_cast` in tests. When a test needs to observe or
+reinterpret bytes from an object or a linear container, use the public
+`jh::pod::bytes_view` API. Construct the view with `from()`, then use
+`at()`, `fetch()`, or `clone()` according to whether the test needs a borrowed
+reference, a checked pointer, or a copied POD value. For a linear container,
+`from(container)` uses its data and size accessors, so the test does not need
+to cast its element pointer. Public API users can follow the same pattern.
+
 ## Concurrent behavior
 
 Test a specific interleaving with explicit synchronization such as a latch,

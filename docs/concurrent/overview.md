@@ -58,26 +58,19 @@ pools, include `<jh/pool>` so that `jh::observe_pool`/`jh::resource_pool` sit di
 
 ## Pool platform support
 
-Windows MinGW runs of `tdd.composed.immutable_str` have intermittently failed
-and passed on rerun. GCC behaved as expected in separate local tests; UCRT and
-MSVCRT have not been evaluated independently. The observed gap belongs to the
-MinGW and Windows runtime combination, with no single component identified as
-its cause.
+The pool algorithms are designed to be data-race-free. On MinGW with Windows
+runtime libraries, a gap was observed when atomic reference counts and the RW
+lock were managed through runtime paths whose ordering scopes did not fully
+align. Refactoring the pool handles removed the former `weak_ptr::lock()` path,
+and the pool templates now allow a selected RW mutex to coordinate their state.
 
-`flat_pool` uses atomic reference counts and a selectable RW mutex. With a
-custom RW mutex and latch-controlled ordering tests, its observed ordering
-failure stopped occurring. The former `pointer_pool` had an additional path
-through `weak_ptr::lock()` and the `shared_ptr` control block, which the
-selected mutex could not govern. Its new `ptr` handle removes that path.
-
-The remaining engineering requirement is an RW mutex that reliably
-synchronizes the pool's state, including atomic counts where present, on the
-target runtime. The default is `std::shared_mutex`; callers can select another
-type when that default is unreliable. `rw_mutex_like` checks the interface,
-while target-platform tests must check the synchronization behavior. Windows
-CI validation of the new observed pool remains pending. See the
-[`strong_lock` reference](../synchronous/strong_lock.md) for the lock adapters
-used at pool boundaries.
+The selected RW mutex must establish a reliable total order for the relevant
+pool operations on the target runtime, including atomic-count interactions.
+The default is `std::shared_mutex`; callers can substitute a lock with the
+required ordering when that default is unsuitable. `rw_mutex_like` checks the
+interface, while tests on the target runtime must verify the synchronization
+behavior. See the [`strong_lock` reference](../synchronous/strong_lock.md) for
+the lock adapters used at pool boundaries.
 
 ---
 

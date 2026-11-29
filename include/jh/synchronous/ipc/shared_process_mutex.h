@@ -66,45 +66,11 @@
  * </ul>
  * </p>
  *
- * <h4>Important note (Windows privilege requirement)</h4>
- * <p>
- * Because access to <code>Global&bsol;&bsol;</code> objects requires administrative rights on Windows,
- * both <code>process_counter</code> and <code>process_cond_var</code> must be initialized
- * under elevated privilege. Consequently, any component that depends on them &mdash;
- * including <code>shared_process_mutex</code> &mdash; must be executed as an <b>Administrator</b>.
- * </p>
- * <p>
- * This restriction does <strong>not</strong> apply to POSIX systems.
- * </p>
- *
- * <h4>Testing and validation</h4>
- * <p>
- * On Windows, we built the library under the <b>URT64</b> toolchain and verified execution
- * in the <b>native PowerShell environment</b>. The IPC primitives were confirmed to function
- * correctly across processes in the same session.
- * </p>
- * <p>
- * Note that <b>MSYS2 (URT64)</b> environments typically run under <em>root-equivalent privilege</em>,
- * meaning CI environments may fail to detect privilege-related issues.
- * </p>
- * <p>
- * As of the current implementation:
- * <ul>
- *   <li><code>process_mutex</code> (semaphore-based) &mdash; operates correctly under <b>normal privilege</b>.</li>
- *   <li><code>process_counter</code> and <code>process_cond_var</code> (shared-memory-based) &mdash; require
- *       <b>administrator privilege</b> for creation and access.</li>
- * </ul>
- * Consequently, <code>shared_process_mutex</code> on Windows functions correctly only
- * when executed under administrative rights.
- * </p>
- *
- * <h4>Design stance</h4>
- * <p>
- * In the <b>jh-toolkit IPC model</b>, Windows is treated as a <b>second-class citizen</b>:
- * parity of semantics with POSIX is ensured, but the privilege requirement remains unavoidable.
- * Therefore, when using <code>shared_process_mutex</code> for inter-process read/write coordination
- * on Windows, administrative rights are mandatory.
- * </p>
+ * <h4>Windows IPC requirements</h4>
+ * <p>Creating the <code>Global&bsol;&bsol;</code> objects used by the component
+ * can require elevated privileges under the Windows API permission model.
+ * The <code>process_cond_var</code> notification behavior also differs from POSIX;
+ * consult its API documentation when building protocols around notifications.</p>
  *
  * <h3>Design guarantees</h3>
  * <ul>

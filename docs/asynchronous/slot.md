@@ -16,6 +16,9 @@
 
 ## 🏷️ Overview
 
+The [planned lock-selection change](slot_plan.md) is future work and does not
+alter the current API described here.
+
 The **slot–listener–signal** system is a **coroutine-based abstraction for
 eager, time-sensitive signal handling**.
 
@@ -274,7 +277,7 @@ Listener switching represents **explicit state transitions**.
 
 ---
 
-## 🧩 Example — Eager Signal Handling with `slot`
+## Quick Start
 
 This example demonstrates a **time-sensitive signal–slot setup** where:
 

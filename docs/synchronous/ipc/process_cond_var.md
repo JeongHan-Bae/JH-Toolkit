@@ -180,7 +180,7 @@ Behavior is **deterministic and close to pthread semantics**.
 ### Windows / MSYS2
 
 * Backed by a named `Event` object in the `Global\\` namespace.
-* Requires **Administrator privilege** to create or open.
+* Creating the named object can require elevated privileges under the Windows API permission model.
 * No true broadcast primitive exists:
 
     * `notify_all()` is simulated by setting the event for ~1 ms.
@@ -191,26 +191,13 @@ Behavior is **deterministic and close to pthread semantics**.
 
 ---
 
-## ⚠️ Windows Usage Policy
+## Windows notification boundary
 
-In the **jh-toolkit IPC model**, Windows is treated as a **second-class platform**:
-
-* The API is available.
-* Basic signaling works.
-* Exact semantics (especially broadcast behavior) are **not guaranteed**.
-
-### Recommendation
-
-* **MinGW / MSYS2 + GCC**:
-  Suitable **only for prototype development** and validation.
-* **Production target on Windows**:
-  Use **WSL2 + GCC** to obtain POSIX semantics and deterministic behavior.
-
-This recommendation applies equally to:
-
-* `process_cond_var`
-* [`process_counter`](process_counter.md)
-* Other shared-memory–based IPC primitives
+The Windows implementation preserves the API shape, but a named event cannot report how many waiting processes a
+notification reached. `notify_all()` sets the event for approximately 1 ms and then resets it; the library cannot
+guarantee that a requested number of waiters wake during that interval. This limitation belongs to the Win32 primitive
+used here. Providing POSIX-style counted notification would require a separate coordination protocol rather than a
+small wrapper around the OS API. For the broader platform distinction, see the [IPC module overview](overview.md#windows-ipc-scope).
 
 ---
 
@@ -258,5 +245,4 @@ The destructor never mutates the namespace.
 * Semantics correspond to `std::condition_variable`, extended across processes.
 * Naming is validated at compile time via `ipc_limits`.
 * POSIX provides strong, deterministic behavior.
-* Windows provides **API-level compatibility only**.
-* For production-grade behavior on Windows, **WSL2 + GCC is recommended**.
+* Windows provides the same API shape with the notification boundary described above.

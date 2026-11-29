@@ -16,9 +16,8 @@
 
 ## 🏷️ Overview
 
-`jh::pod::tuple<Ts...>` is a **true POD-based variadic tuple** that
-behaves like `std::tuple` while maintaining strict **POD layout**,
-**constexpr safety**, and **zero overhead**.  
+`jh::pod::tuple<Ts...>` is a POD-compatible variadic tuple with structured
+bindings, tuple-like access, and a standard-layout representation.
 
 It supports:
 
@@ -76,7 +75,7 @@ jh::pod::tuple<int, float> t{{ {7}, {{3.14f}, {}} }};
 ### 💡 Notes
 
 * Elements are **directly copied**, not reference-wrapped.  
-* Works across all compilers; portable alternative to nested aggregate init.  
+* Prefer this helper across the supported toolchains instead of relying on direct aggregate initialization.
 * GCC ≤ 13 may reject `tuple<int, float>{7, 3.14f}` — prefer `make_tuple()`.
 
 ---
@@ -126,46 +125,7 @@ int main() {
 | `auto& [a, b] = t;`       | by reference | Modifiable elements. |
 | `const auto& [a, b] = t;` | read-only    | Immutable access.    |
 
-Semantics are identical to `std::tuple` but preserve strict POD layout.
-
----
-
-## 🧭 Design Philosophy & Principles
-
-Starting with **v1.3.4**, `jh::pod::tuple` became a **true compositional POD** type,
-replacing the transitional version formerly in `tools.h`.  
-
-* Achieves `std::tuple`-like usability through **composition**, not inheritance.  
-* Each element resides in a deducible aggregate (`tuple_field<I, T>`).  
-* Compilers can often optimize `get<I>(t)` into a fixed offset load.  
-* Layout is identical to a hand-written POD struct with unnamed sequential fields.  
-
-> 🧠 Conceptually:
->
-> ```cpp
-> struct { int x; float y; };
-> ```
->
-> and
->
-> ```cpp
-> jh::pod::tuple<int, float>;
-> ```
->
-> have the same memory layout —
-> the only difference is that tuple fields are accessed by **index**, not name.
-
-### 💡 ADL Access Rule
-
-Use **`get<I>(tuple)`**, not `.get<I>()`.  
-All accessors are free functions resolved by ADL.  
-
-### 🔹 Value vs Reference Unpacking
-
-* `auto` / `const auto&` → by value (safe, immutable)
-* `auto&` → by reference (modifiable)
-
-No unsafe aliasing or `const_cast` is possible — all bindings are safe and constexpr-valid.
+Structured bindings expose the corresponding stored values or references.
 
 ---
 
@@ -205,23 +165,9 @@ They are weakly linked and can be safely overridden if desired.
 
 ## 🚀 Performance Notes
 
-* Memory layout identical to `{T0 a; T1 b; T2 c; ...}`
 * Fully trivial, standard-layout, and `memcpy`-safe
 * No heap, RTTI, or virtual dispatch
-* Access optimizes to compile-time offsets
-* Ideal for serialization, I/O, and embedded systems
-
----
-
-## ⚠️ Initialization Notes
-
-| Compiler          | Behavior                              | Recommended form              |
-|-------------------|---------------------------------------|-------------------------------|
-| **Clang ≥ 15**    | Accepts direct `{}` init              | ✅ `tuple<int,float>{7,3.14f}` |
-| **GCC ≤ 13**      | May reject as "too many initializers" | ✅ use `make_tuple()`          |
-| **All compilers** | Aggregate-safe with nested braces     | ✅ portable but verbose        |
-
-Prefer `jh::pod::make_tuple()` for clarity and portability.
+* Index-based access to aggregate fields
 
 ---
 
@@ -255,7 +201,7 @@ Element-wise equality; both are `constexpr` and trivially inlined.
 |--------------------|------------------------------------|
 | Category           | Variadic POD aggregate             |
 | Layout             | Trivial, standard layout           |
-| ABI                | Deterministic and portable         |
+| ABI                | Determined by the target toolchain |
 | Access             | `get<I>(tuple)` (ADL)              |
 | Construction       | `make_tuple()` / aggregate init    |
 | Structured binding | Supported (Clang, GCC)             |
@@ -271,5 +217,4 @@ Element-wise equality; both are `constexpr` and trivially inlined.
 > with deterministic, fully trivial memory layout.  
 >
 > Its **Pythonic printing style** provides clear, readable debugging output,
-> unifying the behavior of all POD containers in the toolkit.  
-
+> unifying the behavior of all POD containers in the toolkit.

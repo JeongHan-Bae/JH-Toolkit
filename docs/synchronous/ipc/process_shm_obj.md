@@ -22,22 +22,18 @@ _`IPC` stands for **InterProcess Coordination**_
 `jh::sync::ipc::process_shm_obj<"name", T, HighPriv>` is a **cross-process shared-memory container**
 that stores **one instance of a POD-like data structure `T`** in an OS-named shared-memory region.
 
-This is the **only IPC primitive in the system that actually shares user data**.
-
-All other IPC components (`process_mutex`, `process_counter`, `process_cond_var`) exist solely to
-**coordinate access**, not to hold application state.
+It holds an application-defined record; `process_counter` separately holds a fixed numeric state.
 
 * All participating processes map the **same physical memory**.
 * Synchronization is **explicit and mandatory**.
-* No constructors, destructors, or object lifetime semantics are involved.
+* The mapped type must satisfy the documented POD-like constraints.
 
 ---
 
 ## 🎯 Standard Library Correspondence
 
-`process_shm_obj<T>` is the **InterProcess Coordination analogue** of:
-
-> **`std::atomic<T>` for trivially copyable types**
+`std::atomic<T>` is a useful comparison for shared state, but `process_shm_obj<T>` does not provide atomic loads or
+stores of `T`. Callers use the inter-process mutex for a consistent snapshot.
 
 ### Conceptual mapping
 
@@ -46,106 +42,16 @@ All other IPC components (`process_mutex`, `process_counter`, `process_cond_var`
 | Scope      | Single process                 | Multiple processes             |
 | Storage    | Process-local memory           | OS-named shared memory         |
 | Atomicity  | Implicit (lock-free or locked) | Explicit (inter-process mutex) |
-| Size limit | Often ≤ 64 bits                | Arbitrary POD size             |
 | Lifetime   | Object lifetime                | OS-managed                     |
 | Identity   | Per-instance                   | Per-name (singleton)           |
 
-Important clarification:
-
-> **For `sizeof(T) > 64 bits`, most STL implementations already use locks internally.**
-> `process_shm_obj` makes this explicit, portable, and cross-process.
-
-
-
 ---
 
-## Philosophy — Engineering-Oriented Data Modeling
+## Optional business model
 
-This system follows a **strict engineering model** rather than an object-sharing or messaging model.
-
-The core assumption is that **shared state is finite, enumerable, and explicitly named**.
-Under this assumption, the problem is not "communication", but **coordination of state visibility**.
-
----
-
-### Entity, DTO, and Data Separation
-
-The design preserves a well-established interaction pattern commonly used in database-backed systems:
-
-```
-Entity  ↔  DataDTO  ↔  Data
-```
-
-Each layer has a distinct responsibility:
-
-* **Entity**
-  Represents business logic and domain behavior.
-  Entities never interact with shared memory or storage directly.
-
-* **DataDTO (Data Transfer Object)**
-  A process-local representation constructed from raw data.
-  DTOs may enforce invariants, perform validation, hold STL containers, and express meaning.
-
-* **Data**
-  A pure data representation with no behavior, ownership, or invariants.
-  It is fully copyable and describes state only.
-
-This separation is intentional and fundamental.
-
----
-
-### Data Lives Where It Is Managed
-
-In traditional architectures, the **Data layer is managed by a database**.
-In this system, the Data layer is managed directly by the **operating system**.
-
-Shared memory replaces the database **only as a storage substrate**, not as a semantic system:
-
-* No object lifetimes
-* No ownership graphs
-* No queries
-* No implicit transactions
-
-The operating system provides naming, mapping, and visibility — nothing more.
-
----
-
-### Coordination, Not Communication
-
-The system does not model message exchange or streaming data.
-
-Instead, it models **state publication and observation**:
-
-* Writers publish complete state updates
-* Readers observe consistent snapshots
-* Synchronization is explicit
-* Meaning is reconstructed locally
-
-This mirrors how database records are read into DTOs and then interpreted by entities —
-with shared memory acting as an **OS-level data store**.
-
----
-
-### Engineering Consequences
-
-This model yields predictable properties:
-
-* Minimal shared state
-* Short lock duration
-* Clear failure modes
-* No cross-process object semantics
-* Stable evolution of data layouts
-
-Most importantly, it avoids treating shared memory as an object system.
-
----
-
-### Guiding Principle
-
-> **Shared memory holds data, not meaning.
-> Meaning belongs to the process that reads it.**
-
-This principle governs the entire design.
+An application may copy a locked POD snapshot into a process-local DTO, validate it there, and keep domain behavior in
+a separate object. This is one way to keep the shared-memory record small; it is an application design choice, not a
+requirement of `process_shm_obj`.
 
 ---
 
@@ -162,11 +68,11 @@ This means:
 * Trivially copyable
 * Trivially constructible and destructible
 * Standard layout
-* **No `const` or `volatile` anywhere in the object**
-* No hidden invariants, RTTI, or ownership
+* `T` itself has no top-level `const` or `volatile` qualifier
 
-If any field is `const` or `volatile`, **the type is not a valid POD**
-and **`process_shm_obj` will not instantiate**.
+The concept checks these type traits and top-level qualifiers. It does not
+validate application-level invariants or whether nested fields are suitable
+for sharing between processes.
 
 See: [`jh::pod::cv_free_pod_like`](../../pods/pod_like.md#cv_free_pod_liket)
 
@@ -261,7 +167,7 @@ These **do not synchronize**.
 
 ---
 
-### Explicit locking (required for writes)
+### Explicit locking for concurrent access
 
 ```cpp
 auto& shm = process_shm_obj<"state", T>::instance();
@@ -279,16 +185,9 @@ auto& shm = process_shm_obj<"state", T>::instance();
 
 ---
 
-### Read-side visibility
+### Read-side snapshot
 
-Before reading shared data written by other processes:
-
-```cpp
-process_shm_obj<"state", T>::flush_acquire();
-auto snapshot = shm.ref();
-```
-
-or
+When a read can overlap a write, take the same lock before copying:
 
 ```cpp
 T snapshot;
@@ -298,65 +197,9 @@ T snapshot;
 }
 ```
 
----
-
-## 🧠 Usage Philosophy — Data, DTO, Object Separation
-
-This is the **central design philosophy** of `process_shm_obj`.
-
-### 1️⃣ Data (Shared Memory)
-
-* Stored in `process_shm_obj<T>`
-* Pure POD
-* No behavior
-* No ownership
-* No invariants
-
-This is **raw shared state**.
-
----
-
-### 2️⃣ DTO (Process-local Interpretation)
-
-Each process may define its own **Data Transfer Object**:
-
-```cpp
-struct DataDTO {
-    explicit DataDTO(const SharedData& d);
-    void transform();
-};
-```
-
-* Constructed from shared data
-* Lives in process-local memory
-* May use STL, pointers, views, invariants
-
----
-
-### 3️⃣ Object / Logic Layer
-
-Application logic operates on DTOs or objects:
-
-* Locks shared data
-* Copies into DTO
-* Releases lock
-* Computes locally
-* Locks again (if needed)
-* Writes back POD
-
-This separation ensures:
-
-* Minimal lock duration
-* Clear ownership
-* Deterministic behavior
-* No cross-process object semantics
-
----
-
-### Design rule
-
-> **Shared memory holds bytes, not meaning.**
-> Meaning is reconstructed locally, per process.
+`flush_acquire()` is available for a caller-defined publication protocol that
+already prevents concurrent modification. The fence by itself cannot make the
+ordinary `T` read into an atomic snapshot.
 
 ---
 
@@ -374,16 +217,12 @@ This separation ensures:
 
 * `CreateFileMapping` + `MapViewOfFile`
 * Uses `Global\\` namespace
-* Requires **Administrator privilege**
+* Creating the named object can require elevated privileges under the Windows API permission model
 
 ---
 
-## ⚠️ Windows Usage Policy
-
-* **MinGW / MSYS2 + GCC**
-  Prototype development only.
-* **Production on Windows**
-  Use **WSL2 + GCC**.
+For the distinction between compiler support and IPC operating-system behavior, see the
+[IPC module overview](overview.md#windows-ipc-scope).
 
 ---
 
@@ -417,84 +256,20 @@ process_shm_obj<"name", T, true>
 
 ---
 
-## Usage Philosophy — Locking vs. Visibility
+## Read and write coordination
 
-__Fundamental principle__: **All locking should be inside an RAII guard and alive only in a local scope.**
-
-### Write Side (Mandatory Locking)
-
-All **writes must be synchronized**.
-
-A writer **must acquire the process mutex**, perform a **complete update**, issue
-`flush_release()`, and only then release the lock.
-
-Writes are expected to be **logically atomic** at the POD level:
-
-* Read current state via `ref()` / `ptr()`
-* Modify a temporary POD value
-* Assign the full value back to shared memory
-
-This guarantees that each write is **published as a whole**.
-
----
-
-### Read Side (Optional Locking)
-
-Readers **will never observe a "half-written" state** as long as:
-
-* Writers follow the rule above
-* Reads occur **after** a completed `flush_release()`
-
-If the system is **loosely coupled** and readers can tolerate **stale data**:
-
-* Readers may skip locking
-* Readers should call `flush_acquire()` before reading
-
-This provides **maximum throughput** with well-defined semantics:
-a reader observes **some complete version**, not necessarily the latest one.
-
----
-
-### When Readers Should Lock
-
-Readers **should acquire the lock** if:
-
-* Reads and writes are both frequent **and**
-* Readers are few **or**
-* A consistent, up-to-date snapshot is required
-
-Locking readers trades throughput for **stronger temporal guarantees**.
-
----
-
-### Custom Protocols
-
-Advanced users may implement custom schemes, such as:
-
-* Versioned reads
-* Seqlock-style protocols
-* CAS-like update patterns
-
-`process_shm_obj` provides **explicit visibility primitives**. Custom protocols
-must define when writers publish changes and when readers observe them.
-
----
-
-### Design Principle
-
-> Locks define *who may modify*.
-> Flush defines *what others may observe*.
+Use the inter-process lock around writes and reads that may overlap writes. A reader can then copy a complete snapshot
+while holding the lock. Call `flush_release()` before unlocking after a write; `flush_acquire()` can participate in a
+caller-defined visibility protocol, but a fence alone does not protect an ordinary `T` from concurrent modification or
+guarantee the newest version.
 
 ---
 
 ## Summary
 
 * `process_shm_obj<T>` is the **authoritative shared-data primitive**.
-* Corresponds to `std::atomic<T>` for POD-like types.
+* Stores an application-defined POD-like value in named shared memory.
 * Explicit locking is **required and intentional**.
 * POD rules are **compile-time enforced**.
 * Cross-process semantics require **self-discipline**.
-* Data, DTO, and Object layers are **explicitly separated**.
-
-> **Shared memory is not an object system.**
-> It is a byte substrate on which disciplined systems are built.
+* A process-local DTO is an optional application design choice.

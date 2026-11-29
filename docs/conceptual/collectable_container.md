@@ -37,6 +37,17 @@ Thus, `collectable_container_for` ensures that `collect`
 always has a valid, deterministic construction path —
 either direct or incremental — depending on what the container supports.
 
+## Example
+
+```cpp
+#include <jh/concepts>
+
+#include <vector>
+
+static_assert(jh::concepts::collectable_container_for<
+    std::vector<int>, std::vector<int>>);
+```
+
 ---
 
 ## 🔹 Collection Modes

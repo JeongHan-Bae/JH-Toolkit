@@ -28,6 +28,23 @@ It implements both:
 All functions are **header-only**, **constexpr-verified**, and
 throw **clear, standard exceptions** on malformed input.
 
+## Quick Start
+
+```cpp
+#include <jh/serio>
+
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+int main() {
+    const std::vector<std::uint8_t> bytes{'H', 'i'};
+    const auto encoded = jh::serio::base64::encode(bytes.data(), bytes.size());
+    const auto decoded = jh::serio::base64::decode(encoded);
+    std::cout << encoded << ' ' << decoded.size() << '\n';
+}
+```
+
 ---
 
 ## 🌍 Overview

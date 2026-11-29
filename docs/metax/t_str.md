@@ -73,12 +73,12 @@ template instantiation time.
 | **Compile-time hashing**        | FNV-1a, DJB2, SDBM, Murmur64, xxHash64                       |
 | **Compile-time transformation** | Uppercase, lowercase, case flipping                          |
 | **Safe concatenation**          | constexpr concatenation with a global 16 KB limit            |
-| **Byte bridging**               | Explicit, zero-overhead conversion to/from byte arrays       |
-| **Zero runtime cost**           | No allocation, no hidden state, no runtime checks            |
+| **Byte bridging**               | Explicit conversion to/from byte arrays                      |
+| **Compile-time use**            | Validation completes during constant evaluation              |
 
 ---
 
-## 📦 Basic Usage
+## Quick Start
 
 ### Using `TStr` as a template parameter
 

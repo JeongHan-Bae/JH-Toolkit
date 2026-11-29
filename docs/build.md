@@ -23,15 +23,15 @@ targets, component installation, FetchContent usage, and platform-specific notes
 
 ### 🧠 Supported Toolchains
 
-The primary compiler families are **GCC 15+** and **upstream LLVM Clang 20+**.
-Apple Clang uses a separate version scheme. Apple Clang, including version 15
-and newer, is outside the support commitment.
+The primary supported combinations are **GCC 15+** and **upstream LLVM Clang 20+** on POSIX platforms. Windows is
+supported with MSYS2 UCRT64 GCC 15+. These builds cover two compiler families, libstdc++ and libc++, and three
+operating-system platforms. Apple Clang uses a separate version scheme and is outside the support commitment.
 
 | Platform           | Primary toolchain                                   | Scope |
 |--------------------|-----------------------------------------------------|-------|
 | **Linux**          | GCC 15+ or upstream LLVM Clang 20+                  | Full build and test coverage |
 | **macOS (Darwin)** | Homebrew LLVM Clang 20+                             | Install with `brew install llvm@20` |
-| **Windows**        | MSYS2 UCRT64 with GCC 15+                           | API contract applies; documented runtime limitations remain |
+| **Windows**        | MSYS2 UCRT64 with GCC 15+                           | Supported compiler and C++ APIs; see module-specific OS behavior |
 
 #### Compiler support levels
 
@@ -48,6 +48,14 @@ and newer, is outside the support commitment.
 The Ubuntu 24.04 / GCC 13 CI job stops running after 2029-05-31. Starting
 2029-06-01, the GCC 13 compatibility code, dedicated tests, and CI job are
 scheduled for a coordinated removal. GCC 14's status is decided separately.
+
+### Cross-toolchain API design
+
+For features built on standard C++ facilities, the public usage guidance aims to work with both libstdc++ and libc++
+on the supported GCC and Clang toolchains. Compiler and standard-library behavior can still differ for particular
+source forms. Use the documented JH-Toolkit helper when it supplies a portable form; for example,
+[`jh::pod::make_tuple`](pods/tuple.md#make_tuple) avoids relying on direct aggregate initialization of the POD tuple.
+The [POD module overview](pods/overview.md) explains the same-platform layout expectation and its CI comparison.
 
 ---
 
@@ -119,7 +127,7 @@ cmake -S . -B build-tests-ipc -DCMAKE_BUILD_TYPE=Release \
   -DJH_TOOLKIT_COMPONENTS="jh-test-enabled;jh-ipcs;jh-test-enabled"
 ```
 
-`base` excludes the IPC headers. In that profile, `<jh/sync>` remains the same installed header but does not include the IPC aggregate because the target does not define `JH_TOOLKIT_ENABLE_IPCS`. Selecting `jh-ipcs` or `all` makes the target define it. IPC tests and examples are omitted when IPC is disabled; the default `all` profile enables them.
+`base` excludes the IPC headers. In that profile, `<jh/sync>` remains the same installed header but does not include the IPC aggregate because the target does not define `JH_TOOLKIT_ENABLE_IPCS`. Selecting `jh-ipcs` or `all` makes the target define it. IPC tests are omitted when IPC is disabled; the default `all` profile enables them.
 
 ### 📦 Additive Install Prefixes
 
@@ -173,124 +181,25 @@ while preserving the same public API as the header-only target.
 
 ## 🧠 Notes on Precompiled Translation Units & Platform Semantics
 
-JH-Toolkit is **primarily a template-based library**.
-Most components are fully defined in headers and instantiated at the point of use.
-
-As a result, the number of precompiled translation units (TUs) is intentionally minimal.
-
----
-
-### Precompiled Components (Very Limited Scope)
-
-At present, the precompiled TUs cover:
-
-- `immutable_str`
-- `runtime_arr<bool>` (bit-packed / compressed representation)
-- `runtime_arr<bool, runtime_arr_helper::bool_flat_alloc>`  
-  (flat, non–bit-packed representation)
-- `jh::serio` Base64 and URI helpers
-
-Other template components are instantiated at their use sites.
-
----
-
-### Performance Expectations
-
-Because the library is predominantly template-based:
-
-- The **performance difference between header-only usage and static linkage**
-  is generally **small**.
-- Static linkage mainly exists to:
-    - stabilize optimization flags
-    - avoid suboptimal user build configurations
-    - provide predictable code generation for a few hot paths
-
-If you encounter a performance bottleneck with:
-
-```cpp
-jh::runtime_arr<bool>   // bit-packed representation
-````
-
-you may consider:
-
-1. Linking against `jh::jh-toolkit-static`, or
-2. Switching to the flat representation:
-
-```cpp
-jh::runtime_arr<bool, jh::runtime_arr_helper::bool_flat_alloc>
-```
-
-If performance remains problematic after these adjustments,
-it is usually an indication of **algorithmic or logical issues**,
-rather than a limitation of the container itself.
+Most components are templates defined in headers. The optional static target precompiles selected `immutable_str`,
+`runtime_arr<bool>`, Base64, and URI paths. Link it when you want those paths built with the toolkit's selected flags;
+measure performance with your workload before choosing a representation. The [dual-mode header guide](macros/dual_mode_headers.md)
+explains how the two delivery forms share definitions.
 
 ---
 
 ### Notes on Interprocess Coordination (`jh::ipc`) and Windows
 
-The **interprocess coordination subsystem (`jh::ipc`)**
-is designed around **POSIX semantics**.
-
-On Windows:
-
-* The API is provided for **development and modeling purposes**
-* Exact semantic equivalence with POSIX is **not guaranteed**
-
-#### Permission Model Differences (Affects `jh::ipc`)
-
-Windows enforces a split namespace:
-
-* **Semaphores** typically depend on the **Local** namespace
-* **Shared memory** typically depends on the **Global** namespace
-
-Using incompatible combinations (for example,
-`Global` semaphores or `Local` shared memory)
-results in immediate failure.
-
-As a consequence:
-
-* Some interprocess coordination scenarios may require
-  **administrator privileges**
-* The Windows permission model is fundamentally different from POSIX
-  and is not always expressive enough to emulate it faithfully
+The IPC module wraps POSIX-style coordination and provides the same C++ API through Win32 primitives on Windows.
+Its OS-level behavior and permission requirements differ by primitive; see the [IPC platform behavior](synchronous/ipc/overview.md#windows-ipc-scope).
 
 ---
 
-### Runtime Model Differences on Windows
+### Pool synchronization on Windows
 
-Certain runtime behaviors on Windows differ significantly
-from typical POSIX environments, especially under high concurrency.
-
-Known limitations include:
-
-* `std::weak_ptr::lock()` may succeed transiently
-  on logically expired objects under heavy contention
-* `std::shared_ptr`–related operations may occasionally stall or freeze
-  due to scheduler jitter or runtime instability
-
-These behaviors primarily affect components such as:
-
-* `jh::observe_pool`
-
-They are not design goals of the toolkit,
-but limitations imposed by the underlying runtime environment.
-
----
-
-### Platform Recommendation
-
-For the full behavioral guarantees of JH-Toolkit, prefer Linux with GCC 15+ or
-upstream LLVM Clang 20+, or macOS with Homebrew LLVM Clang 20+.
-
-If you only rely on a **restricted subset**, such as:
-
-* the `jh-no-throw` component profile
-* POD types and layout-stable utilities
-
-then Windows usage is generally acceptable.
-
-Some behaviors provided on Windows are **engineering approximations**,
-intended for development convenience rather than semantic identity.
+Pool templates accept a selectable RW mutex. On MinGW and Windows runtimes, choose one that provides the ordering required
+by the pool operations; see [pool platform support](concurrent/overview.md#pool-platform-support) for the observed
+runtime gap and the lock requirement.
 
 ---
 
@@ -299,7 +208,7 @@ intended for development convenience rather than semantic identity.
 JH-Toolkit component selections change which headers are installed, not the
 name of the user-facing interface target.
 
-From the user's perspective, they all expose the **same public API surface**.
+The selected install profile determines which headers are available through that target.
 
 ### One API — Multiple Delivery Forms
 
@@ -312,7 +221,7 @@ The interface target is always exported as `jh::jh-toolkit`, including minimal
 component profiles. `jh::jh-toolkit-static` is also exported when the `base`
 component is installed.
 
-They do **not** require different usage patterns at the CMake level.
+Both delivery forms use normal `target_link_libraries` calls.
 
 ---
 
@@ -324,9 +233,9 @@ After installing JH-Toolkit from a source build, consume it as a standard CMake 
 find_package(jh-toolkit REQUIRED)
 
 target_link_libraries(my_project PRIVATE jh::jh-toolkit)
-````
+```
 
-This applies **equally** to:
+The target is available for:
 
 * Full and component-limited installs, which provide `jh::jh-toolkit`
 * Installs containing `base` or `all`, which also provide `jh::jh-toolkit-static`
@@ -362,62 +271,9 @@ The same `jh::jh-toolkit` target can be used for installed and FetchContent buil
 
 ---
 
-### Summary
-
-| Acquisition Method | Target to Link   | Notes                                      |
-|--------------------|------------------|--------------------------------------------|
-| CMake install      | `jh::jh-toolkit` | Source-built package installed to a prefix |
-| FetchContent       | `jh::jh-toolkit` | In-tree / vendored usage (1.4.0+)          |
-
-> **Do not choose targets based on API differences.**
-> The choice only affects **how the toolkit is obtained**, not **how it is used**.
-
----
-
-## ⚙️ CMake Integration Example
-
-```cmake
-cmake_minimum_required(VERSION 3.14)
-project(my_project LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-find_package(jh-toolkit REQUIRED)
-
-add_executable(my_project main.cpp)
-target_link_libraries(my_project PRIVATE jh::jh-toolkit)          # Selected header components
-# or
-target_link_libraries(my_project PRIVATE jh::jh-toolkit-static)   # Available with base/all
-```
-
----
-
 ## 🧩 Dual-Mode Headers
 
-`jh-toolkit` provides a set of **dual-mode headers** under
-[`include/jh/macros/`](macros/dual_mode_headers.md) — mainly:
-
-* `header_begin.h`
-* `header_end.h`
-
-### ⚙️ Motivation & Advantages
-
-With **dual-mode headers**, JH-Toolkit eliminates code duplication between header-only and compiled modes.
-
-> 🧠 **Write once, use twice.**
-
-| Without Dual-Mode        | With Dual-Mode             |
-|--------------------------|----------------------------|
-| Two separate definitions | One unified source         |
-| Divergent code paths     | Guaranteed synchronization |
-| Manual inline management | Automatic via macros       |
-
-### 🧰 Using Independently
-
-1. Copy `header_begin.h` and `header_end.h`
-2. Keep Apache 2.0 license notice
-3. Optionally rename macro prefix `JH_`
+Selected APIs share definitions between the header-only and static forms. The [dual-mode header guide](macros/dual_mode_headers.md) explains the macros and their use.
 
 ---
 
@@ -492,7 +348,7 @@ g++ -std=c++20 -I/usr/local/include main.cpp -o test
 | **Compiler (Linux)**   | GCC 15+ or upstream LLVM Clang 20+; GCC 13 compatibility through 2029-05-31 |
 | **Compiler (macOS)**   | Homebrew LLVM Clang 20+; Apple Clang support is not promised          |
 | **Compiler (Windows)** | MSYS2 UCRT64 with GCC 15+; runtime limitations apply                  |
-| **CMake**              | ≥ 3.21                                                               |
+| **CMake**              | ≥ 3.14 for installed consumers; ≥ 3.21 for building the toolkit |
 | **System**             | C++20 toolchain required; WebAssembly buildability is not guaranteed |
 | **Distribution**       | CMake source install or FetchContent |
 

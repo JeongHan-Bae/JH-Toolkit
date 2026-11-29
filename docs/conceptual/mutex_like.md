@@ -39,6 +39,18 @@ The system enables **zero-overhead structural conformance**,
 ensuring any compliant type can be safely used in toolkit synchronization
 and reentrance trait detection at compile time.
 
+## Example
+
+```cpp
+#include <jh/concepts>
+
+#include <mutex>
+#include <shared_mutex>
+
+static_assert(jh::concepts::mutex_like<std::mutex>);
+static_assert(jh::concepts::rw_mutex_like<std::shared_mutex>);
+```
+
 ---
 
 ## 🔹 Concept Hierarchy

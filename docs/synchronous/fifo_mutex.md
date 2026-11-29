@@ -35,7 +35,7 @@ The type cannot be copied or moved. The caller must own it before calling
 
 ---
 
-## 📦 Basic Usage
+## Quick Start
 
 ```cpp
 #include <jh/sync>

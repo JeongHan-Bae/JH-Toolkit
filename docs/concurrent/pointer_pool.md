@@ -7,6 +7,42 @@ content. Each object is constructed in its own heap node, so `T` may be
 non-copyable and non-movable. `acquire()` returns `pointer_pool::ptr`, a
 reference-counted handle. The pool adds no independent object reference.
 
+## Quick Start
+
+```cpp
+#include <jh/concurrency>
+
+#include <cstddef>
+#include <functional>
+#include <iostream>
+
+struct Node {
+    int id;
+    explicit Node(int value) : id(value) {}
+    Node(const Node&) = delete;
+    Node(Node&&) = delete;
+};
+
+struct NodeHash {
+    std::size_t operator()(const Node& node) const {
+        return std::hash<int>{}(node.id);
+    }
+};
+
+struct NodeEq {
+    bool operator()(const Node& left, const Node& right) const {
+        return left.id == right.id;
+    }
+};
+
+int main() {
+    jh::conc::pointer_pool<Node, NodeHash, NodeEq> pool;
+    auto first = pool.acquire(42);
+    auto same_value = pool.acquire(42);
+    std::cout << (first == same_value) << '\n';
+}
+```
+
 The former weak-pointer design used `weak_ptr::lock()` and a `shared_ptr`
 control block whose synchronization could not be selected through `Mutex`.
 The current handle brings index and lifetime operations under the selected RW

@@ -69,13 +69,8 @@
  *   <li>This ensures that <code>retries == 1</code> executes exactly once with no loop overhead.</li>
  *   <li><code>retries == 0</code> is equivalent to <code>1</code> (a single attempt).</li>
  *   <li>For <code>retries > 1</code>, the loop covers the remaining <code>retries - 1</code> attempts.</li>
- *   <li>Implementations are intentionally not abstracted into a common helper:
- *       any such abstraction would either add an <code>std::optional</code> allocation
- *       or an extra <code>invoke</code> in the retry path, both undesirable in hot loops.</li>
- *   <li>Users may implement exponential backoff or jitter in retry lambdas to mitigate contention.
- *       See <code>examples/example_occ_box.cpp</code> for a full example. In short:
- *       the lambda can take a <code>duration&amp;</code>, sleep if nonzero, update it
- *       (0 &rarr; min &rarr; min&times;base ... capped at max), then run business logic.</li>
+ *   <li>The callback may run more than once when an attempt conflicts, so it must
+ *       not rely on externally visible side effects occurring exactly once.</li>
  * </ul>
  *
  * <h3>Atomicity and contention</h3>

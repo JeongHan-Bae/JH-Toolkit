@@ -9,7 +9,7 @@
 <div align="right">
 
 [![Back to README](https://img.shields.io/badge/%20Back%20to%20README-blue?style=flat-square)](../../README.md)
-[![Back to Module](https://img.shields.io/badge/%20Back%20to%20Module-green?style=flat-square)](overview.md)
+[![Back to Entry Header](https://img.shields.io/badge/%20Back%20to%20Entry%20Header-green?style=flat-square)](../entry_points/ordered_map.md)
 
 </div>
 
@@ -20,7 +20,7 @@
 `jh::ordered_map<K, V, Alloc>` and `jh::ordered_set<K, Alloc>` are **ordered associative containers** implemented as a
 **contiguous AVL tree**.
 
-Unlike `std::map` / `std::set` (node-based red–black trees):
+Unlike common node-based implementations of `std::map` / `std::set`:
 
 * **all nodes live inside a single `std::vector`**
 * tree links are **indices, not pointers**
@@ -30,12 +30,34 @@ Unlike `std::map` / `std::set` (node-based red–black trees):
 This design prioritizes:
 
 * allocator predictability
-* minimal fragmentation
-* cache-friendly traversal
+* contiguous node storage
+* sequential access to the node buffer
 * PMR-friendly `clear()` behavior
 
 They are **not drop-in replacements** for STL containers; they trade iterator stability for memory and latency
 determinism.
+
+## Quick Start
+
+```cpp
+#include <jh/ordered_map>
+
+#include <iostream>
+#include <string>
+
+int main() {
+    jh::ordered_map<std::string, int> counts;
+    counts.emplace("apple", 3);
+    counts.insert_or_assign(std::string{"apple"}, 5);
+
+    if (auto found = counts.find(std::string{"apple"}); found != counts.end()) {
+        std::cout << found->second << '\n';
+    }
+
+    jh::ordered_set<int> ids;
+    ids.emplace(7);
+}
+```
 
 ---
 
@@ -72,9 +94,9 @@ Use `ordered_map` / `ordered_set` when:
 
 * memory fragmentation matters
 * allocator churn must be avoided
-* PMR `clear()` should be near `O(1)`
+* repeated clearing should preserve capacity and reuse a chosen PMR resource
 * iteration and lookup dominate over insertion
-* long-running systems require stable latency
+* a contiguous allocation domain is useful
 * bulk construction from sorted data is common
 
 Do **not** use it when:
@@ -93,7 +115,7 @@ Do **not** use it when:
 | `insert`      | `O(log N)`                  | rotations via indices |
 | `erase`       | `O(log N)` + `O(1)` compact | moves last node       |
 | iteration     | `O(N)`                      | cache-friendly        |
-| `clear()`     | `O(1)` (vector reset)       | especially under PMR  |
+| `clear()`     | `O(N)`                      | destroys elements; preserves capacity |
 | `from_sorted` | `O(N)`                      | no rotations          |
 
 ---
@@ -227,14 +249,35 @@ void shrink_to_fit();
 
 `clear()`:
 
-* resets vector
-* does **not** traverse nodes
-* effectively `O(1)`
-* ideal for PMR monotonic resources
+* destroys every live element and resets vector size
+* preserves capacity and does not release the PMR resource
+* has linear complexity by the vector contract; trivially destructible elements can approach constant measured time with a suitable allocator and standard library
 
 ---
 
-## Bulk Construction (`from_sorted`)
+## PMR example
+
+```cpp
+#include <jh/ordered_map>
+
+#include <cstddef>
+#include <memory_resource>
+#include <string>
+
+int main() {
+    std::byte buffer[4096]{};
+    std::pmr::monotonic_buffer_resource resource(buffer, sizeof(buffer));
+    using Alloc = std::pmr::polymorphic_allocator<std::byte>;
+    jh::ordered_map<std::string, int, Alloc> values(&resource);
+    values.emplace("apple", 3);
+    values.clear();
+    values.emplace("banana", 7);
+}
+```
+
+The resource controls allocation and lets the vector reuse capacity. `clear()` still destroys each live element.
+
+## Bulk Construction
 
 ```cpp
 template<std::ranges::sized_range R>
@@ -250,25 +293,42 @@ Requirements:
 
 Guarantees:
 
-* perfect AVL shape
+* a balanced AVL shape
 * no rotations
 * near `O(N)` construction
-* best possible iteration locality
+* contiguous node storage
 
-Recommended pipeline:
+For unsorted input, sort and deduplicate by key before calling `from_sorted`:
 
 ```cpp
-std::stable_sort(v.begin(), v.end());
-v.erase(std::unique(v.begin(), v.end()), v.end());
-auto m = jh::ordered_map<K,V>::from_sorted(v);
+#include <jh/ordered_map>
+
+#include <algorithm>
+#include <string>
+#include <utility>
+#include <vector>
+
+int main() {
+    std::vector<std::pair<std::string, int>> entries{
+        {"banana", 7}, {"apple", 3}, {"apple", 5}
+    };
+    std::stable_sort(entries.begin(), entries.end(),
+        [](const auto& left, const auto& right) { return left.first < right.first; });
+    entries.erase(std::unique(entries.begin(), entries.end(),
+        [](const auto& left, const auto& right) { return left.first == right.first; }),
+        entries.end());
+    auto index = jh::ordered_map<std::string, int>::from_sorted(entries);
+}
 ```
 
-This is often **faster than random insertion**, even including sort cost.
+The result uses the linear-time bulk construction path after sorting and deduplication. Measure the full preparation
+and construction cost when comparing it with incremental insertion.
 
 ### Additional Considerations: Refreshing the Table
 
 In long-running systems, an `ordered_*` container may gradually lose some of its traversal locality.
-Although it never fragments (because storage is contiguous), repeated insertions and erasures can cause the internal node ordering to drift away from the optimal layout, which reduces hardware prefetch efficiency.
+Repeated insertions and erasures can change the order of nodes in the contiguous buffer, which can affect traversal
+locality.
 
 If memory is sufficient, it can be beneficial to occasionally rebuild the table using:
 
@@ -276,7 +336,7 @@ If memory is sufficient, it can be beneficial to occasionally rebuild the table 
 m = jh::ordered_map<K,V>::from_sorted(std::move(m));
 ```
 
-This restores a perfectly shaped AVL layout and recovers optimal iteration locality.
+This rebuilds a balanced AVL layout from the current sorted values.
 After rebuilding, the container can be used for a relatively stable period. Eventually the table can be discarded or cleared, which is allocator-friendly and fits well with PMR or arena allocation workflows where structures are periodically rebuilt rather than mutated indefinitely.
 
 ```
@@ -388,7 +448,7 @@ Range / iterator construction and `from_sorted()` serve **different purposes**:
 | Construction method   | Purpose                    | Complexity   | Rotations |
 |-----------------------|----------------------------|--------------|-----------|
 | iterator / range ctor | convenience, general input | `O(N log N)` | yes       |
-| `from_sorted()`       | optimal bulk build         | `O(N)`       | none      |
+| `from_sorted()`       | sorted, unique bulk input  | `O(N)`       | none      |
 
 Guideline:
 
@@ -422,167 +482,7 @@ For performance-critical bulk builds, `from_sorted()` remains the preferred path
 
 | Aspect              | STL           | `jh::ordered_*`  |
 |---------------------|---------------|------------------|
-| Node storage        | heap-per-node | single vector    |
-| Fragmentation       | high          | minimal          |
+| Node storage        | node-based    | single vector    |
 | Iterator stability  | strong        | weak (by design) |
-| Cache locality      | poor          | excellent        |
-| `clear()` under PMR | `O(N)`        | ~`O(1)`          |
+| `clear()` under PMR | `O(N)`        | `O(N)`; capacity retained |
 | Bulk build          | none          | `from_sorted()`  |
-
----
-
-## Engineering Philosophy: Why Pair Beats Pointers in Practice
-
-This container is designed from an **engineering-first** perspective rather than a purely abstract data-structure view.
-
-### Pair-based trees are more predictable than pointer-based trees
-
-From a systems standpoint, a container built on top of `std::vector` has several structural advantages over
-pointer-linked trees:
-
-* a **single allocation domain**
-* deterministic growth and reclamation behavior
-* no per-node allocator interaction
-* no pointer aliasing across unrelated memory regions
-
-In contrast, pointer-based trees (`std::map` / `std::set`) fundamentally rely on:
-
-* one allocation per node
-* long-lived free lists
-* allocator metadata scattered across memory
-* unpredictable address reuse over long uptimes
-
-These properties are acceptable for general-purpose containers, but become liabilities in real systems.
-
----
-
-### Performance reality (measured, not theoretical)
-
-Empirical testing shows a consistent pattern:
-
-* **Traversal and lookup**
-
-    * `ordered_*` is **faster than STL** due to contiguous memory and prefetch-friendly access
-* **Random insertion**
-
-    * `ordered_*` is **slower than STL**, due to AVL maintenance and compact storage
-* **Erase**
-
-    * `ordered_*` is also **slightly slower**, due to compactification
-* **Difference magnitude**
-
-    * the gap is usually small and stable, not pathological
-
-This tradeoff is intentional and explicit.
-
----
-
-### Worst-case behavior is bounded and non-pathological
-
-The worst realistic case for `ordered_*` is:
-
-* long-running system
-* many inserts and erases
-* parent / left / right indices eventually refer to nodes far apart in the vector
-
-In this situation:
-
-* hardware prefetching becomes less effective
-* traversal locality advantage is reduced
-
-However:
-
-* there is **no L3 pointer-chasing regression**
-* no TLB explosion
-* no allocator free-list degeneration
-* the worst case is simply "no locality benefit", not *worse than STL*
-
-By contrast, pointer-based trees **never had prefetchability to begin with**.
-
----
-
-### Real workloads are rarely fully random
-
-In actual systems, workloads are rarely adversarial:
-
-* time-series keys
-* monotonic IDs
-* partially ordered logs
-* batched updates
-* rebuild-from-scratch phases
-
-For these cases:
-
-* partially ordered insertion has **comparable cost** to STL
-* bulk rebuild is often preferable anyway
-
-The recommended pattern is explicit:
-
-```cpp
-stable_sort(data.begin(), data.end());
-data.erase(unique(data.begin(), data.end()), data.end());
-auto m = jh::ordered_map<K,V>::from_sorted(data);
-```
-
----
-
-### Erase is intentionally not optimized for bulk deletion
-
-Unlike `std::map` / `std::multimap`, this container:
-
-* does **not** provide range erase
-* does **not** optimize for large-scale deletion
-* assumes **erase is infrequent**
-
-This reflects real usage:
-
-* ordered maps are rarely used as "delete-heavy" structures
-* bulk deletion is usually followed by rebuild
-* PMR + `clear()` is the intended reset mechanism
-
-The STL provides maximal generality.
-`ordered_*` provides **engineering specialization**.
-
----
-
-### Summary of the philosophy
-
-* Pointer stability is traded for **memory stability**
-* The design favors **predictable behavior over peak microbenchmarks**
-* Worst cases are bounded and non-degenerate
-* Partial order is the norm, not the exception
-* Bulk rebuild is a first-class workflow
-* This container is meant for **systems**, not toy benchmarks
-
-In short:
-
-> **Pair-based structures behave better over time.
-> Pointer-based structures behave better in isolation.**
-
-This library is written for the former.
-
----
-
-## Design Intent
-
-This container exists to solve problems that **pointer-based trees cannot**:
-
-* allocator noise
-* fragmentation over long uptimes
-* unpredictable latency spikes
-* poor iteration locality
-
-It intentionally sacrifices iterator stability to gain:
-
-* deterministic memory behavior
-* compact representation
-* predictable traversal cost
-
----
-
-## Final Notes
-
-* This is a **systems-oriented container**, not a generic STL clone.
-* If you understand its invalidation rules, it is extremely robust.
-* If you need stable iterators → use `std::map`.
-* If you need predictable memory and fast iteration → use this.
