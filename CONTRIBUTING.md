@@ -111,13 +111,22 @@ State whether the change is breaking and explain any migration needed.
 Add relevant context when needed.
 ```
 
-Test changes with the primary toolchains: GCC 15+ and upstream LLVM Clang 20+.
-On macOS, use Homebrew LLVM Clang 20+; Apple Clang has no support commitment.
-Until 2029-05-31, also keep Ubuntu 24.04's default GCC 13 build and tests
-passing as a compatibility check, not a primary baseline. Windows with MinGW
-GCC must provide the API and honor its documented contract; platform behavior
-may differ when documented. Explain any checks you could not run. The detailed
-support policy is in [docs/build.md](docs/build.md).
+For development self-verification, build and run the full suites with GCC 15+
+and upstream LLVM Clang 20+ on both macOS and Ubuntu. Use Homebrew toolchains
+on macOS; Apple Clang has no support commitment. On Ubuntu, also run separate
+ASan, UBSan, and TSan builds with both compiler families. Run test suites
+serially on each host or container so IPC test resources cannot collide.
+
+Until 2029-05-31, keep Ubuntu 24.04's default GCC 13 build and tests passing
+as a compatibility check, not a primary baseline. Compare GCC 15 and LLVM
+Clang 20 POD layouts on macOS and Ubuntu with
+`tests/tools/check_pod_layout.sh`. Build and test the non-IPC `base` profile
+for Emscripten wasm32 with `tests/tools/test_emscripten.sh`. For workflow
+TypeScript changes, run each package's typecheck and self-tests, plus its
+applicable check script. Windows with MinGW GCC must provide the API and honor
+its documented contract; platform behavior may differ when documented.
+Explain any checks you could not run. The detailed support policy is in
+[docs/build.md](docs/build.md).
 
 ## Code style
 

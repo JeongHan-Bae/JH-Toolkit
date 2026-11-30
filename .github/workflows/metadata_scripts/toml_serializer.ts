@@ -1,4 +1,4 @@
-import { stringify } from 'smol-toml';
+import { stringifyToml } from './toml_stringify.ts';
 import type { Component } from './report_types.ts';
 import type { MetadataConfig } from './metadata_config.ts';
 
@@ -42,7 +42,7 @@ function componentReport(component: Component) {
 export function serializeReport(components: Component[], sourceInfo: { repository: string; download: string }, supportedPlatforms: string[], metadata: MetadataConfig): string {
   const project = components[0];
   if (!project.standard) throw new Error('Cannot find CMAKE_CXX_STANDARD in top-level CMakeLists.txt');
-  return stringify({
+  return stringifyToml({
     project: {
       name: project.name,
       version: project.version,
@@ -52,5 +52,5 @@ export function serializeReport(components: Component[], sourceInfo: { repositor
       source: sourceInfo,
     },
     components: components.map(componentReport),
-  }).trimEnd() + '\n';
+  });
 }

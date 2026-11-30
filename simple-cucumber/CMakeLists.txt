@@ -81,9 +81,9 @@ file(GLOB JH_SIMPLE_CUCUMBER_PUBLIC_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/gherkin/include/jh/test/cucumber/*.hpp"
 )
 
-# Toolchains with import libraries package the bridge as a static dependency,
-# so consumers need only link the simple-cucumber target.
-if(CMAKE_IMPORT_LIBRARY_SUFFIX)
+# Toolchains with import libraries and Emscripten package the bridge as a static
+# dependency, so consumers need only link the simple-cucumber target.
+if(CMAKE_IMPORT_LIBRARY_SUFFIX OR EMSCRIPTEN)
     set(JH_SIMPLE_CUCUMBER_BRIDGE_STATIC ON)
 else()
     set(JH_SIMPLE_CUCUMBER_BRIDGE_STATIC OFF)

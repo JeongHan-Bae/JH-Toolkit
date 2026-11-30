@@ -28,6 +28,8 @@ jobs:
   gcc13_support_window:
     name: GCC 13 support window
     runs-on: ubuntu-latest
+    env:
+      JH_METADATA_PLATFORM: skip
     outputs:
       enabled: ${{ steps.window.outputs.enabled }}
     steps:
@@ -45,6 +47,8 @@ jobs:
     needs: gcc13_support_window
     if: needs.gcc13_support_window.outputs.enabled == 'true'
     runs-on: ubuntu-24.04
+    env:
+      JH_METADATA_PLATFORM: skip
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -72,6 +76,27 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build-fastdebug --output-on-failure
+
+  emscripten-wasm32:
+    name: Emscripten wasm32 (non-IPC)
+    runs-on: ubuntu-latest
+    env:
+      JH_METADATA_PLATFORM: emscripten-wasm32
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install Emscripten SDK
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "${{ runner.temp }}/emsdk"
+          "${{ runner.temp }}/emsdk/emsdk" install 7.0.1
+          "${{ runner.temp }}/emsdk/emsdk" activate 7.0.1
+
+      - name: Build and test wasm32
+        run: |
+          source "${{ runner.temp }}/emsdk/emsdk_env.sh"
+          bash tests/tools/test_emscripten.sh
 
   ubuntu-ci:
     name: Linux (Ubuntu / GCC)
@@ -138,6 +163,8 @@ jobs:
   pod-layout-ubuntu:
     name: POD layout (Ubuntu / GCC 15 + LLVM Clang 20)
     runs-on: ubuntu-26.04
+    env:
+      JH_METADATA_PLATFORM: skip
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -148,11 +175,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends g++-15 clang-20 libc++-20-dev libc++abi-20-dev
 
       - name: Compare public POD layouts
-        run: bash tests/static/check_pod_layout.sh /usr/bin/g++-15 /usr/bin/clang++-20 "${{ runner.temp }}/pod-layout"
+        run: bash tests/tools/check_pod_layout.sh /usr/bin/g++-15 /usr/bin/clang++-20 "${{ runner.temp }}/pod-layout"
 
   pod-layout-macos:
     name: POD layout (macOS / GCC 15 + LLVM Clang 20)
     runs-on: macos-latest
+    env:
+      JH_METADATA_PLATFORM: skip
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -162,7 +191,7 @@ jobs:
           brew install gcc@15 llvm@20
 
       - name: Compare public POD layouts
-        run: bash tests/static/check_pod_layout.sh "$(brew --prefix gcc@15)/bin/g++-15" "$(brew --prefix llvm@20)/bin/clang++" "${{ runner.temp }}/pod-layout"
+        run: bash tests/tools/check_pod_layout.sh "$(brew --prefix gcc@15)/bin/g++-15" "$(brew --prefix llvm@20)/bin/clang++" "${{ runner.temp }}/pod-layout"
 
   windows-ci:
     name: Windows (MSYS2 UCRT64 / MinGW-w64)

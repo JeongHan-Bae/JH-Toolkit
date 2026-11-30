@@ -27,7 +27,7 @@ These types work in ordinary C++ storage, including standard containers and shar
 The [type constraints](pod_like.md) and each component guide describe applicable construction and byte-access rules.
 Same-platform compiler compatibility does not define a cross-platform file format; persistence still needs explicit
 rules for layout, padding, and byte order.
-The [POD layout check](../../tests/static/check_pod_layout.sh) compares sizes, alignments, and selected field offsets
+The [POD layout check](../../tests/tools/check_pod_layout.sh) compares sizes, alignments, and selected field offsets
 between GCC/libstdc++ and upstream LLVM Clang/libc++ on each tested platform.
 
 ---

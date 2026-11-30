@@ -70,6 +70,7 @@ function(project_static_fail_finalize duplicate_test_target duplicate_session_ta
             "-DSTATIC_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
             "-DSTATIC_BUILD_TYPE=${CMAKE_BUILD_TYPE}"
             "-DSTATIC_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}"
+            "-DSTATIC_CROSSCOMPILING_EMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}"
             -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/expect_compile_failures.cmake"
     )
 endfunction()

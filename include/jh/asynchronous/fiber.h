@@ -111,6 +111,7 @@
 #pragma once
 
 #include <coroutine>
+#include <exception>
 #include <utility>
 #include <stdexcept>
 

@@ -6,6 +6,11 @@ target_link_libraries(jh_toolkit_bdd_runner
     PRIVATE jh-toolkit jh_test_cucumber
 )
 target_compile_features(jh_toolkit_bdd_runner PRIVATE cxx_std_20)
+if(EMSCRIPTEN AND DEFINED JH_GHERKIN_WASM_STACK_SIZE AND
+        NOT JH_GHERKIN_WASM_STACK_SIZE STREQUAL "")
+    target_link_options(jh_toolkit_bdd_runner PRIVATE
+        "-sSTACK_SIZE=${JH_GHERKIN_WASM_STACK_SIZE}")
+endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(jh_toolkit_bdd_runner PRIVATE -fno-rtti)
 endif()

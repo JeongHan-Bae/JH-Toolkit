@@ -237,7 +237,7 @@ consteval bool check_pod_compile_time_contracts()
     constexpr auto s = "podsystem"_psv;
     JH_STATIC_REQUIRE(s.sub(0, 3).value() == "pod"_psv);
     JH_STATIC_REQUIRE(s.find('s') == 3);
-    JH_STATIC_REQUIRE(s.find('x') == static_cast<std::uint64_t>(-1));
+    JH_STATIC_REQUIRE(s.find('x') == pod::string_view::npos);
     constexpr auto a = "abc"_psv;
     constexpr auto b = "abd"_psv;
     constexpr auto c = "abc"_psv;

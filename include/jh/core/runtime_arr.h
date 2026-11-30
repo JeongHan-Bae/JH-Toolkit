@@ -1443,7 +1443,7 @@ namespace jh {
     class runtime_arr<bool> final {
         std::size_t size_{};
         std::unique_ptr<std::uint64_t[]> storage_;
-        static constexpr std::uint64_t BITS = 64;
+        static constexpr std::size_t BITS = 64;
 
         [[nodiscard]] inline std::size_t word_count() const noexcept {
             return (size_ + BITS - 1) / BITS;

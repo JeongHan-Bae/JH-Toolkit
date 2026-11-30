@@ -11,7 +11,7 @@ These instructions apply to the whole repository and to every coding agent worki
 - `tests/bdd/`: behavior scenarios driven by simple-cucumber.
 - `simple-cucumber/`: Gherkin/BDD test support.
 - `docs/`: user guides, usage examples, and API documentation.
-- `cmake/`, `tools/`: build helpers and tooling.
+- `cmake/`, `tests/tools/`: build helpers and test tooling.
 
 Keep changes in the appropriate area and preserve the existing module and test organization.
 Put compile-time assertions and compile-pass/fail checks under `tests/static/`; TDD suites should check runtime behavior.

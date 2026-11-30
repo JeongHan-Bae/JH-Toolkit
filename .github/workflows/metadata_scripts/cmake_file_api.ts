@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createSharedStatelessQuery, findCurrentReplyIndexPath, readReplyIndex, readCache, readCodemodel } from 'cmake-file-api';
 import type { Component } from './report_types.ts';
-import { compactInstallPaths } from './install_paths.ts';
+import { compactInstallPaths, currentInstallFiles } from './install_paths.ts';
 
 export async function populateInstallProfiles(root: string, project: Component): Promise<void> {
   const expectedChoices = project.profiles.map(profile => profile.name);
@@ -48,10 +48,7 @@ export async function populateInstallProfiles(root: string, project: Component):
       const directories = new Set<string>();
       const records = readFileSync(trace, 'utf8').split(/\r?\n/).filter(Boolean)
         .map(line => JSON.parse(line) as { cmd?: string; args?: string[] });
-      const sourceHeaders = records.find(record =>
-        record.cmd === 'set' && record.args?.[0] === 'JH_TOOLKIT_ALL_HEADERS')?.args?.[1];
-      if (!sourceHeaders) throw new Error('CMake trace has no JH_TOOLKIT_ALL_HEADERS list');
-      const sourceFiles = sourceHeaders.split(';').filter(Boolean).map(path => `include/${path}`);
+      const sourceFiles = currentInstallFiles(root);
       for (const record of records) {
         if (record.cmd !== 'install' || !record.args || !['FILES', 'DIRECTORY'].includes(record.args[0])) continue;
         const end = record.args.indexOf('DESTINATION');

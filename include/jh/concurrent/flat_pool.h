@@ -182,6 +182,7 @@
 
 #pragma once
 
+#include <bit>
 #include <compare>
 #include <vector>
 #include <shared_mutex>

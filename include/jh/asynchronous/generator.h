@@ -98,6 +98,7 @@
 #pragma once
 
 #include <coroutine>
+#include <exception>
 #include <concepts>
 #include <functional>
 #include <deque>

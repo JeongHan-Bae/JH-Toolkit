@@ -620,10 +620,10 @@ namespace std {
     };
 
     /// @brief Derives a common reference between a zipped proxy and a tuple.
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
+    template<typename... Ts, typename... Us, template<typename> typename TQual, template<typename> typename UQual>
+    struct basic_common_reference<
             jh::ranges::zip_reference_proxy<Ts...>,
-            std::tuple<Us...>
+            std::tuple<Us...>, TQual, UQual
     > {
         using type = std::tuple<std::common_reference_t<
                 std::unwrap_reference_t<Ts>,
@@ -631,10 +631,10 @@ namespace std {
     };
 
     /// @brief Derives a common reference between a tuple and a zipped proxy.
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
+    template<typename... Ts, typename... Us, template<typename> typename TQual, template<typename> typename UQual>
+    struct basic_common_reference<
             std::tuple<Ts...>,
-            jh::ranges::zip_reference_proxy<Us...>
+            jh::ranges::zip_reference_proxy<Us...>, TQual, UQual
     > {
         using type = std::tuple<std::common_reference_t<
                 std::unwrap_reference_t<Ts>,
@@ -642,51 +642,16 @@ namespace std {
     };
 
     /// @brief Derives a common reference between two zipped proxies.
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
+    template<typename... Ts, typename... Us, template<typename> typename TQual, template<typename> typename UQual>
+    struct basic_common_reference<
             jh::ranges::zip_reference_proxy<Ts...>,
-            jh::ranges::zip_reference_proxy<Us...>
+            jh::ranges::zip_reference_proxy<Us...>, TQual, UQual
     > {
         using type = jh::ranges::zip_reference_proxy<std::common_reference_t<
                 std::unwrap_reference_t<Ts>,
                 std::unwrap_reference_t<Us>>...>;
     };
 
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
-            jh::ranges::zip_reference_proxy<Ts...>&&,
-            std::tuple<Us...>&
-    > : common_reference<jh::ranges::zip_reference_proxy<Ts...>, std::tuple<Us...>> {};
-
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
-            jh::ranges::zip_reference_proxy<Ts...>&,
-            std::tuple<Us...>&
-    > : common_reference<jh::ranges::zip_reference_proxy<Ts...>, std::tuple<Us...>> {};
-
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
-            jh::ranges::zip_reference_proxy<Ts...>&&,
-            std::tuple<Us...>&&
-    > : common_reference<jh::ranges::zip_reference_proxy<Ts...>, std::tuple<Us...>> {};
-
-    // tuple& vs proxy&&
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
-            std::tuple<Ts...>&,
-            jh::ranges::zip_reference_proxy<Us...>&&
-    > : common_reference<
-            std::tuple<Ts...>,
-            jh::ranges::zip_reference_proxy<Us...>> {};
-
-    // proxy&& vs proxy&
-    template<typename... Ts, typename... Us>
-    struct [[maybe_unused]] common_reference<
-            jh::ranges::zip_reference_proxy<Ts...>&&,
-            jh::ranges::zip_reference_proxy<Us...>&
-    > : common_reference<
-            jh::ranges::zip_reference_proxy<Ts...>,
-            jh::ranges::zip_reference_proxy<Us...>> {};
 } // namespace std
 
 namespace std::ranges{

@@ -519,7 +519,7 @@ void sequence_contract_20()
     static_assert(std::is_same_v<jh::concepts::iterator_t<std::map<int, int>>, std::map<int, int>::iterator>);
     static_assert(std::is_same_v<jh::concepts::iterator_t<std::unordered_map<std::string, int>>, std::unordered_map<std::string, int>::iterator>);
     static_assert(std::is_same_v<jh::concepts::iterator_t<std::forward_list<int>>, std::forward_list<int>::iterator>);
-    static_assert(std::is_same_v<jh::concepts::iterator_t<std::array<int, 5>>, int*>); // std::array::begin returns T*
+    static_assert(std::is_same_v<jh::concepts::iterator_t<std::array<int, 5>>, std::array<int, 5>::iterator>);
 
     // POD arrays and pointers
     static_assert(std::is_same_v<jh::concepts::iterator_t<int[3]>, int*>);

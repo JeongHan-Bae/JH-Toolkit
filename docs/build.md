@@ -17,7 +17,7 @@ targets, component installation, FetchContent usage, and platform-specific notes
 | **CMake (consumer)**         | **3.14+**       | Required when using `find_package(jh-toolkit)` |
 | **CMake (building toolkit)** | **3.21+**       | Required when building JH-Toolkit itself       |
 | **Git**                      | Latest          | Required for Debug / FetchContent builds       |
-| **System ABI**               | Itanium C++ ABI | `std::size_t` follows target width; WebAssembly builds are exploratory |
+| **System ABI**               | Itanium C++ ABI | `std::size_t` follows target width; Emscripten wasm32 is tested without IPC |
 
 ---
 
@@ -128,6 +128,32 @@ cmake -S . -B build-tests-ipc -DCMAKE_BUILD_TYPE=Release \
 ```
 
 `base` excludes the IPC headers. In that profile, `<jh/sync>` remains the same installed header but does not include the IPC aggregate because the target does not define `JH_TOOLKIT_ENABLE_IPCS`. Selecting `jh-ipcs` or `all` makes the target define it. IPC tests are omitted when IPC is disabled; the default `all` profile enables them.
+
+### Emscripten wasm32 tests in Docker
+
+In an Emscripten SDK shell, run:
+
+```bash
+bash tests/tools/test_emscripten.sh
+```
+
+For Docker, mount the checkout and run the same script inside the container:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work \
+  emscripten/emsdk:7.0.1 \
+  bash tests/tools/test_emscripten.sh
+```
+
+The script builds the `base,jh-test-enabled` profile with IPC disabled and
+runs all registered CTest cases serially through Node.
+It enables pthreads, wasm exceptions, access to local feature files, and
+64 MB of initial memory. The script passes `JH_GHERKIN_WASM_STACK_SIZE=4MB`
+to give only the two Gherkin test runners a larger stack. Without this CMake
+variable, those targets use Emscripten's default stack size. Build files stay
+in the ignored `build-emscripten/` directory. Set `JH_EMSCRIPTEN_JOBS` to
+change build parallelism or `JH_GHERKIN_WASM_STACK_SIZE` to select another
+Gherkin stack size.
 
 ### 📦 Additive Install Prefixes
 
@@ -349,7 +375,7 @@ g++ -std=c++20 -I/usr/local/include main.cpp -o test
 | **Compiler (macOS)**   | Homebrew LLVM Clang 20+; Apple Clang support is not promised          |
 | **Compiler (Windows)** | MSYS2 UCRT64 with GCC 15+; runtime limitations apply                  |
 | **CMake**              | ≥ 3.14 for installed consumers; ≥ 3.21 for building the toolkit |
-| **System**             | C++20 toolchain required; WebAssembly buildability is not guaranteed |
+| **System**             | C++20 toolchain required; Emscripten wasm32 is tested for the non-IPC `base` profile |
 | **Distribution**       | CMake source install or FetchContent |
 
 ---

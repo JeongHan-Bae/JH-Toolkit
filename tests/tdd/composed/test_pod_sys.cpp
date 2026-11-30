@@ -1202,7 +1202,7 @@ void tiny_test_case_18_body(const int selected_section) {
 
     if (selected_section == 5) {
         jh::test::tiny_test::expect(static_cast<bool>((sv.find('p') == 6)), "sv.find('p') == 6");
-        jh::test::tiny_test::expect(static_cast<bool>((sv.find('z') == static_cast<std::uint64_t>(-1))), "sv.find('z') == static_cast<std::uint64_t>(-1)");
+        jh::test::tiny_test::expect(sv.find('z') == string_view::npos, "sv.find('z') == string_view::npos");
     }
 
     if (selected_section == 6) {

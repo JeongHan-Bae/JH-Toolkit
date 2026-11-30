@@ -6,9 +6,12 @@ import { analyzeAst, createMetadataAnalyzer } from './cmake_analyzer.ts';
 import { supportedPlatformsFromWorkflow } from './metadata_sources.ts';
 import { loadMetadataConfig } from './metadata_config.ts';
 import { serializeReport } from './toml_serializer.ts';
-import { parse } from 'smol-toml';
-import { compactInstallPaths } from './install_paths.ts';
-import { resolve } from 'node:path';
+import { parse, stringify } from 'smol-toml';
+import { stringifyToml } from './toml_stringify.ts';
+import { compactInstallPaths, currentInstallFiles } from './install_paths.ts';
+import { resolve, join } from 'node:path';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { safeFetchName } from './fetch_safety.ts';
 import { rootArgument } from './cli_args.ts';
 import { parseCpmGithubUri } from './cpm_uri.ts';
@@ -89,18 +92,33 @@ test('metadata CLIs require a value after --root', () => {
   assert.throws(() => rootArgument(['--root', '--check'], '/tmp/default'), /--root requires a path/);
 });
 
-test('CI runner versions map to lowercase operating system names', () => {
+test('CI jobs record direct and cross-compiled test platforms, not compatibility or layout jobs', () => {
   const workflow = `jobs:
+  support-window:
+    runs-on: ubuntu-latest
+    env:
+      JH_METADATA_PLATFORM: skip
+  linux-compatibility:
+    runs-on: ubuntu-24.04
+    env:
+      JH_METADATA_PLATFORM: skip
+  linux-layout:
+    runs-on: ubuntu-26.04
+    env:
+      JH_METADATA_PLATFORM: skip
+  wasm32:
+    runs-on: ubuntu-latest
+    env:
+      JH_METADATA_PLATFORM: emscripten-wasm32
   linux-current:
     runs-on: ubuntu-latest
-  linux-pinned:
-    runs-on: ubuntu-24.04
   darwin:
     runs-on: macos-15
   windows:
     runs-on: windows-2022
 `;
-  assert.deepEqual(supportedPlatformsFromWorkflow(workflow), ['ubuntu', 'macos', 'windows']);
+  assert.deepEqual(supportedPlatformsFromWorkflow(workflow), ['ubuntu', 'macos', 'windows', 'emscripten-wasm32']);
+  assert.throws(() => supportedPlatformsFromWorkflow(`jobs:\n  invalid:\n    runs-on: ubuntu-latest\n    env:\n      JH_METADATA_PLATFORM: unknown\n`), /Unsupported metadata platform/);
 });
 
 test('config supplies project prose and badge metadata without a version', () => {
@@ -119,6 +137,34 @@ test('config supplies project prose and badge metadata without a version', () =>
   assert.equal((parse(report).project as { description: string }).description, 'Description from configuration');
 });
 
+test('TOML formatting respects the full line width without changing strings or arrays', () => {
+  const values = {
+    description: 'An engineering-oriented C++20 toolkit with duck-typed concepts, header-only, RTTI-free, and concurrency-friendly.',
+    files: [
+      'include/jh/' + 'first/'.repeat(8),
+      'include/jh/' + 'second/'.repeat(7),
+      'include/jh/' + 'third/'.repeat(8),
+      'include/jh/' + 'long/'.repeat(28),
+      'a string with a comma, a quote " and a backslash \\',
+    ],
+  };
+  const source = stringify(values);
+  const formatted = stringifyToml(values);
+  assert.deepEqual(parse(formatted), parse(source));
+  assert.equal(formatted.split('\n').every(line => [...line].length <= 120), true);
+  assert.match(formatted, /description = """/);
+  assert.match(formatted, /concurrency-friendly\."""/);
+  assert.match(formatted, /files = \[\n/);
+  assert.match(formatted, /  """include\/jh\/long\//);
+  assert.equal(stringifyToml(values), formatted);
+
+  const nearLimit = stringify({ files: ['x'.repeat(108)] });
+  assert.equal([...nearLimit.split('\n')[0]].length > 120, true);
+  const wrapped = stringifyToml({ files: ['x'.repeat(108)] });
+  assert.match(wrapped, /^files = \[\n  "x+",\n\]\n$/);
+  assert.equal(wrapped.split('\n').every(line => [...line].length <= 120), true);
+});
+
 test('CMake-selected headers collapse only complete directories', () => {
   const all = [
     'include/jh/full/one.h', 'include/jh/full/two.h',
@@ -128,4 +174,28 @@ test('CMake-selected headers collapse only complete directories', () => {
     files: ['include/jh/partial/one.h'],
     directories: ['include/jh/full/'],
   });
+});
+
+test('combined partial selections collapse against the current directory contents', () => {
+  const root = mkdtempSync(join(tmpdir(), 'jh-install-paths-'));
+  try {
+    mkdirSync(join(root, 'include/jh/joined/nested'), { recursive: true });
+    mkdirSync(join(root, 'include/jh/other'), { recursive: true });
+    for (const path of ['joined/one.h', 'joined/two.h', 'joined/nested/three.h', 'other/keep.h'])
+      writeFileSync(join(root, 'include/jh', path), '');
+    const all = currentInstallFiles(root);
+    const first = ['include/jh/joined/one.h'];
+    const second = ['include/jh/joined/two.h', 'include/jh/joined/nested/three.h'];
+    assert.deepEqual(compactInstallPaths(all, [...first, ...second], []), {
+      files: [], directories: ['include/jh/joined/'],
+    });
+    assert.deepEqual(compactInstallPaths(all, first, ['include/jh/joined/nested/']), {
+      files: ['include/jh/joined/one.h'], directories: ['include/jh/joined/nested/'],
+    });
+    assert.deepEqual(compactInstallPaths(all, [...first, 'include/jh/joined/two.h'], ['include/jh/joined/nested/']), {
+      files: [], directories: ['include/jh/joined/'],
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

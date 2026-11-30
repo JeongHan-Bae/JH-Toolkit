@@ -106,7 +106,7 @@ function(_run_tiny_test_runtime_case name executable argument)
     set(runtime_failure_report "${failure_report}")
 
     execute_process(
-        COMMAND "${executable}" "${argument}"
+        COMMAND ${STATIC_CROSSCOMPILING_EMULATOR} "${executable}" "${argument}"
         RESULT_VARIABLE runtime_result
         OUTPUT_VARIABLE runtime_stdout
         ERROR_VARIABLE runtime_stderr
@@ -117,7 +117,7 @@ function(_run_tiny_test_runtime_case name executable argument)
         math(EXPR runtime_failed_count "${runtime_failed_count} + 1")
         string(APPEND runtime_failure_report
             "\n[${name}] Runtime registration check failed (result: ${runtime_result}).\n"
-            "Command: ${executable} ${argument}\n"
+            "Command: ${STATIC_CROSSCOMPILING_EMULATOR} ${executable} ${argument}\n"
         )
         if(NOT "${runtime_stdout}" STREQUAL "")
             string(APPEND runtime_failure_report "Program output:\n${runtime_stdout}\n")

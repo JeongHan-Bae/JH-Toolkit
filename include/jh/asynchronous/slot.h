@@ -248,6 +248,7 @@
 #pragma once
 
 #include <coroutine>
+#include <exception>
 #include <optional>
 #include <mutex>
 #include <chrono>
