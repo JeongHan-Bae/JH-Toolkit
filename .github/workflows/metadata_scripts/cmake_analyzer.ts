@@ -1,8 +1,6 @@
-import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { resolve, dirname, join, relative, isAbsolute, sep } from 'node:path';
-import { tmpdir } from 'node:os';
-import { execFileSync } from 'node:child_process';
 import type { CMakeAstPort } from './cmake_ast.ts';
+import type { CMakeSourcePort } from './source_port.ts';
 import type { Evidence, Target, PackageDep, FetchDep, InstallProfile, Component, ScanCtx } from './report_types.ts';
 import type { CMakeNode, CMakeCommand } from './cmake_ast.ts';
 import type { MetadataConfig, ComponentConfig } from './metadata_config.ts';
@@ -36,15 +34,15 @@ export function analyzeAst(nodes: CMakeNode[], outer: string[] = []): AnalyzedCo
   return result;
 }
 
-export function createMetadataAnalyzer(config: { root: string; astPort: CMakeAstPort; fetchExternal: boolean; scanCached: boolean; metadata: MetadataConfig }) {
-  const { root, astPort, fetchExternal, scanCached, metadata } = config;
+export function createMetadataAnalyzer(config: { root: string; astPort: CMakeAstPort; sourcePort: CMakeSourcePort; fetchExternal: boolean; scanCached: boolean; metadata: MetadataConfig }) {
+  const { root, astPort, sourcePort, fetchExternal, scanCached, metadata } = config;
 const COMPONENTS = metadata.components;
 
 const analyzedFiles = new Map<string, AnalyzedCommand[]>();
 function commandsIn(file: string): AnalyzedCommand[] {
   let commands = analyzedFiles.get(file);
   if (!commands) {
-    commands = analyzeAst(astPort.parse(readFileSync(file, 'utf8'), file));
+    commands = analyzeAst(astPort.parse(sourcePort.read(file), file));
     analyzedFiles.set(file, commands);
   }
   return commands;
@@ -95,7 +93,7 @@ class Scanner {
   validFile(file: string): boolean { return inside(root, file) || [...this.externalDirectories].some(dir => inside(dir, file)); }
   scan(file: string, ctx: ScanCtx) {
     file = resolve(file);
-    if (!existsSync(file) || !this.validFile(file)) return;
+    if (!sourcePort.exists(file) || !this.validFile(file)) return;
     const key = JSON.stringify([file, ctx.extraConditions]);
     if (this.scanned.has(key) || this.active.has(file)) return;
     if (this.scanned.size >= 1500) throw new Error('CMake source scan limit exceeded (1500 files)');
@@ -213,7 +211,7 @@ class Scanner {
             const relativeDir = relative(this.componentRoot, dirname(target)).split(sep);
             const isNonReleaseTree = !ctx.external && relativeDir.some(part =>
               ['tests', 'tdd', 'static_tests', 'examples'].includes(part));
-            if (existsSync(target) && !belongsToOtherComponent && !isNonReleaseTree)
+            if (sourcePort.exists(target) && !belongsToOtherComponent && !isNonReleaseTree)
               this.scan(target, { sourceDir: dirname(target), projectDir: ctx.projectDir, external: ctx.external, extraConditions: [...ctx.extraConditions, condition].filter(Boolean) });
           } else this.warn(`${ev.file}:${ev.line}: unresolved add_subdirectory(${a[0]})`);
         }
@@ -221,7 +219,7 @@ class Scanner {
           const p = value(a[0]);
           if (!p.includes('${') && !p.includes('$<')) {
             const candidates = [resolve(dirname(file), p), resolve(ctx.sourceDir, p), resolve(this.componentRoot, p)];
-            const found = candidates.flatMap(path => [path, path + '.cmake']).find(path => existsSync(path) && this.validFile(path));
+            const found = candidates.flatMap(path => [path, path + '.cmake']).find(path => sourcePort.exists(path) && this.validFile(path));
             if (found) this.scan(found, { ...ctx, extraConditions: [...ctx.extraConditions, condition].filter(Boolean) });
           }
         }
@@ -246,9 +244,8 @@ class Scanner {
     return linkTargets(this.replace(raw, ctx));
   }
   scanCachedFetch(dep: FetchDep, ctx: ScanCtx): void {
-    const name = dep.name.toLowerCase();
-    const base = process.env[`FETCHCONTENT_SOURCE_DIR_${dep.name.toUpperCase()}`] || join(root, 'build', '_deps', `${name}-src`);
-    if (existsSync(base) && inside(root, resolve(base))) {
+    const base = sourcePort.cachedFetchSource(dep.name, root);
+    if (sourcePort.exists(base) && inside(root, resolve(base))) {
       dep.source = resolve(base);
       this.externalDirectories.add(dep.source);
       externalSources.push({ root: dep.source, name: dep.name });
@@ -266,15 +263,14 @@ class Scanner {
       this.warn(`Cannot safely fetch ${dep.name}: dependency name is not a directory component`);
       return;
     }
-    const tmp = mkdtempSync(join(tmpdir(), 'jh-cmake-'));
+    const tmp = sourcePort.temporaryDirectory();
     this.temps.push(tmp);
     const dest = resolve(tmp, dep.name);
     if (!inside(tmp, dest) || dest === tmp) throw new Error(`Invalid fetch directory for ${dep.name}`);
     const cmake = resolve(dest, dep.sourceSubdir ?? '.', 'CMakeLists.txt');
     if (!inside(dest, cmake)) throw new Error(`Invalid SOURCE_SUBDIR for ${dep.name}`);
     try {
-      execFileSync('git', ['-c','protocol.file.allow=never', 'clone','--quiet','--depth','1','--branch',dep.ref, '--',dep.repository,dest],
-        { stdio: 'pipe', timeout: 90000 });
+      sourcePort.clone(dep.repository, dep.ref, dest);
     } catch (err) { throw new Error(`Fetch ${dep.name} failed: ${(err as Error).message.slice(0, 180)}`); }
     dep.source = dest;
     this.externalDirectories.add(dest);
@@ -293,7 +289,7 @@ class Scanner {
   }
   build(): Component {
     const file = join(this.componentRoot, 'CMakeLists.txt');
-    if (!existsSync(file)) throw new Error(`Required file missing: ${file}`);
+    if (!sourcePort.exists(file)) throw new Error(`Required file missing: ${file}`);
     try {
       this.scan(file, { sourceDir: this.componentRoot, projectDir: this.componentRoot, external: false, extraConditions: [] });
       if (!this.projectFound) throw new Error(`Cannot find project() name in ${file}`);
@@ -324,7 +320,7 @@ class Scanner {
       this.component.dependencies = deps.sort((a,b) => a.name.localeCompare(b.name) || a.method.localeCompare(b.method));
       this.component.warnings = this.warnings;
       return this.component;
-    } finally { for (const dir of this.temps) rmSync(dir, { recursive: true, force: true }); }
+    } finally { for (const dir of this.temps) sourcePort.removeDirectory(dir); }
   }
 }
 

@@ -23,8 +23,9 @@ import { createMetadataAnalyzer } from './cmake_analyzer.ts';
 import { serializeReport } from './toml_serializer.ts';
 import { populateInstallProfiles } from './cmake_file_api.ts';
 import { repositorySource, ciSupportedPlatforms } from './metadata_sources.ts';
-import { loadMetadataConfig } from './metadata_config.ts';
+import { loadMetadataConfig } from './adapters/metadata_config_file.ts';
 import { rootArgument } from './cli_args.ts';
+import { nodeCMakeSource } from './adapters/node_cmake_source.ts';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const args = process.argv.slice(2);
@@ -36,7 +37,7 @@ const fetchExternal = args.includes('--fetch-external');
 const scanCached = args.includes('--scan-cached');
 const metadata = loadMetadataConfig();
 const astPort = createCMakeParser(await createCMakeLexer());
-const analyzer = createMetadataAnalyzer({ root, astPort, fetchExternal, scanCached, metadata });
+const analyzer = createMetadataAnalyzer({ root, astPort, sourcePort: nodeCMakeSource, fetchExternal, scanCached, metadata });
 if (Number(process.versions.node.split('.')[0]) < 24) {
   throw new Error('Use Node.js 24 or newer to run this script.');
 }

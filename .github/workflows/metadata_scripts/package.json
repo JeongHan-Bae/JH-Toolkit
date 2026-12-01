@@ -14,9 +14,10 @@
   },
   "dependencies": {
     "cmake-file-api": "0.1.2",
+    "ignore": "7.0.17",
+    "smol-toml": "1.9.1",
     "tree-sitter-wasm": "2.0.4",
     "web-tree-sitter": "0.27.1",
-    "smol-toml": "1.9.1",
     "yaml": "2.9.1"
   },
   "devDependencies": {

@@ -4,11 +4,13 @@ import { createCMakeLexer } from './cmake_lexer.ts';
 import { createCMakeParser } from './cmake_parser.ts';
 import { analyzeAst, createMetadataAnalyzer } from './cmake_analyzer.ts';
 import { supportedPlatformsFromWorkflow } from './metadata_sources.ts';
-import { loadMetadataConfig } from './metadata_config.ts';
+import { loadMetadataConfig } from './adapters/metadata_config_file.ts';
 import { serializeReport } from './toml_serializer.ts';
 import { parse, stringify } from 'smol-toml';
 import { stringifyToml } from './toml_stringify.ts';
-import { compactInstallPaths, currentInstallFiles } from './install_paths.ts';
+import { compactInstallPaths } from './install_paths.ts';
+import { currentInstallFiles } from './adapters/install_file_walk.ts';
+import { nodeCMakeSource } from './adapters/node_cmake_source.ts';
 import { resolve, join } from 'node:path';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -68,7 +70,7 @@ test('metadata analysis parses each shared CMake file once', async () => {
   const parser = createCMakeParser(await createCMakeLexer());
   const counts = new Map<string, number>();
   const root = resolve(import.meta.dirname, '../../..');
-  const analyzer = createMetadataAnalyzer({ root, fetchExternal: false, scanCached: false,
+  const analyzer = createMetadataAnalyzer({ root, sourcePort: nodeCMakeSource, fetchExternal: false, scanCached: false,
     metadata: loadMetadataConfig(), astPort: { parse(source, filename) {
       counts.set(filename, (counts.get(filename) ?? 0) + 1);
       return parser.parse(source, filename);
@@ -195,6 +197,30 @@ test('combined partial selections collapse against the current directory content
     assert.deepEqual(compactInstallPaths(all, [...first, 'include/jh/joined/two.h'], ['include/jh/joined/nested/']), {
       files: [], directories: ['include/jh/joined/'],
     });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('install header walk applies root and nested gitignore rules', () => {
+  const root = mkdtempSync(join(tmpdir(), 'jh-ignored-headers-'));
+  try {
+    mkdirSync(join(root, 'include/jh/nested'), { recursive: true });
+    mkdirSync(join(root, 'include/jh/blocked'), { recursive: true });
+    writeFileSync(join(root, '.gitignore'), '.gitignore\n.DS_Store\n*.tmp\n*.generated.h\ninclude/jh/blocked/\n');
+    writeFileSync(join(root, 'include/.gitignore'), 'jh/include-only.h\n');
+    writeFileSync(join(root, 'include/jh/.gitignore'), '!keep.generated.h\n!blocked/\n!blocked/**\n');
+    writeFileSync(join(root, 'include/jh/nested/.gitignore'), '*.hidden.h\n');
+    for (const file of [
+      '.DS_Store', 'include-only.h', 'visible.h', 'discard.tmp', 'drop.generated.h',
+      'keep.generated.h', 'nested/visible.h', 'nested/drop.hidden.h', 'blocked/keep.h',
+    ]) writeFileSync(join(root, 'include/jh', file), '');
+    assert.deepEqual(currentInstallFiles(root), [
+      'include/jh/blocked/keep.h', 'include/jh/keep.generated.h',
+      'include/jh/nested/visible.h', 'include/jh/visible.h',
+    ]);
+    writeFileSync(join(root, '.gitignore'), 'include/\n');
+    assert.deepEqual(currentInstallFiles(root), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

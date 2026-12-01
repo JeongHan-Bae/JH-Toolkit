@@ -1,22 +1,4 @@
-import { readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-
 export type InstallPaths = { files: string[]; directories: string[] };
-
-/** List current source files under the installable include tree. */
-export function currentInstallFiles(root: string): string[] {
-  const files: string[] = [];
-  const walk = (directory: string) => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (entry.name === '.DS_Store') continue;
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.isFile()) files.push(relative(root, path).split(sep).join('/'));
-    }
-  };
-  walk(join(root, 'include'));
-  return files.sort();
-}
 
 /** Group a complete current directory selection while keeping partial selections as files. */
 export function compactInstallPaths(allFiles: string[], selectedFiles: string[], directDirectories: string[]): InstallPaths {

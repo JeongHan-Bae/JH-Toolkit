@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createSharedStatelessQuery, findCurrentReplyIndexPath, readReplyIndex, readCache, readCodemodel } from 'cmake-file-api';
 import type { Component } from './report_types.ts';
-import { compactInstallPaths, currentInstallFiles } from './install_paths.ts';
+import { compactInstallPaths } from './install_paths.ts';
+import { currentInstallFiles } from './adapters/install_file_walk.ts';
 
 export async function populateInstallProfiles(root: string, project: Component): Promise<void> {
   const expectedChoices = project.profiles.map(profile => profile.name);
