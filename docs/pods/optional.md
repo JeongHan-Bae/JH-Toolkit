@@ -46,6 +46,9 @@ struct optional final {
 | Size      | ≥ `sizeof(T) + 1` (compiler may add padding).                   |
 | ABI       | Follows the target ABI and the layout of `T`.                   |
 
+Value-initialize with `optional<T> opt{};` to create an empty optional. A plain
+declaration such as `optional<T> opt;` leaves the presence flag uninitialized.
+
 ### Why `cv_free_pod_like<T>`?
 
 `cv_free_pod_like` guarantees `T` has **no const/volatile qualifiers**,
@@ -133,17 +136,20 @@ Compares two optionals for logical equivalence.
 |-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | Presence        | If `has()` differs → result is `false`.                                                                                                       |
 | Both empty      | Always `true`, regardless of raw storage.                                                                                                     |
-| Both have value | Compares stored value representations; constexpr-capable for supported T.                                                                  |
-| Behavior        | Never calls `T::operator==`. Even for types like `jh::pod::string_view`, comparison is **pointer-and-length equality**, not content equality. |
+| Both have value | Calls the contained type's `operator==`. |
+| Views | `string_view` and `bytes_view` compare referenced contents through their own `operator==`. |
 
 ```cpp
-jh::pod::optional<jh::pod::string_view> a, b;
-// even if they point to equal text, different addresses → not equal
+jh::pod::optional<jh::pod::string_view> a{}, b{};
+a.store(jh::pod::string_view::from_literal("hello"));
+b.store(jh::pod::string_view::from_literal("hello"));
+// View equality compares referenced contents.
 bool eq = (a == b);
 ```
 
-This design keeps comparison **ABI-deterministic** and purely **byte-based**,
-never deferring to user-defined logic.
+Equality follows the contained type's `operator==` at runtime and during
+constant evaluation. For `string_view` and `bytes_view`, this compares the
+referenced contents even when the views point to different addresses.
 
 ---
 
@@ -156,8 +162,8 @@ Factory helper for constructing a filled optional.
 | Behavior | Returns a fully initialized `jh::pod::optional<T>` with `.has() == true`. |
 | Notes    | Calls `.store(value)` internally. Type deduction is supported.            |
 
-Because of `jh::pod::optional`'s **explicit union-storage layout**,
-it **cannot be directly aggregate-initialized** (e.g. `{ value, true }` is meaningless and unsafe).
+`jh::pod::optional` declares a default constructor, so it is not an
+aggregate. Do not initialize its storage and flag as if it were one.
 
 Instead, construct an empty optional by default:
 
@@ -172,8 +178,8 @@ auto a = jh::pod::make_optional(MyType{1, 2});
 auto b = jh::pod::make_optional<int>(42);
 ```
 
-> 🧩 **Note:** `jh::pod::make_optional()` supports CTAD (class template argument deduction)
-> and automatically deduces `T` from the provided argument.
+> 🧩 **Note:** `jh::pod::make_optional()` is a function template and deduces
+> `T` from the provided argument.
 
 ---
 
@@ -185,7 +191,7 @@ auto b = jh::pod::make_optional<int>(42);
 | `clear()`         | ✅       | ❌           | Marks empty                                    |
 | `get()` / `ref()` | ❌       | ✅           | Must check `.has()`                            |
 | `value_or()`      | ✅       | ❌           | Safe fallback                                  |
-| `operator==()`    | ✅       | ❌           | Requires `has()` match; bytewise equality only |
+| `operator==()`    | ✅       | ❌           | Equal states; present values use `T`'s equality |
 | `make_optional()` | ✅       | ❌           | Factory helper                                 |
 
 ---
@@ -197,7 +203,7 @@ auto b = jh::pod::make_optional<int>(42);
 * Access via `.get()` / `.ref()` is valid only if `.has() == true`.
 * `store()`, `get()`, `ref()`, `value_or()`, `has()`, and `empty()` are constexpr-capable.
 * Raw object size includes padding. A persistent format must define how presence and value bytes are encoded.
-* Equality is **bytewise** — guarantees deterministic comparison, never invokes `T::operator==`.
+* Equality delegates to the contained type's `operator==` when both optionals have values.
 
 ---
 
@@ -224,7 +230,7 @@ For example:
 
 ```cpp
 jh::pod::optional<int> a = jh::pod::make_optional(42);
-jh::pod::optional<int> b;
+jh::pod::optional<int> b{};
 std::cout << a << ", " << b << '\n';
 ```
 

@@ -35,9 +35,9 @@ transform that set; the layout of `std::variant` follows the chosen standard lib
 
 ### What `check_all` actually accepts
 
-`check_all` does **not** accept raw type traits.
-
-Instead, it accepts a **rule object template**:
+`check_all` accepts a template whose specialization exposes a boolean
+`value`. This includes standard unary type traits such as
+`std::is_default_constructible` as well as project-specific rule templates:
 
 * a `struct` / `class` template
 * exposing `static constexpr bool value`
@@ -76,24 +76,18 @@ In the wide form:
 
 ---
 
-### Invalid usage (by design)
+### Standard trait usage
 
 ```cpp
-// WRONG — std::is_default_constructible is a trait, not a rule
-static_assert(
-jh::meta::check_all<std::is_default_constructible, MyVariant>
-);
+// A unary standard type trait is a valid narrow rule.
+static_assert(jh::meta::check_all<std::is_default_constructible, MyVariant>);
 ```
 
-Reason:
-
-* `std::is_default_constructible<T>` is a type trait
-* `check_all` requires a *rule object*
-* this distinction is enforced by template rules
+The check returns `false` if an alternative is not default-constructible.
 
 ---
 
-### ✔ Correct usage
+### Custom wide rule usage
 
 ```cpp
 template<typename T, typename Variant>
@@ -121,7 +115,7 @@ static_assert(
 * No runtime penalty
 * No partial acceptance
 
-This models **ADT invariants**, not per-type traits.
+The predicate can express a per-type trait or an ADT-specific invariant.
 
 ---
 
@@ -179,9 +173,12 @@ If the transformation produces duplicate types:
 std::variant<T, T>
 ```
 
-the compiler will reject it — intentionally.
+the resulting `std::variant` is still a valid type. Duplicate alternatives
+can make type-based construction or access ambiguous, so callers must choose
+whether that result suits their use case.
 
-Semantic filtering is handled by `variant_collapse_t`.
+Use `variant_collapse_t` to detect whether all transformed alternatives share
+one type; it does not deduplicate a mixed variant.
 
 ---
 
@@ -228,7 +225,7 @@ using R = jh::meta::variant_collapse_t<V, mixed>;
 // R == void
 ```
 
-Mixed semantic outcomes are **explicitly rejected**.
+Non-uniform outcomes produce `void`; callers can decide whether to reject them.
 
 ---
 
@@ -298,10 +295,10 @@ This is **static extension**, not dynamic polymorphism.
 
 ## Summary
 
-* `check_all` validates **ADT invariants**, not traits
+* `check_all` evaluates a trait or custom rule across every alternative
 * `variant_transform_t` maps alternatives mechanically
-* `variant_collapse_t` enforces semantic uniformity
-* Mixed semantics are rejected by design
+* `variant_collapse_t` reports a uniform result type or `void`
+* Mixed mappings remain valid unless callers impose a stricter rule
 * No vtables, no RTTI, no dynamic extension
 * Predictable memory, predictable control flow
 

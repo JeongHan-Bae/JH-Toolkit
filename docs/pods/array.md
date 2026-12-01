@@ -328,32 +328,9 @@ the constraint is statically enforced.
 
 ---
 
-### ⚙️ Notes on Overriding Behavior
-
-All `operator<<` overloads in `stringify.h` are declared **`inline`**,
-which gives them *weak linkage* — they can be replaced or shadowed safely.
-
-If you want to customize printing:
-
-* **Define a non-`inline` global overload**
-  to override the weak inline definition:
-
-  ```cpp
-  std::ostream& operator<<(std::ostream& os, const jh::pod::array<int, 3>& a) {
-      os << "MyArray(" << a[0] << "," << a[1] << "," << a[2] << ")";
-      return os;
-  }
-  ```
-
-* **Or import your own overload into scope** before printing:
-
-  ```cpp
-  using my_namespace::operator<<;
-  ```
-
-Argument-dependent lookup (ADL) automatically finds
-`jh::pod::operator<<` for all `jh::pod` types,
-so no extra `using` directives are normally required.
+For application-specific formatting, use a separate function or wrapper type.
+The [stringify reference](stringify.md#custom-formatting) owns the
+customization guidance.
 
 ---
 

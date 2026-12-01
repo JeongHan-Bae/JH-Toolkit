@@ -490,78 +490,11 @@ std::cout << sv;
 
 ⚠️ Output is **not escaped** — control or non-printable characters will appear exactly as stored.
 
-### Debug Support
-
-The debug stringification mechanism is **not automatically included** by all headers.
-
-It becomes available **only when the POD module is explicitly imported**:
-
-```cpp
-#include <jh/pod>
-```
-
-This header pulls in the internal debugging utilities:
-
-```
-jh/pods/stringify.h
-```
-
-Without including `<jh/pod>`, streaming operators for POD types are **not defined**.
-
----
-
-### Interaction with Derived Views
-
-`jh::pod::string_view` is returned by `pod_view()` on a
-`jh::immutable_str` object and by `pod_view()` on a `jh::meta::t_str` object.
-
-However:
-
-* Including
-
-```
-<jh/immutable_str>
-```
-
-or
-
-```
-<jh/meta>
-```
-
-**does NOT automatically enable POD debug printing.**
-
-The `std::ostream` streaming operator becomes available **only when `<jh/pod>` is included**.
-
----
-
-### Stability Notice
-
-The file
-
-```
-jh/pods/stringify.h
-```
-
-exists **purely for debugging and inspection of POD types**.
-
-Its APIs are **not considered stable** and **may change without notice** between toolkit versions.
-
----
-
-### Recommended Printing Method
-
-For production or stable formatting, convert to `std::string_view`:
-
-```cpp
-std::cout << sv.to_std();
-```
-
-or
-
-```cpp
-std::string_view s = sv.to_std();
-```
+Include `<jh/pods/stringify.h>` directly or use the `<jh/pod>` aggregate to
+enable this debug stream output. Including `<jh/immutable_str>` or `<jh/meta>`
+alone does not enable it. The [stringify reference](stringify.md) owns the
+printing rules and their stability limits. For an ordinary string view,
+use `sv.to_std()`.
 
 This guarantees stable behavior independent of the POD debug facilities.
 
@@ -577,7 +510,7 @@ Key rules:
 * non-owning
 * must not outlive the underlying storage
 * suitable for compile-time identifiers and symbol tables
-* debug printing requires explicit inclusion of `<jh/pod>`
+* debug printing requires `<jh/pods/stringify.h>` or `<jh/pod>`
 
 ---
 

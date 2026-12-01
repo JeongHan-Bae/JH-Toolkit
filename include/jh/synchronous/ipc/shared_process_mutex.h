@@ -45,9 +45,9 @@
  * <p>
  * The implementation is composed of three fundamental process-level synchronization primitives:
  * <ul>
- *   <li><code>#include "jh/synchronous/process_mutex.h"</code> &mdash; built upon <b>named semaphore</b>.</li>
- *   <li><code>#include "jh/synchronous/process_counter.h"</code> &mdash; built upon <b>shared memory</b>.</li>
- *   <li><code>#include "jh/synchronous/process_cond_var.h"</code> &mdash; built upon <b>shared memory</b>.</li>
+ *   <li><code>#include "jh/synchronous/ipc/process_mutex.h"</code> &mdash; built upon <b>named semaphore</b>.</li>
+ *   <li><code>#include "jh/synchronous/ipc/process_counter.h"</code> &mdash; built upon <b>shared memory</b>.</li>
+ *   <li><code>#include "jh/synchronous/ipc/process_cond_var.h"</code> &mdash; built upon <b>shared memory</b>.</li>
  * </ul>
  * </p>
  *
@@ -456,6 +456,7 @@ namespace jh::sync::ipc {
          *   <li><code>process_mutex&lt;S + ".exc"&gt;</code></li>
          *   <li><code>process_cond_var&lt;S + ".cond"&gt;</code></li>
          *   <li><code>process_counter&lt;S + ".cnt"&gt;</code></li>
+         *   <li><code>process_mutex&lt;S + ".pri"&gt;</code></li>
          * </ul>
          * </p>
          */
@@ -463,6 +464,7 @@ namespace jh::sync::ipc {
             exc_t::unlink();
             cond_t::unlink();
             cnt_t::unlink();
+            pri_t::unlink();
         }
 
         /**

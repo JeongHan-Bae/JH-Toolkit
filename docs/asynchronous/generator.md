@@ -47,7 +47,7 @@ namespace jh {
 ```
 
 This means `<jh/generator>` behaves as a **generic container include**, exposing `jh::generator` as a first-class container type,  
-while `<jh/asynchronous/generator.h>` (and later `<jh/async>`) exposes the coroutine-specialized `jh::async` namespace.
+while `<jh/asynchronous/generator.h>` and the aggregate `<jh/async>` expose the coroutine-specialized `jh::async` namespace.
 
 ---
 
@@ -293,11 +293,17 @@ for (auto v : gen)
 It automatically yields each element of the given sequence:
 
 ```cpp
-template<std::ranges::range R>
+template<std::ranges::viewable_range R>
 auto make_generator(R&& range) -> generator<std::ranges::range_value_t<R>>;
 ```
 
 This utility is **lazy**, **type-preserving**, and safe for **finite** ranges.
+An lvalue range is borrowed and must remain alive while the generator reads it.
+A temporary range object is moved into the coroutine frame before its first
+resume. A non-owning view, such as `std::span` or `std::string_view`, still
+requires its underlying element storage to remain alive.
+The fallback overload for a non-standard `jh::concepts::sequence` borrows its
+source; that source must outlive consumption of the generator.
 
 > 🧠 If you pass an *infinite* view (e.g. `std::views::iota(0)`),
 > the resulting generator will also be infinite — it will never terminate,

@@ -17,21 +17,22 @@ targets, component installation, FetchContent usage, and platform-specific notes
 | **CMake (consumer)**         | **3.14+**       | Required when using `find_package(jh-toolkit)` |
 | **CMake (building toolkit)** | **3.21+**       | Required when building JH-Toolkit itself       |
 | **Git**                      | Latest          | Required for Debug / FetchContent builds       |
-| **System ABI**               | Itanium C++ ABI | `std::size_t` follows target width; Emscripten wasm32 is tested without IPC |
+| **System ABI**               | Itanium C++ ABI | `std::size_t` follows target width; Emscripten wasm32 supports the complete `base` component |
 
 ---
 
 ### 🧠 Supported Toolchains
 
 The primary supported combinations are **GCC 15+** and **upstream LLVM Clang 20+** on POSIX platforms. Windows is
-supported with MSYS2 UCRT64 GCC 15+. These builds cover two compiler families, libstdc++ and libc++, and three
-operating-system platforms. Apple Clang uses a separate version scheme and is outside the support commitment.
+supported with MSYS2 UCRT64 GCC 15+. Emscripten wasm32 is supported for the complete `base` component.
+Apple Clang uses a separate version scheme and is outside the support commitment.
 
 | Platform           | Primary toolchain                                   | Scope |
 |--------------------|-----------------------------------------------------|-------|
 | **Linux**          | GCC 15+ or upstream LLVM Clang 20+                  | Full build and test coverage |
 | **macOS (Darwin)** | Homebrew LLVM Clang 20+                             | Install with `brew install llvm@20` |
 | **Windows**        | MSYS2 UCRT64 with GCC 15+                           | Supported compiler and C++ APIs; see module-specific OS behavior |
+| **Emscripten wasm32** | Emscripten SDK 7.0.1 | Complete `base` component; conventional process-to-process IPC does not apply |
 
 #### Compiler support levels
 
@@ -129,7 +130,13 @@ cmake -S . -B build-tests-ipc -DCMAKE_BUILD_TYPE=Release \
 
 `base` excludes the IPC headers. In that profile, `<jh/sync>` remains the same installed header but does not include the IPC aggregate because the target does not define `JH_TOOLKIT_ENABLE_IPCS`. Selecting `jh-ipcs` or `all` makes the target define it. IPC tests are omitted when IPC is disabled; the default `all` profile enables them.
 
-### Emscripten wasm32 tests in Docker
+### Supported Emscripten wasm32 profile and tests
+
+Emscripten wasm32 is the supported 32-bit target. The complete `base` component
+is supported. JH-Toolkit's IPC APIs coordinate separate processes, a model that
+does not apply inside a wasm instance; their absence is a platform boundary,
+not incomplete support. The CI test profile also selects `jh-test-enabled` to
+include the test-framework dependencies.
 
 In an Emscripten SDK shell, run:
 
@@ -322,19 +329,19 @@ ctest --test-dir build-debug --output-on-failure
 
 ## 🧩 Platform & Compatibility Notes
 
-### ❌ Unsupported Platforms
+### ❌ Other Platform Validation Limits
 
 | Platform                  | Status                 | Reason                                                         |
 |---------------------------|------------------------|----------------------------------------------------------------|
 | **MSVC**                  | ❌                      | Incomplete `concepts`, `ranges`, and coroutine semantics       |
-| **32-bit targets**        | ⚠️ **Not Yet Validated** | WebAssembly build experiments begin in the planned `1.5.0-dev` line; buildability is not guaranteed |
+| **Other 32-bit targets**  | ⚠️ **Not Validated** | Emscripten wasm32 is the supported 32-bit target; other 32-bit targets have no support commitment |
 | **Windows ARM64 (MinGW)** | ⚠️ **Not Guaranteed**  | Incomplete `std::ranges` and coroutine features                |
 
 > ⚠️ For Windows ARM64, use **WSL2 + Ubuntu + GCC** for reliability.
 
 ### 📱 Mobile & Embedded
 
-* ⚠️ Embedded and 32-bit targets are not yet validated. WebAssembly build experiments are planned for `1.5.0-dev`; buildability is not guaranteed today.
+* ⚠️ Embedded and other 32-bit targets are not validated for the support contract. Emscripten wasm32 is supported for the complete `base` component.
 * Android and iOS cross-compilation may work via `add_subdirectory()`, but these targets are not validated for the full support contract.
 * 📦 Use `jh::pod` for minimal deployment.
 
@@ -375,7 +382,7 @@ g++ -std=c++20 -I/usr/local/include main.cpp -o test
 | **Compiler (macOS)**   | Homebrew LLVM Clang 20+; Apple Clang support is not promised          |
 | **Compiler (Windows)** | MSYS2 UCRT64 with GCC 15+; runtime limitations apply                  |
 | **CMake**              | ≥ 3.14 for installed consumers; ≥ 3.21 for building the toolkit |
-| **System**             | C++20 toolchain required; Emscripten wasm32 is tested for the non-IPC `base` profile |
+| **System**             | C++20 toolchain required; Emscripten wasm32 supports the complete `base` component |
 | **Distribution**       | CMake source install or FetchContent |
 
 ---

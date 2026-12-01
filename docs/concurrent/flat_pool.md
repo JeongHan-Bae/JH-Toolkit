@@ -183,18 +183,8 @@ the lock interface but cannot prove its runtime behavior.
 
 ### Set-like Mode (`Value == jh::typed::monostate`)
 
-The pool behaves as a **concurrent deduplicating set**.
-
-```cpp
-jh::conc::flat_pool<std::string> pool;
-
-std::string key = "alpha";
-
-auto p1 = pool.acquire(key);               // const std::string&
-auto p2 = pool.acquire(std::string(key));  // std::string&&
-```
-
-Only keys are stored. No value construction occurs.
+The pool stores keys without values. The Set-like Semantics section below owns
+the acquisition rules, example, and lifetime details.
 
 ---
 

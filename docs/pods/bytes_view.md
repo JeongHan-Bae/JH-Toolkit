@@ -138,7 +138,7 @@ value and requires `cv_free_pod_like<T>` and an exact size match.
 | **Borrowed reinterpretation** | `at()` returns a reference; `fetch()` returns a checked pointer. |
 | **Clone support**             | For `cv_free_pod_like` types only.        |
 | **Hashable**                  | Deterministic `std::size_t` content hash. |
-| **Constexpr (not consteval)** | Optimizable, not compile-evaluable.       |
+| **Constant evaluation**       | Equality can compare a constexpr byte range; reinterpretation helpers require runtime use. |
 | **Byte order**                | Observes the target's native representation. |
 
 ---

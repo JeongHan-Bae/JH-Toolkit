@@ -35,8 +35,6 @@
 #pragma once
 
 #include "jh/pods/pod_like.h"
-#include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -53,7 +51,7 @@ namespace jh::pod {
      * <ul>
      *   <li>If one has value and the other not &rarr; false</li>
      *   <li>If both are empty &rarr; true (ignores raw storage)</li>
-     *   <li>If both have value &rarr; compare storage bytes (<code>memcmp</code>)</li>
+     *   <li>If both have value &rarr; compare the contained values with <code>operator==</code></li>
      * </ul>
      *
      * <h4>Usage Model:</h4>
@@ -80,7 +78,12 @@ namespace jh::pod {
 
         using value_type = T;          ///< Alias of contained type.
 
-        /// @brief Default constructor (empty state).
+        /**
+         * @brief Trivial default constructor.
+         *
+         * Value-initialize with <code>optional&lt;T&gt; value{};</code> for an empty state.
+         * Plain default-initialization leaves the presence flag uninitialized.
+         */
         constexpr optional() noexcept = default;
 
         /**
@@ -153,38 +156,27 @@ namespace jh::pod {
          * <ul>
          *   <li>If one has a value and the other does not &rarr; <code>false</code></li>
          *   <li>If both are empty &rarr; <code>true</code></li>
-         *   <li>If both have a value &rarr; compare the underlying storage bytes</li>
+         *   <li>If both have a value &rarr; compare the contained values with <code>operator==</code></li>
          * </ul>
          *
          * @param rhs Other optional to compare with.
          * @return <code>true</code> if both optionals have the same state and (if present)
-         *         identical raw byte content, <code>false</code> otherwise.
+         *         their contained values compare equal with <code>operator==</code>.
+         * @note Requires a usable equality operator for <code>T</code> when invoked.
          *
          * @note This operator does not rely on <code>= default</code>, because the default
          *       comparison would also require raw <code>storage</code> equality when
          *       <code>has_value == false</code>. That would force meaningless zeroing of
          *       storage in <code>.clear()</code>. Instead, we define comparison explicitly:
          *       empty optionals are always equal regardless of storage content.
-         * @note Runtime comparison uses <code>std::memcmp</code>. Constant evaluation compares
-         *       scalar values or uses a constexpr object-representation comparison.
+         * @note Contained views use their own equality semantics, including deep content
+         *       comparison for <code>string_view</code> and <code>bytes_view</code>.
          */
-        constexpr bool operator==(const optional &rhs) const noexcept {
+        constexpr bool operator==(const optional &rhs) const
+            noexcept(noexcept(storage.value == rhs.storage.value)) {
             if (has_value != rhs.has_value) return false;
             if (!has_value) return true;
-            if (std::is_constant_evaluated()) {
-                if constexpr (requires(const T &lhs, const T &other) { lhs == other; }) {
-                    return static_cast<bool>(storage.value == rhs.storage.value);
-                } else {
-                    const auto lhs = std::bit_cast<std::array<std::byte, sizeof(T)>>(storage.value);
-                    const auto other = std::bit_cast<std::array<std::byte, sizeof(T)>>(rhs.storage.value);
-                    return lhs == other;
-                }
-            }
-            return std::memcmp(
-                    std::addressof(storage.value),
-                    std::addressof(rhs.storage.value),
-                    sizeof(T)
-            ) == 0;
+            return static_cast<bool>(storage.value == rhs.storage.value);
         }
     };
 

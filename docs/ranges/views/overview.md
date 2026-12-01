@@ -56,10 +56,10 @@ through their interfaces.
 
 | Version    | Behavior                                                                                                                                                                |
 |------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **1.3.3+** | Provides both `<jh/views.h>` (**aggregated**) and `<jh/views>` (**forwarding**) headers. The aggregated form re-exports `jh::ranges::views` for backward compatibility. |
-| **1.4.0**  | `<jh/views.h>` will be **deprecated and removed**. `<jh/views>` becomes the canonical **aggregate-forwarding entry**.                                                   |
+| **1.3.3** | Provided both `<jh/views.h>` and `<jh/views>` for compatibility. |
+| **1.4.0+** | `<jh/views.h>` is removed. `<jh/views>` is the canonical aggregate entry. |
 
-In **v1.3.3+** and later:
+The current `<jh/views>` header exposes:
 
 ```cpp
 namespace jh::views {

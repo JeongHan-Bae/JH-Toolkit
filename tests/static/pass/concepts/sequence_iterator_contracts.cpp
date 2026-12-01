@@ -52,6 +52,12 @@ namespace test {
         [[nodiscard]] auto end() const -> std::vector<int>::const_iterator { return data.end(); }
     };
 
+    struct PrioritySequence {
+        using iterator = int*;
+
+        double* begin();
+    };
+
     struct MutableIterSequence {
         std::vector<int> data{7, 8, 9};
 
@@ -288,6 +294,13 @@ namespace test {
     };
 } // namespace test
 
+namespace jh {
+    template<>
+    struct iterator<test::PrioritySequence> {
+        using type = char*;
+    };
+} // namespace jh
+
 // STL Sequences Recognition
 void sequence_contract_1()
 {
@@ -509,6 +522,8 @@ void sequence_contract_19()
 void sequence_contract_20()
 {
     using namespace test;
+
+    static_assert(std::is_same_v<jh::concepts::iterator_t<PrioritySequence>, char*>);
 
     // STL containers
     static_assert(std::is_same_v<jh::concepts::iterator_t<std::vector<int>>, std::vector<int>::iterator>);

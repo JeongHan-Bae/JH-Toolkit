@@ -48,7 +48,7 @@ int main() {
 * **Human-readable formatting** for `jh::pod` structures
 * **Non-owning and pure streaming** (no internal allocation, except temporary Base64 buffer)
 * **Fully inline, safe across translation units**
-* **Overridable at global scope** via `using` or custom overloads
+* **Application-specific formatting** can be implemented in separate functions
 * **Recursively nestable** through type concepts `streamable` and `streamable_pod`
 
 ---
@@ -88,7 +88,7 @@ concept streamable_pod =
 | `pair<T1, T2>`         | `{a, b}`                      | Requires both printable types       |
 | `optional<T>`          | `value` / `nullopt`           | Prints held value recursively       |
 | `bitflags<N>`          | `0x'ABCD'` or `0b'0101'`      | Adapts to current stream base       |
-| `bytes_view`           | `base64'...encoded_bytes...'` | Uses `jh::utils::base64::encode()`  |
+| `bytes_view`           | `base64'...encoded_bytes...'` | Uses the internal debug formatter  |
 | `span<T>`              | `span<int>[1, 2, 3]`          | Includes element type name          |
 | `string_view`          | `string_view"hello world"`    | No escaping — literal text only     |
 | `tuple<Ts...>`         | `()` / `(1,)` / `(1, 2, 3)`   | Pythonic style                      |
@@ -96,23 +96,14 @@ concept streamable_pod =
 
 ---
 
-## 🔹 Overriding and Extensibility
+## 🔹 Custom Formatting
 
-All `operator<<` overloads are declared **`inline`**, giving them **weak linkage semantics**.  
-They can safely coexist across translation units and be shadowed or replaced globally.
-
-### ✅ To override behavior:
-
-Define a stronger overload **at global scope**, or selectively import your preferred definitions:
-
-```cpp
-using my_project::operator<<;  // inject custom overload
-```
-
-### ⚠️ Never redefine inside `namespace jh::pod`
-
-Doing so violates the One Definition Rule (ODR) and causes UB.  
-The `jh::pod` namespace must remain untouched to preserve ABI and inline consistency.
+The provided `operator<<` overloads are inline so the same definitions can be
+included in multiple translation units. Inline does not make a competing
+definition with the same signature a safe replacement. For application-specific
+output, use a separate formatting function or a wrapper type with its own
+stream overload. Do not redefine a JH-Toolkit overload, including inside
+`namespace jh::pod`.
 
 ---
 
@@ -173,10 +164,10 @@ The recursive structure is resolved entirely through concept matching (`streamab
 | Category       | Debug visualization layer                      |
 | Ownership      | Non-owning, pure streaming                     |
 | Inline Model   | All overloads inline, safe across TUs          |
-| Overridable    | Yes — via global `using` or stronger overloads |
+| Customization | Separate formatter or wrapper type             |
 | Namespace Rule | Never redefine inside `jh::pod` (ODR-safe)     |
 | Escaping       | Only for `array<char, N>`                      |
-| Base64 Output  | For `bytes_view` (via `jh::utils::base64`)     |
+| Base64 Output  | For `bytes_view` debug rendering             |
 | Nesting        | Recursive via `streamable_pod`                 |
 | Stability      | Debug-only, not a serialization format         |
 | ABI Impact     | None — header-only adapters                    |

@@ -103,7 +103,7 @@ validated **entirely at compile time** via `ipc::limits::valid_relative_path`.
 
 ---
 
-### Parent path policy (`JH_ALLOW_PARENT_PATH`)
+### Parent path policy (`JH_INTERPROCESS_ALLOW_PARENT_PATH`)
 
 | Setting       | Behavior                              |
 |---------------|---------------------------------------|
@@ -139,12 +139,15 @@ The `IsBinary` template parameter exists to simplify **cross-platform build work
 | Platform | `IsBinary == true`              | `IsBinary == false` |
 |----------|---------------------------------|---------------------|
 | POSIX    | Path used directly              | Path used directly  |
-| Windows  | `".exe"` appended automatically | Path used as-is     |
+| Windows  | `".exe"` appended automatically | Path used as-is; must name an executable module |
 
 Typical usage:
 
 * `IsBinary == true`: CMake-built executables
-* `IsBinary == false`: scripts (`.bat`, `.ps1`, shebang scripts on POSIX)
+* `IsBinary == false`: an executable module with its extension on Windows, or an executable script with a shebang on POSIX
+
+Windows batch and PowerShell scripts require an interpreter; this launcher
+passes the path directly to `CreateProcess` and does not start one.
 
 ---
 

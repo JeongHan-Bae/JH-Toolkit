@@ -18,7 +18,8 @@
 
 `jh::pod::pair<T1, T2>` is a **POD-compliant two-field struct**,
 representing `{T1 first; T2 second;}` with deterministic layout and no runtime overhead.  
-It has no tuple interface or constructors — only plain data semantics.
+It has no constructors and supports structured bindings as an aggregate.
+Including `<jh/pods/tuple.h>` also provides tuple-like `get<I>` access.
 
 ---
 
@@ -127,19 +128,17 @@ int main() {
 {1, 2.5}
 ```
 
-> Debug output only.  
-> To override, define a global non-inline `operator<<`,
-> or bring your overload into scope with `using my_namespace::operator<<;`.  
-> ADL will automatically select the visible overload.
+> Debug output only. For application-specific formatting, use a separate
+> function or wrapper type; see the [stringify reference](stringify.md#custom-formatting).
 
 
 ---
 
 ## 🧩 Structured Bindings Support
 
-`jh::pod::pair` supports **structured bindings** when
-`<jh/pods/tuple.h>` or the unified header `<jh/pod>` is included.  
-This enables unpacking semantics identical to `jh::pod::tuple`.
+`jh::pod::pair` supports **structured bindings** as an aggregate with
+`<jh/pods/pair.h>` alone. Including `<jh/pods/tuple.h>` or the unified
+header `<jh/pod>` additionally provides tuple-like `get<I>` access.
 
 ### 🔹 Binding Semantics
 

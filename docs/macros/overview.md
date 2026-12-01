@@ -30,7 +30,7 @@ It acts as the **lowest-level layer** beneath `jh::pod`, `jh`, etc.
 |---------------------------------------------|-----------------------------------------------------------|----------|---------------------------------------------------------------------------------------------|
 | [`platform`](platform.md)                   | `<jh/macros/platform.h>`                                  | ✅ Stable | Unified compiler / OS / architecture detection layer used across all repositories.          |
 | [`type_name`](type_name.md)                 | `<jh/macros/type_name.h>`                                 | ✅ Stable | Compile-time type name extraction without RTTI; used in diagnostic and debug-only contexts. |
-| [`dual-mode headers`](dual_mode_headers.md) | `<jh/macros/header_begin.h>` / `<jh/macros/header_end.h>` | ✅ Stable | Defines consistent header entry/exit guards for dual C/C++ linkage and interoperability.    |
+| [`dual-mode headers`](dual_mode_headers.md) | `<jh/macros/header_begin.h>` / `<jh/macros/header_end.h>` | ✅ Stable | Selects guarded definitions for header-only or precompiled-library use. |
 
 ---
 
@@ -47,5 +47,6 @@ It acts as the **lowest-level layer** beneath `jh::pod`, `jh`, etc.
 
 > **Note:**
 > `jh::macro` is a **meta-level subsystem**, not a runtime library.  
-> It provides no symbols, only compiler directives and structural scaffolding.  
+> Most facilities are compiler directives and structural scaffolding;
+> `type_name<T>()` is a compile-time diagnostic helper.
 > Every other repository begins its inclusion chain here.

@@ -156,18 +156,15 @@ opened explicitly with:
 std::ios::binary
 ```
 
-### ❌ Do NOT use text-mode streams
+### File streams need binary mode
 
-Using text-mode streams may corrupt:
+On platforms with text-mode translation, a file stream may change the bytes
+written or read. Open Huffman files with `std::ios::binary` so the encoded
+stream is preserved exactly.
 
-* embedded `'\0'` bytes
-* high-bit data
-* platform-dependent newline translations
-
-This applies equally to:
-
-* in-memory streams
-* file streams
+File streams need binary mode on platforms with text-mode translation.
+In-memory string streams retain their bytes, including embedded nulls, with
+or without the `std::ios::binary` flag.
 
 ---
 
@@ -215,45 +212,12 @@ std::cout << recovered << std::endl;
 
 ---
 
-## 🔄 Huffman vs Base64
+## 🔄 Related codecs
 
-Although both belong to `jh::serio`, **Huffman and Base64 serve completely
-different purposes**.
-
-### ❗ Fundamental difference
-
-| Aspect      | Huffman            | Base64                  |
-|-------------|--------------------|-------------------------|
-| Purpose     | Data compression   | Binary-to-text encoding |
-| Output size | Smaller than input | ~33% larger             |
-| Output type | Arbitrary binary   | ASCII text              |
-| Text-safe   | ❌ No               | ✅ Yes                   |
-| Reversible  | ✅ Yes              | ✅ Yes                   |
-
-### When to use **Huffman**
-
-Use `jh::serio::huffman` when:
-
-* You want **actual compression**
-* You control the storage or transport layer
-* Binary data is acceptable (files, sockets, IPC)
-* Performance and size matter
-
-### When to use **Base64**
-
-Use [`jh::serio::base64`](base64.md) when:
-
-* Binary data must be embedded in **text-only formats**
-  (JSON, XML, HTTP headers, logs)
-* Human readability or portability is required
-* Size expansion is acceptable
-
-### ❌ Do not confuse the two
-
-* Huffman **reduces size but produces binary**
-* Base64 **increases size but guarantees text safety**
-
-They are complementary tools, not alternatives.
+The [serialization module overview](overview.md#-decoding-and-recoverability)
+compares Huffman with Base64 and URI encoding. Use Huffman when compression
+and a binary stream are appropriate, and use Base64 for interoperable ASCII
+transport.
 
 ---
 

@@ -38,8 +38,9 @@
  *   </li>
  *   <li><strong>Windows / MSYS2</strong>:
  *     <ul>
- *       <li>Child processes must originate from an <strong>executable image</strong>
- *           (e.g. <code>.exe</code>, <code>.bat</code>, <code>.ps1</code>).</li>
+ *       <li>The target must name an <strong>executable module</strong>.
+ *           Batch and PowerShell scripts require an interpreter, which this
+ *           launcher does not start.</li>
  *       <li><code>CreateProcess()</code> is used for launching.</li>
  *       <li><code>wait()</code> uses <code>WaitForSingleObject()</code> and reads the process exit code.</li>
  *     </ul>
@@ -61,8 +62,8 @@
  *   </li>
  *   <li>If <strong>false</strong>:
  *     <ul>
- *       <li>The string is used as-is (Windows: may be <code>.bat</code>, <code>.ps1</code>;
- *           POSIX: may be script with shebang + execute permission).</li>
+ *       <li>The string is used as-is (Windows: executable module with its
+ *           extension; POSIX: may be a script with shebang and execute permission).</li>
  *     </ul>
  *   </li>
  * </ul>
@@ -419,8 +420,8 @@ namespace jh::sync::ipc {
      *           <ul>
      *             <li>If <strong>true</strong>: <code>".exe"</code> is appended automatically
      *                 on Windows (e.g. <code>"writer"</code> &rarr; <code>"writer.exe"</code>).</li>
-     *             <li>If <strong>false</strong>: the path is used as-is
-     *                 (e.g. <code>"script.ps1"</code>, <code>"runner.bat"</code>).</li>
+     *             <li>If <strong>false</strong>: the path is used as-is;
+     *                 on Windows it must still name an executable module.</li>
      *             <li>On POSIX systems, this parameter has no effect: the given string
      *                 is used directly (binary or script).</li>
      *           </ul>

@@ -3,7 +3,7 @@
 # JH-Toolkit Libraries
 
 This documentation covers the three C++20 libraries in this repository. Choose a
-library below for its purpose, public headers, and usage guide.
+library below for its purpose and public headers.
 
 | Library | Version | Start here |
 | --- | --- | --- |
@@ -30,9 +30,9 @@ rather than as a language-exploration or system-engineering exercise.
 Its goal is to provide **strong semantics, predictable behavior, and production-oriented constraints**
 while retaining the performance and control C++ is known for.
 
-[![Home](https://img.shields.io/badge/Home%20Page-1f2937?style=for-the-badge&logo=github)](https://github.com/JeongHan-Bae/JH-Toolkit#readme)
-[![Wiki](https://img.shields.io/badge/Wiki-374151?style=for-the-badge&logo=github)](https://github.com/JeongHan-Bae/JH-Toolkit/wiki)
-[![Issues](https://img.shields.io/badge/Issues-312e81?style=for-the-badge&logo=github)](https://github.com/JeongHan-Bae/JH-Toolkit/issues)
+An optional static target precompiles selected components while preserving header-only use.
+
+[Report an issue](https://github.com/JeongHan-Bae/JH-Toolkit/issues)
 
 ---
 
@@ -61,12 +61,6 @@ This documentation follows a **strict authority hierarchy**.
   - behavioral constraints
   - valid usage patterns
   - documented limitations and corner cases
-
-- **Markdown documents under `docs/`** are **orientation and guidance material**  
-  They explain:
-  - what a module is for
-  - when it should be used
-  - typical usage patterns
 
 - **Implementations are not specifications**  
   They exist to realize the documented contract and may change
@@ -117,10 +111,8 @@ reduces ambiguity, and improves system auditability.
 
 ## How to Read the Project
 
-The **source of truth** for JH-Toolkit lives in:
-
-- `include/` — all real definitions, semantics, and guarantees
-- `docs/` — conceptual explanations and API overviews
+The **source of truth** for JH-Toolkit is the documented public interface in
+`include/`. Its Doxygen comments define semantics and guarantees.
 
 Files under `src/` exist mainly as **instantiation translation units** for static builds
 and should not be treated as specifications.

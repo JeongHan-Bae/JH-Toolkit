@@ -47,8 +47,7 @@ namespace jh::pod {
      * <ul>
      *   <li>Intended as the POD-only building block for pair-like objects</li>
      *   <li>Optimized for raw containers (<code>pod::array</code>, <code>pod::tuple</code>, etc.)</li>
-     *   <li>For generic pair creation, prefer <code>jh::utils::make_pair</code>, which will
-     *       automatically select <code>pod::pair</code> when both arguments are POD</li>
+     *   <li>For POD pair creation, use <code>jh::pod::make_pair</code>.</li>
      */
     template<cv_free_pod_like T1, cv_free_pod_like T2>
     struct pair final{

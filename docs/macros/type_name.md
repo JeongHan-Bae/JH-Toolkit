@@ -46,9 +46,6 @@ not for serialization or ABI-level logic.
 int main() {
     std::cout << jh::macro::type_name<int>() << '\n';
     // → "int"
-
-    std::cout << jh::macro::type_name<jh::pod::array<int, 4>>() << '\n';
-    // → "jh::pod::array<int, 4>"
 }
 ```
 

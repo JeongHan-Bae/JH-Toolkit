@@ -89,37 +89,20 @@ auto&& r2 = seq | jh::ranges::adapt();
 `adapt()` promotes an arbitrary `jh::concepts::sequence`
 into a range type that satisfies `std::ranges::viewable_range`.
 
-`adapt()` does not iterate over elements during conversion. Its public call
-operators preserve the reference returned for a directly usable lvalue range.
-For an rvalue, the result is materialized as an owned value so the adaptor does
-not return a reference to an expired argument. A non-movable lvalue source can
-instead produce a `subrange` of its iterators; that source must outlive the
-subrange.
-
-Temporary `std::initializer_list` inputs are rejected by `jh::to_range()`;
-their backing array would not survive a copied initializer-list handle.
-A copied or moved non-owning view still refers to its original storage; that
-storage must remain alive while the adapted result is used.
-
-Internally, it delegates to [`jh::to_range()`](../conceptual/sequence.md#jhto_rangeseq),
-which selects the minimal and semantically transparent transformation required
-to make the input range-compliant.
+`adapt()` does not iterate over elements during conversion. It delegates
+representation selection to [`jh::to_range()`](../conceptual/sequence.md#jhto_rangeseq).
+An adapted lvalue may borrow its source; an rvalue may be owned. Non-owning
+elements still require their backing storage to remain alive. The `to_range`
+reference owns the complete dispatch and lifetime rules, including restricted
+lvalues and temporary initializer lists.
 
 ---
 
 ## 🔹 Behavior
 
-The behavior of `adapt()` exactly mirrors [`jh::to_range()`](../conceptual/sequence.md#jhto_rangeseq),
-which classifies sequences into three categories:
-
-| Case | Input Category                                                       | Transformation                | Description                                                                                                                          |
-|------|----------------------------------------------------------------------|-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| ①    | **Standard sequence range (copy/move capable)**                      | Reference or owned value      | An lvalue remains borrowed; an rvalue is moved or copied into the result.                                                               |
-| ②    | **Standard reentrant range (restricted: move-only / stable-holder)** | `std::ranges::subrange` proxy | Iterator/sentinel pair is valid, but type cannot satisfy `viewable_range` due to ownership or lifetime; wrapped as `subrange`.       |
-| ③    | **Sequence-only type (non-range)**                                   | `jh::ranges::range_adaptor`   | Object models `jh::concepts::sequence` but not `std::ranges::range`; promoted to a compliant wrapper preserving iteration semantics. |
-
-The branch is selected at compile time. An owned result can still incur a move
-or copy, depending on the input type.
+The behavior mirrors [`jh::to_range()`](../conceptual/sequence.md#jhto_rangeseq):
+a standard range may pass through or use a borrowing subrange, while a
+sequence-only type uses `range_adaptor`. Selection happens at compile time.
 
 ---
 

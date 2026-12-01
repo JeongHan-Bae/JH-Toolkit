@@ -246,7 +246,7 @@ jh::immutable_str imm(std::string_view("Hello, world"), jh::typed::null_mutex);
 
 `null_mutex` is a **duck-typed, zero-cost mutex substitute**:
 it satisfies all `mutex_like` concepts but performs **no actual locking**.
-Every lock operation is a compile-time no-op, fully optimized away.
+Every lock operation is a no-op and provides no synchronization.
 
 This makes your intent explicit —
 you are stating that the underlying data is either single-thread confined

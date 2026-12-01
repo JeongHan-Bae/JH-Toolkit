@@ -52,7 +52,7 @@
  *     <strong>Unified Deduction Model</strong>
  *     <p>
  *     <code>iterator_t&lt;Container&gt;</code> resolves iterators by fallback:
- *     <code>jh::Container&lt;T&gt;::type</code> &rarr;
+ *     <code>jh::iterator&lt;Container&gt;::type</code> &rarr;
  *     <code>Container::iterator</code> &rarr;
  *     <code>Container.begin()</code> &rarr;
  *     <code>T*</code>raw pointer &rarr;
@@ -639,7 +639,9 @@ namespace jh::concepts {
         struct iterator_resolver<
                 T,
                 std::void_t<typename T::iterator>,
-                std::enable_if_t<is_iterator<typename T::iterator>>
+                std::enable_if_t<
+                    !requires { typename jh::iterator<T>::type; } &&
+                    is_iterator<typename T::iterator>>
         > {
             using type = typename T::iterator;
         };

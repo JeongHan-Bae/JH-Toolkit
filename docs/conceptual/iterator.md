@@ -60,10 +60,11 @@ This is how you explicitly bind an iterator type to a container.
 
 If it is **not defined**, deduction proceeds automatically in the following order:
 
-1. `decltype(container.begin())` — uses the return type of `begin()`
-2. if `Container` is an array — deduces to `T*`
-3. if `Container` is already a pointer — keeps it as-is
-4. otherwise — deduction fails
+1. `Container::iterator` — uses a valid declared iterator type
+2. `decltype(container.begin())` — uses the return type of `begin()`
+3. if `Container` is an array — deduces to `T*`
+4. if `Container` is already a pointer — keeps it as-is
+5. otherwise — deduction fails
 
 ### Usage
 
@@ -255,9 +256,10 @@ Meta-type alias deducing an iterator type from any iterable source.
 Resolution order:
 
 1. `jh::iterator<Container>::type` if exists and satisfies `is_iterator`;
-2. `decltype(Container::begin())` if valid and satisfies `is_iterator`;
-3. pointer type `T*` for raw pointer inputs;
-4. decayed pointer for arrays `T[N]` or `T[]`.
+2. `Container::iterator` if valid and satisfies `is_iterator`;
+3. `decltype(Container::begin())` if valid and satisfies `is_iterator`;
+4. pointer type `T*` for raw pointer inputs;
+5. decayed pointer for arrays `T[N]` or `T[]`.
 
 ```cpp
 template<typename Container>
@@ -282,22 +284,8 @@ Every valid `jh::concepts::*iterator` guarantees **non-contradictory** semantics
 
 ---
 
-## 📦 **Forwarding Header — `jh/iterator` (1.3.x only)**
+## 📦 **Former Forwarding Header — `jh/iterator`**
 
-Provided for backward compatibility during the **1.3.x** series.  
-This header includes the conceptual definition and temporarily
-re-exports iterator-related symbols into the root namespace:
-
-```cpp
-#pragma once
-#include "jh/conceptual/iterator.h"
-
-namespace jh {
-    using namespace jh::concepts;
-}
-```
-
-This allows using `jh::iterator_t<T>` and related traits without
-`jh::concepts::` qualification, at the cost of namespace bloat.  
-The header will be **removed in 1.4.0** —  
-include `<jh/conceptual/iterator.h>` or the aggregated `<jh/concepts>` instead.
+The 1.3.x compatibility header `<jh/iterator>` was removed in 1.4.0.
+Use `jh::concepts::iterator_t<T>` through `<jh/conceptual/iterator.h>`
+or the aggregate `<jh/concepts>`.

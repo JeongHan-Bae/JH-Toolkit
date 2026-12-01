@@ -249,19 +249,20 @@ get_data() / get_size()   →   data / len fields   →   data() / size() method
   In contrast, `jh::pod::bytes_view` is **not iterable** and operates purely on byte offsets.  
 * `span<T>` may safely wrap `const T` elements since `const T*` does not affect POD assignability.  
 * Like all non-owning views, spans **must not dangle** once their source memory is destroyed.  
-* The helper `to_span()` works automatically with STL-style containers exposing `.data()` and `.size()`
-  (e.g., `std::vector`, `std::array`, custom linear containers).  
-  It **cannot** be used with `jh::pod::array`, since that type exposes
-  a **public field** `.data` rather than a `.data()` accessor.  
+* The helper `to_span()` works with STL-style containers exposing `.data()`
+  and `.size()`, and with mixed access forms such as the `.data` field and
+  `size()` method of `jh::pod::array`.
 
 > 🧩 **Tip:**
-> For `jh::pod::array`, create spans directly:
+> For `jh::pod::array`, use `to_span()` or construct a span directly:
 >
 > ```cpp
+> auto result = jh::pod::to_span(arr); // check result before use
 > jh::pod::span sp{ arr.data, arr.size() };
 > ```
 >
-> This is functionally equivalent to `to_span()` and incurs no overhead.
+> Both forms refer to the same elements; `to_span()` reports invalid source
+> storage through its `expected` result.
 
 ---
 

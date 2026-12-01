@@ -45,6 +45,12 @@ It does **not** provide object serialization frameworks or schema-based formats.
 
 The codecs in `jh::serio` differ intentionally in **who can recover the data**.
 
+| Codec | Role | Output | Decoding requirement |
+|-------|------|--------|----------------------|
+| [`base64`](base64.md) | Binary-to-text encoding | ASCII text, typically larger than the input | Any compliant Base64 decoder |
+| [`uri`](uri.md) | URI component escaping | Percent-encoded text | A compatible percent-decoder |
+| [`huffman`](huffman.md) | Data compression | Binary stream, size depends on input | The matching JH stream signature and format |
+
 ### `base64`
 
 * Output is standard-compliant ASCII text

@@ -29,41 +29,17 @@
  *   <li><b>They do not define a stable serialization format</b> &mdash; output may change across compiler,
  *       platform, or version differences.</li>
  *   <li>Do <b>not</b> use these printers for persistence, network protocols, or ABI-sensitive data.</li>
- *   <li>If you need true serialization:
- *       <ul>
- *         <li>Implement your own <code>operator<<</code> / <code>to_string</code> overloads.</li>
- *         <li>Or use <code>jh::utils::base64</code> helpers, which provide proper encode/decode.</li>
- *       </ul>
- *   </li>
- *   <li>All overloads are declared <code>inline</code>. In C++17+, this does <b>not</b> force inlining,
- *       but provides <b>weak linkage semantics</b>, allowing safe inclusion in multiple translation units
- *       without ODR violations, and optional overriding elsewhere.</li>
+ *   <li>For binary-to-text conversion, use the public
+ *       <code>jh::serio::base64</code> codec instead.</li>
+ *   <li>All overloads are declared <code>inline</code> so identical definitions
+ *       can be included in multiple translation units. A competing definition
+ *       with the same signature is not a safe replacement; use a separate
+ *       formatter or wrapper type for custom output.</li>
  * </ul>
  *
- * <h3>jh::utils::base64 (recommended for serialization)</h3>
- * Provides a minimal and consistent interface for encoding and decoding binary data.
- *
- * <ul>
- *   <li><code>std::string encode(const std::uint8_t *data, std::size_t len) noexcept;</code><br/>
- *       Encode raw bytes into a Base64 string.</li>
- *
- *   <li><code>std::vector&lt;std::uint8_t&gt; decode(const std::string &input);</code><br/>
- *       Decode a Base64 string into a new byte buffer.</li>
- *
- *   <li><code>jh::pod::bytes_view decode(const std::string &input, std::vector&lt;std::uint8_t&gt;& buffer);</code><br/>
- *       Decode into a provided <code>std::vector&lt;std::uint8_t&gt;</code> and return a
- *       <code>bytes_view</code> pointing into it (useful for flat binary operations).</li>
- *
- *   <li><code>jh::pod::string_view decode(const std::string &input, std::string& buffer);</code><br/>
- *       Decode into a provided <code>std::string</code> and return a
- *       <code>string_view</code> pointing into it (useful for text-like operations).</li>
- * </ul>
- *
- * These APIs are suitable for real serialization and deserialization,
- * unlike the human-readable printers in this file.
- *
- * These APIs provide predictable serialization and deserialization.
- * Use them if you need to persist or exchange data between systems.
+ * The <code>bytes_view</code> printer uses an internal Base64 alphabet for
+ * visual inspection. Use <code>jh::serio::base64</code> for encoding intended
+ * for interchange.
  *
  * <h3>Examples of Debug Printers</h3>
  *

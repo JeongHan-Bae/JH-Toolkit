@@ -74,7 +74,7 @@
  * </ul>
  *
  * @see jh::concepts::iterator_t
- * @see jh::concepts::sequence_t
+ * @see jh::concepts::sequence_value_t
  * @see jh::concepts::closable_container_for
  * @see jh::concepts::collectable_container_for
  * @version <pre>1.3.x</pre>
@@ -151,13 +151,13 @@ namespace jh::concepts::detail {
         using type = jh::concepts::iterator_value_t<jh::concepts::iterator_t<C>>;
     };
 
-/// @brief Detector for user override via <code>jh::container_deduction&lt;T&gt;::value</code>.
+/// @brief Detector for user override via <code>jh::container_deduction&lt;T&gt;::value_type</code>.
     template<typename T, typename = void>
     struct container_deduction_resolver {
         using type = void;
     };
 
-/// @brief Specialization when <code>jh::container_deduction&lt;T&gt;::value</code> is defined.
+/// @brief Specialization when <code>jh::container_deduction&lt;T&gt;::value_type</code> is defined.
     template<typename T>
     struct container_deduction_resolver<
             T,
@@ -171,7 +171,7 @@ namespace jh::concepts::detail {
  *
  * Deduction priority:
  * <ol>
- * <li>User override via <code>jh::container_deduction&lt;T&gt;::value</code></li>
+ * <li>User override via <code>jh::container_deduction&lt;T&gt;::value_type</code></li>
  * <li>Declared <code>C::value_type</code></li>
  * <li>Deduced from <code>iterator_t&lt;C&gt;</code> and <code>iterator_value_t</code></li>
  * <li>If both declared and deduced exist and have a common reference type,

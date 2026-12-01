@@ -43,7 +43,7 @@
  *   <li><code>std::get</code> cannot be specialized for non-standard types;</li>
  *   <li>C++ nevertheless permits defining <code>tuple_size</code> and
  *       <code>tuple_element</code> for custom structures;</li>
- *   <li>Thus, a large class of <em>tuple-like proxies</em> (e.g., <code>jh::ranges::zip_reference_view</code>
+ *   <li>Thus, a large class of <em>tuple-like proxies</em> (e.g., <code>jh::ranges::zip_reference_proxy</code>
  *       supporting <code>jh::ranges::zip_view</code>) as well as a lot of third-party defined tuple-like proxies
  *       cannot work with <code>std::apply</code>.</li>
  * </ul>
@@ -62,7 +62,7 @@
  *       (i.e., define <code>tuple_size</code> / <code>tuple_element</code> and expose
  *       ADL-visible <code>get&lt;I&gt;</code>).</li>
  *   <li><b>Proxy-based ranges:</b> view elements such as
- *       <code>jh::ranges::zip_reference_view</code>.</li>
+ *       <code>jh::ranges::zip_reference_proxy</code>.</li>
  * </ul>
  *
  * <h3>Usage example</h3>
@@ -80,10 +80,10 @@
  *
  * namespace std {
  *   template&lt;&gt;
- *   struct std::tuple_size&lt;proxy&gt; : std::integral_constant&lt;size_t, 2&gt; {};
+ *   struct tuple_size&lt;demo::proxy&gt; : integral_constant&lt;size_t, 2&gt; {};
  *   template&lt;size_t I&gt;
- *   struct std::tuple_element&lt;I, proxy&gt; {
- *     using type = std::conditional_t&lt;I == 0, int, double&gt;;
+ *   struct tuple_element&lt;I, demo::proxy&gt; {
+ *     using type = conditional_t&lt;I == 0, int, double&gt;;
  *   };
  * }
  *
@@ -149,12 +149,11 @@ namespace jh::meta {
      * invokes <code>f</code> with them via unqualified <code>get&lt;I&gt;</code> lookup.
      *
      * <p>
-     * Unlike <code>std::apply</code>, this implementation deliberately omits
-     * <code>using std::get;</code> to preserve Argument-Dependent Lookup (ADL).
-     * Bringing <code>std::get</code> into scope would suppress ADL resolution
-     * and force all <code>get&lt;I&gt;</code> calls to bind to <code>std::get</code>,
-     * breaking compatibility with user-defined tuple-like types that rely on
-     * ADL-visible <code>get&lt;I&gt;</code> overloads.
+     * The implementation calls <code>get&lt;I&gt;</code> unqualified so
+     * Argument-Dependent Lookup (ADL) can find overloads associated with
+     * user-defined tuple-like types. It does not need a local
+     * <code>using std::get;</code> declaration: standard tuple types already
+     * associate namespace <code>std</code> with their arguments.
      * </p>
      *
      * <p>
@@ -165,9 +164,8 @@ namespace jh::meta {
      * </p>
      *
      * <p>
-     * In summary, <b><code>using std::get</code> is incorrect here</b> because it
-     * prevents ADL participation, effectively disabling lookup of valid
-     * user-defined <code>get&lt;I&gt;</code> functions.
+     * A <code>using std::get;</code> declaration would not suppress ADL;
+     * it is simply unnecessary for these supported argument types.
      * </p>
      *
      * @tparam F Callable type.

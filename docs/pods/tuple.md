@@ -54,11 +54,12 @@ within a recursively defined aggregate, guaranteeing trivial layout and full POD
 ### `make_tuple()`
 
 ```cpp
-template<cv_free_pod_like... Ts>
+template<typename... Ts>
+requires (cv_free_pod_like<std::decay_t<Ts>> && ...)
 constexpr auto make_tuple(Ts&&... args) noexcept;
 ```
 
-Creates a POD-compatible tuple by forwarding each argument into the aggregate.  
+Creates a POD-compatible tuple by assigning forwarded arguments into its aggregate fields.
 Unlike `std::make_tuple`, this version preserves strict POD guarantees
 and stores elements directly without indirection.
 
@@ -159,7 +160,8 @@ The printing syntax mirrors Python tuples:
 > and keeps tuple printing consistent with `pair` and `array` outputs.
 
 Printing is provided by inline overloads in `<jh/pods/stringify.h>`.
-They are weakly linked and can be safely overridden if desired.
+Use a separate function or wrapper type for application-specific formatting;
+see the [stringify reference](stringify.md#custom-formatting).
 
 ---
 

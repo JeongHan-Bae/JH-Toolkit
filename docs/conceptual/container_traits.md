@@ -105,7 +105,7 @@ that do not expose iterator or value declarations in a conventional way.
 |---------------------------------------------------------|----------------------------------------------------------------------------------------------------|
 | [`closable_container_for`](closable_container.md)       | Uses `container_value_t` to check whether a range's element type can construct the container.      |
 | [`collectable_container_for`](collectable_container.md) | Uses it to verify element compatibility between a materialized collector and its output container. |
-| `iterator_t`, `sequence_t`                              | Provide iterator and sequence deduction supporting this trait.                                     |
+| `iterator_t`, `sequence_value_t`                        | Provide iterator and sequence deduction supporting this trait.                                     |
 
 Thus, `container_traits` acts as the **type identity layer**
 linking iterator semantics and container construction concepts.

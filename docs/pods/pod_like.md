@@ -89,8 +89,6 @@ static_assert(!jh::pod::cv_free_pod_like<const int>);
 * Serves as the **conceptual base** for all `jh::pod` containers.  
 * Enforced by templates such as `array`, `pair`, `optional`, and `bitflags`.  
 * Checks type traits; it does not define a portable binary format.
-* In **1.4+**, conceptual unification under
-  `jh/conceptual/pod.h` is considered.  
-  However, the canonical definition remains in
-  `<jh/pods/pod_like.h>` and the namespace `jh::pod`.  
-  The conceptual mirror (under `jh::concepts`) will alias, not replace.
+* `<jh/conceptual/pod_concepts.h>` re-exports `pod_like` in `jh::concepts`
+  as an alias of the canonical definition in `<jh/pods/pod_like.h>`.
+  Include `<jh/concepts>` for the conceptual interface.

@@ -25,7 +25,7 @@
  * <code>jh::resource_pool</code> provides a simplified, user-facing entry point
  * to <code>jh::conc::flat_pool</code> by fixing the hash policy to
  * <code>jh::hash&lt;Key&gt;</code> and exposing only the most commonly varied
- * parameters: key, value, and allocator.
+ * parameters: key, value, allocator, and mutex.
  * </p>
  *
  * <p>

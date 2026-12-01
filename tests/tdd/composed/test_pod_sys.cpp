@@ -2325,3 +2325,43 @@ struct jh::test::tiny_test::session<"test module test_pod_sys case 86">
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 86"> registration_86{};
 } // namespace test
+
+namespace test {
+    void optional_views_compare_contents() {
+        const auto positive_zero = pod::make_optional(0.0f);
+        const auto negative_zero = pod::make_optional(-0.0f);
+        tiny_test::expect(positive_zero == negative_zero, "optional<float> uses value equality");
+
+        const char text_a[]{'a', 'b'};
+        const char text_b[]{'a', 'b'};
+        const char text_c[]{'a', 'c'};
+        const auto string_a = pod::make_optional(pod::string_view{text_a, 2});
+        const auto string_b = pod::make_optional(pod::string_view{text_b, 2});
+        const auto string_c = pod::make_optional(pod::string_view{text_c, 2});
+        tiny_test::expect(string_a == string_b, "optional<string_view> compares equal contents");
+        tiny_test::expect_not(string_a == string_c, "optional<string_view> distinguishes contents");
+
+        const std::byte bytes_a[]{std::byte{1}, std::byte{2}};
+        const std::byte bytes_b[]{std::byte{1}, std::byte{2}};
+        const std::byte bytes_c[]{std::byte{1}, std::byte{3}};
+        const auto view_a = pod::make_optional(pod::bytes_view{bytes_a, 2});
+        const auto view_b = pod::make_optional(pod::bytes_view{bytes_b, 2});
+        const auto view_c = pod::make_optional(pod::bytes_view{bytes_c, 2});
+        tiny_test::expect(view_a == view_b, "optional<bytes_view> compares equal contents");
+        tiny_test::expect_not(view_a == view_c, "optional<bytes_view> distinguishes contents");
+    }
+} // namespace test
+
+template<>
+struct jh::test::tiny_test::test<"optional view equality compares referenced contents">
+    : jh::test::tiny_test::test_definition<
+          "optional view equality compares referenced contents",
+          &::test::optional_views_compare_contents> {};
+template<>
+struct jh::test::tiny_test::session<"test module test_pod_sys case 87">
+    : jh::test::tiny_test::session_definition<
+          "test module test_pod_sys case 87",
+          jh::test::tiny_test::test<"optional view equality compares referenced contents">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"test module test_pod_sys case 87"> registration_87{};
+} // namespace test

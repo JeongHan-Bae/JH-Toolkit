@@ -63,9 +63,10 @@
  * <code>jh::macro</code> contains low-level helpers implemented using
  * compiler- or platform-specific macros.
  *
- * This namespace is intended for <b>internal infrastructure and diagnostics</b>
- * within the JH-Toolkit. Its facilities are not part of the stable public API
- * and should not be relied upon directly by user code.
+ * This namespace provides compiler-oriented infrastructure and diagnostic
+ * utilities. <code>type_name&lt;T&gt;()</code> is available for user diagnostics;
+ * its returned spelling is compiler-dependent and is not a stable program
+ * identifier or serialization value.
  *
  * @note
  * Components in this namespace may depend on compiler extensions,

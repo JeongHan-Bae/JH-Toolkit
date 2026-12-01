@@ -112,6 +112,8 @@ non-type template parameters for compile-time identities. The library also uses 
 The primary combinations are **GCC 15+** and **upstream LLVM Clang 20+** on POSIX platforms. Windows is supported
 with MSYS2 UCRT64 GCC 15+. GCC 13 receives compatibility support through **2029-05-31**; Apple Clang and MSVC are
 outside the support commitment.
+Emscripten wasm32 supports the complete `base` component; conventional
+process-to-process IPC does not apply to its execution model.
 
 For complete build instructions, supported toolchains, component installation, and FetchContent usage, refer to the
 [Build & Platform Guide](./docs/build.md).

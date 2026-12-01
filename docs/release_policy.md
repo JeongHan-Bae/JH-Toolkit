@@ -25,8 +25,12 @@ updates are delivered. The update contents and retirement date have not yet
 been fixed. Until retirement is announced, treat `1.3.x-LTS` as a maintenance
 line rather than a development target.
 
-## WebAssembly exploration
+## Emscripten wasm32 support
 
-The planned `1.5.0-dev` line will begin experiments with WebAssembly builds.
-This is exploratory work: **WebAssembly buildability is not guaranteed today**.
-The plan does not establish a supported WebAssembly target or a delivery date.
+Emscripten wasm32 is supported for the complete `base` component.
+JH-Toolkit's IPC APIs coordinate separate processes, a model that does not
+apply inside a wasm instance. Their absence follows the platform's execution
+model and does not limit support for the applicable components.
+The current development branch builds and tests this scope in CI with
+`jh-test-enabled` added for test-framework dependencies. No support commitment
+has been made for other 32-bit targets.

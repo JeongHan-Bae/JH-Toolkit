@@ -119,7 +119,7 @@
  * @code
  * constexpr auto table =
  *     make_lookup_map&lt;HashMethod&gt;(
- *     std:array{
+ *     std::array{
  *         std::pair{TypeView{...}, CommandEnum::A},
  *         std::pair{TypeView{...}, CommandEnum::B},
  *         ...
@@ -134,7 +134,7 @@
  * @code
  * constexpr auto table =
  *     make_lookup_map(
- *     std:array{
+ *     std::array{
  *         std::pair{TypeView{...}, CommandEnum::A},
  *         std::pair{TypeView{...}, CommandEnum::B},
  *         ...

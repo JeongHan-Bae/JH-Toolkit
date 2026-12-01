@@ -25,8 +25,10 @@ It implements both:
 * **Base64** — standard form (RFC 4648 §4)
 * **Base64URL** — URL-safe variant (RFC 4648 §5)
 
-All functions are **header-only**, **constexpr-verified**, and
-throw **clear, standard exceptions** on malformed input.
+The same API is available through the header-only target or the optional
+precompiled static target. Its lookup tables are constexpr-verified, and
+malformed input produces standard exceptions. See the
+[dual-mode header guide](../macros/dual_mode_headers.md) for delivery details.
 
 ## Quick Start
 
@@ -83,7 +85,7 @@ int main() {
 ### `encode()`
 
 ```cpp
-[[nodiscard]] inline std::string encode(
+[[nodiscard]] std::string encode(
     const uint8_t* data,
     std::size_t len
 );
@@ -102,7 +104,7 @@ Encodes a binary buffer into canonical Base64 text (always `'='`-padded).
 Decodes text into a new `std::vector<uint8_t>`.
 
 ```cpp
-[[nodiscard]] inline std::vector<uint8_t> decode(
+[[nodiscard]] std::vector<uint8_t> decode(
     const std::string& input
 );
 ```
@@ -116,7 +118,7 @@ Performs full validation (length, character set, padding).
 Decodes into a **provided byte buffer**, returning a `bytes_view` bound to it.
 
 ```cpp
-inline jh::pod::bytes_view decode(
+jh::pod::bytes_view decode(
     const std::string& input,
     std::vector<uint8_t>& output_buffer
 );
@@ -132,7 +134,7 @@ inline jh::pod::bytes_view decode(
 Decodes directly into a text buffer, returning a `string_view`.
 
 ```cpp
-inline jh::pod::string_view decode(
+jh::pod::string_view decode(
     const std::string& input,
     std::string& output_buffer
 );
@@ -148,7 +150,7 @@ inline jh::pod::string_view decode(
 ### `encode()`
 
 ```cpp
-[[nodiscard]] inline std::string encode(
+[[nodiscard]] std::string encode(
     const uint8_t* data,
     std::size_t len,
     bool pad = false
@@ -166,9 +168,9 @@ All decoding overloads are identical in semantics to the Base64 variant:
 they differ only in character set and padding rules.
 
 ```cpp
-inline std::vector<uint8_t> decode(const std::string& input);
-inline jh::pod::bytes_view decode(const std::string& input, std::vector<uint8_t>& buffer);
-inline jh::pod::string_view decode(const std::string& input, std::string& buffer);
+std::vector<uint8_t> decode(const std::string& input);
+jh::pod::bytes_view decode(const std::string& input, std::vector<uint8_t>& buffer);
+jh::pod::string_view decode(const std::string& input, std::string& buffer);
 ```
 
 ---
@@ -197,19 +199,11 @@ inline jh::pod::string_view decode(const std::string& input, std::string& buffer
 
 ---
 
-## 🔄 Base64 vs Huffman
+## 🔄 Related codecs
 
-Although both belong to `jh::serio`, **Base64 and Huffman solve fundamentally
-different problems**.
-
-| Aspect         | Base64                   | Huffman (`jh::serio::huffman`) |
-|----------------|--------------------------|--------------------------------|
-| Category       | Encoding                 | Compression                    |
-| Output         | ASCII text               | Arbitrary binary               |
-| Output size    | Larger than input (~33%) | Smaller than input (typically) |
-| Text-safe      | Yes                      | No                             |
-| Binary streams | Optional                 | Required                       |
-| Typical use    | Transport / embedding    | Storage / bandwidth reduction  |
+The [serialization module overview](overview.md#-decoding-and-recoverability)
+compares Base64, URI encoding, and Huffman compression. Use Base64 when a
+binary payload needs an interoperable ASCII representation.
 
 ---
 

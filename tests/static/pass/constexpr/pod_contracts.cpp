@@ -35,6 +35,8 @@ namespace test {
 } // namespace test
 
 constexpr int checked_span_values[] = {1, 2, 3};
+constexpr std::byte optional_bytes_a[]{std::byte{1}, std::byte{2}};
+constexpr std::byte optional_bytes_b[]{std::byte{1}, std::byte{2}};
 constexpr pod::array<int, 3> checked_array{{3, 5, 7}};
 constexpr pod::array<int, 3> checked_at_values{{11, 22, 33}};
 constexpr auto checked_at_value = checked_at_values.at(1);
@@ -169,6 +171,9 @@ consteval bool check_pod_compile_time_contracts()
     constexpr auto optional_text_a = pod::make_optional("optional"_psv);
     constexpr auto optional_text_b = pod::make_optional("optional"_psv);
     JH_STATIC_REQUIRE(optional_text_a == optional_text_b);
+    constexpr auto optional_bytes_first = pod::make_optional(pod::bytes_view{optional_bytes_a, 2});
+    constexpr auto optional_bytes_second = pod::make_optional(pod::bytes_view{optional_bytes_b, 2});
+    JH_STATIC_REQUIRE(optional_bytes_first == optional_bytes_second);
 
     constexpr pod::span<const int> checked_span{checked_span_values, 3};
     constexpr auto bad_slice = checked_span.sub(4);

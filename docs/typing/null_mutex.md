@@ -33,12 +33,12 @@ are implemented as **no-ops**, and every `try_*()` function always returns `true
 | Aspect                    | Description                                                                    |
 |---------------------------|--------------------------------------------------------------------------------|
 | **Purpose**               | Semantic substitute for real mutexes in "lock-required" generic contexts.      |
-| **Implementation Model**  | Header-only, stateless, all members `constexpr` and `noexcept`.                |
+| **Implementation Model**  | Header-only and stateless; locking methods are no-ops.                          |
 | **Lock Behavior**         | All operations are pure no-ops; `try_*()` → `true`.                            |
-| **Thread Safety**         | Declares single-thread ownership; not an actual synchronization primitive.     |
+| **Thread Safety**         | For data needing no synchronization; not an actual synchronization primitive.  |
 | **Concept Compatibility** | `mutex_like`, `timed_mutex_like`, `rw_mutex_like`, `reentrance_capable_mutex`. |
 | **Reentrance Type**       | *Idempotent* reentrance (no counters, no nesting semantics).                   |
-| **Singleton Constant**    | `inline null_mutex_t null_mutex;`                                              |
+| **Global Instance**      | `inline null_mutex_t null_mutex;`                                              |
 
 ---
 
@@ -89,7 +89,7 @@ with all implementations being semantically inert.
 
 **Key Properties**
 
-* Trivial, stateless, `constexpr`-safe, and fully optimized away.
+* Trivial and stateless, with no-op locking methods.
 * Compatible with all locking concepts (`mutex_like`, `rw_mutex_like`, etc.).
 * **Idempotent reentrance:** repeated `lock()` calls on the same object
   are no-ops and always valid — unlike recursive locks, no counter is maintained.

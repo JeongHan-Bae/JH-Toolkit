@@ -103,6 +103,7 @@
 #include <functional>
 #include <deque>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <utility>   // NOLINT for std::exchange
 #include <vector>
@@ -722,12 +723,12 @@ namespace jh::async {
      * @details
      * This overload provides the <strong>most permissive</strong> fallback version
      * of <code>make_generator()</code>.
-     * It accepts any type that satisfies the minimal <code>jh::sequence</code> concept:
+     * It accepts any type that satisfies the minimal <code>jh::concepts::sequence</code> concept:
      * having <code>begin()</code> and <code>end()</code> returning readable iterators
      * and supporting <code>!=</code> comparison.
      *
      * <p>
-     * Unlike <code>std::ranges::range</code>, a <code>jh::sequence</code> does <strong>not</strong>
+     * Unlike <code>std::ranges::range</code>, a <code>jh::concepts::sequence</code> does <strong>not</strong>
      * guarantee forwarding or lifetime semantics &mdash; only that it can be read immutably.
      * Therefore, this overload uses <strong>const reference</strong> and avoids forwarding
      * or move-based iteration.
@@ -741,7 +742,9 @@ namespace jh::async {
      *       even in non-range-conforming types.</li>
      * </ul>
      *
-     * @tparam SeqType The input sequence type; must satisfy <code>jh::sequence</code>
+     * The source sequence is borrowed and must outlive the generator's use of it.
+     *
+     * @tparam SeqType The input sequence type; must satisfy <code>jh::concepts::sequence</code>
      *         but not <code>std::ranges::range</code>.
      * @param seq The sequence-like object to convert (read-only).
      * @return A generator yielding elements from <code>seq</code>.
@@ -757,36 +760,44 @@ namespace jh::async {
         co_return;
     }
 
+    namespace detail {
+        template<std::ranges::view View>
+        generator<std::ranges::range_value_t<View>> make_generator_view(View view) {
+            for (auto &&elem: view) {
+                co_yield std::forward<decltype(elem)>(elem);
+            }
+        }
+    } // namespace detail
+
     /**
      * @brief Converts a standard <strong>range</strong> into a generator.
      *
      * @details
-     * This overload handles any type satisfying the C++20 <code>std::ranges::range</code> concept.
+     * This overload handles types satisfying the C++20
+     * <code>std::ranges::viewable_range</code> concept.
      * It directly consumes the range by iteration, yielding each element via <code>co_yield</code>.
      *
      * <p>
-     * Because <code>range</code> guarantees valid lifetime and iterator semantics,
-     * this overload may safely take the range by <strong>universal reference</strong>
-     * and use <code>std::forward</code> to preserve value category.
+     * Lvalue ranges are borrowed; rvalue range objects are moved into a view
+     * stored in the coroutine frame. A borrowed view still requires its
+     * underlying element storage to remain alive.
      * </p>
      *
      * <ul>
      *   <li>Preserves const correctness and supports read-only iteration.</li>
-     *   <li>Allows moving temporary or view-based ranges directly into the coroutine &mdash;
-     *       the generator takes ownership of the iteration sequence.</li>
+     *   <li>Moves a temporary range object into the coroutine frame before the
+     *       first suspension, preserving its lifetime through iteration.</li>
      *   <li>Unlike the <code>sequence</code> overload, this version fully supports
      *       <strong>forwarded rvalue ranges</strong> and <strong>lazy views</strong>.</li>
      * </ul>
      *
-     * @tparam R A valid <code>std::ranges::range</code> type.
+     * @tparam R A valid <code>std::ranges::viewable_range</code> type.
      * @param rng The range object or view to convert.
      * @return A generator yielding elements from <code>rng</code>.
      */
-    template<std::ranges::range R>
-    generator<std::ranges::range_value_t<R> > make_generator(R &&rng) {
-        for (auto &&elem: rng) {
-            co_yield std::forward<decltype(elem)>(elem);
-        }
+    template<std::ranges::viewable_range R>
+    generator<std::ranges::range_value_t<R>> make_generator(R &&rng) {
+        return detail::make_generator_view(std::views::all(std::forward<R>(rng)));
     }
 
     /**
@@ -916,7 +927,7 @@ namespace jh::async {
      *
      * <ul>
      *   <li>Designed for output-only generators.</li>
-     *   <li>Maintains stable iterator validity across insertions.</li>
+     *   <li>Appends values in yield order; end insertion can invalidate deque iterators.</li>
      *   <li>Uses the fastest STL <strong>segmented linear container</strong>,
      *       ideal for frequent <code>push_back()</code> operations.</li>
      * </ul>
@@ -946,7 +957,8 @@ namespace jh::async {
      * <ul>
      *   <li>Each iteration performs <code>next()</code> then <code>send(input_value)</code>.</li>
      *   <li>Efficient for streaming pipelines where append cost must remain amortized O(1).</li>
-     *   <li>Deque preserves all references and pointers to existing elements upon reallocation.</li>
+     *   <li>End insertion preserves references and pointers to existing elements,
+     *       but can invalidate deque iterators.</li>
      * </ul>
      *
      * @tparam T The yielded value type.
@@ -976,13 +988,13 @@ namespace jh::async {
      * <ul>
      *   <li>Synchronizes one <strong>send()</strong> per yielded element.</li>
      *   <li>Terminates when either the input range or generator is exhausted.</li>
-     *   <li>Deque is optimal for dynamic growth and stable iteration under expansion.</li>
+     *   <li>Deque supports dynamic growth; end insertion can invalidate iterators.</li>
      * </ul>
      *
      * <p>
      * The <code>inputs</code> parameter must satisfy <code>std::ranges::range</code>.
      * Nevertheless, any <strong>duck-typed sequence</strong> that conforms to
-     * <code>jh::sequence</code> can be wrapped via <code>jh::to_range()</code>:
+     * <code>jh::concepts::sequence</code> can be wrapped via <code>jh::to_range()</code>:
      * </p>
      *
      * @code
@@ -1231,7 +1243,6 @@ namespace jh {
      *   <li><code>jh::async::generator&lt;T&gt; func()</code></li>
      *   <li><code>[=]() -&gt; jh::async::generator&lt;T&gt; { ... }</code></li>
      *   <li><code>[&]() -&gt; jh::async::generator&lt;T&gt; { ... }</code></li>
-     *   <li><code>[+]() -&gt; jh::async::generator&lt;T&gt; { ... }</code></li>
      * </ul>
      *
      * <p>

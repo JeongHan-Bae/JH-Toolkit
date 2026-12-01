@@ -346,6 +346,11 @@ namespace jh::pod {
             if (len != rhs.len) return false;
             if (len == 0) return true;
             if (!data || !rhs.data) return false;
+            if (std::is_constant_evaluated()) {
+                for (std::size_t i = 0; i < len; ++i)
+                    if (data[i] != rhs.data[i]) return false;
+                return true;
+            }
             return std::memcmp(data, rhs.data, len) == 0;
         }
     };

@@ -22,7 +22,7 @@
  * @brief Base platform checks and macros for all modules.
  *
  * <p>
- * Enforces 64-bit targets and excludes unsupported compilers (MSVC).
+ * Accepts target-native integer widths and excludes unsupported compilers (MSVC).
  * Provides compiler, architecture, OS, and endianness detection macros.
  * </p><p>
  * This header is implicitly included in most internal components to guard
@@ -99,12 +99,12 @@
     #pragma message("and unstable headers/linking across versions.")
     #pragma message("")
     #pragma message("\u27A1 Recommended alternatives:")
-    #pragma message(" - GCC >= 10 (including MinGW-w64 on Windows)")
-    #pragma message(" - Clang >= 11 (via MSYS2 or WSL2)")
+    #pragma message(" - GCC 15+ on POSIX, or MSYS2 UCRT64 GCC 15+ on Windows")
+    #pragma message(" - upstream LLVM Clang 20+ on POSIX")
     #pragma message("")
     #pragma message("\u2757 If you're on Windows, try:")
-    #pragma message(" - MSYS2: https://www.msys2.org/")
-    #pragma message(" - WSL2 + Ubuntu: sudo apt install g++")
+    #pragma message(" - MSYS2 UCRT64 with GCC 15+: https://www.msys2.org/")
+    #pragma message(" - WSL2 + Ubuntu with GCC 15+")
     #pragma message("")
     #error "MSVC is not supported. Please use GCC or Clang."
 #endif // guard: reject unsupported MSVC compilation

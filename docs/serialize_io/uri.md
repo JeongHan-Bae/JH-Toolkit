@@ -49,8 +49,10 @@ int main() {
 
 Use the byte APIs when the value may contain arbitrary bytes. Use the text APIs when valid UTF-8 without control characters is part of the value's contract.
 
-All functions are **header-only**, **cross-platform**, and throw
-**standard exceptions** when malformed data is encountered.
+The same API is available through the header-only target or the optional
+precompiled static target. Both forms are cross-platform and throw standard
+exceptions for malformed data. See the
+[dual-mode header guide](../macros/dual_mode_headers.md) for delivery details.
 
 ---
 
@@ -84,7 +86,7 @@ All functions are **header-only**, **cross-platform**, and throw
 ### `encode()`
 
 ```cpp
-[[nodiscard]] inline std::string encode(
+[[nodiscard]] std::string encode(
     const std::string_view& input
 );
 ```
@@ -118,7 +120,7 @@ auto encoded = jh::serio::uri::encode("hello world");
 ### `decode()`
 
 ```cpp
-[[nodiscard]] inline std::string decode(
+[[nodiscard]] std::string decode(
     const std::string_view& input
 );
 ```
@@ -167,7 +169,7 @@ These checks use the utility methods from `jh::pod::string_view`.
 ### `encode_text()`
 
 ```cpp
-[[nodiscard]] inline std::string encode_text(
+[[nodiscard]] std::string encode_text(
     const std::string_view& input
 );
 ```
@@ -201,7 +203,7 @@ Use this variant when these values are required to be text:
 ### `decode_text()`
 
 ```cpp
-[[nodiscard]] inline std::string decode_text(
+[[nodiscard]] std::string decode_text(
     const std::string_view& input
 );
 ```

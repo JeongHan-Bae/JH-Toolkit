@@ -136,7 +136,7 @@ their repeatability contract.
 
 ```cpp
 #include <jh/ranges/views/flatten.h>
-#include <jh/pod/tuple.h>
+#include <jh/pods/tuple.h>
 #include <vector>
 #include <iostream>
 
@@ -183,54 +183,15 @@ for recursive deconstruction, in accordance with
 
 ## 🔹 Return Object and Conversion
 
-Each element returned by `flatten()` is a [`jh::meta::flatten_proxy`](../../metax/flatten_proxy.md) —
-a lightweight proxy that behaves as a structured tuple view.
+Tuple-like elements are exposed through a
+[`jh::meta::flatten_proxy`](../../metax/flatten_proxy.md); non-tuple-like
+elements pass through unchanged. Constructing the view does not materialize
+tuple values. A proxy can be converted to a `std::tuple` when a value result
+is needed. The [proxy reference](../../metax/flatten_proxy.md#flatten_proxy)
+owns the copy, move, reference, and lifetime rules for that conversion.
 
-`flatten_proxy` supports **implicit conversion** to a `std::tuple`,
-forwarding flattened elements according to the proxy's value category. This
-conversion is the materialization boundary: the resulting tuple contains values
-and/or references, never `std::reference_wrapper` elements.
-Writing `auto result = proxy` only deduces and stores the proxy type; it does
-not request tuple materialization. Declare a `std::tuple<...>` target to test or
-request that conversion.
-
-Fully value-owned nested input also supports constant-evaluated materialization:
-
-```cpp
-constexpr std::tuple<int, int, int> flat =
-    jh::meta::flatten_proxy{
-        std::tuple{std::tuple{1, std::tuple{2}}, std::tuple{3}}
-    };
-static_assert(flat == std::tuple{1, 2, 3});
-```
-
-| Proxy category | Flattened element category |
-|----------------|----------------------------|
-| lvalue         | lvalue                     |
-| rvalue         | rvalue                     |
-
-An lvalue input range is held by reference, and an rvalue input range is owned
-by the proxy. Source elements may be `std::reference_wrapper`; the materialized
-tuple cannot retain wrapper elements. The destination tuple constructs directly
-from the forwarded elements, avoiding an intermediate value tuple:
-
-* Materializing an lvalue or const lvalue proxy into value elements copies from
-  the source, whether the source element is owned, a reference, or a wrapper.
-* Materializing a mutable rvalue proxy moves its owned values into the result.
-  If an element is a reference or wrapper, its referent is copied first and that
-  copy is moved into the result; the original referent is not moved from.
-* A const rvalue proxy follows normal const rvalue construction rules; value
-  elements are copied when they cannot be moved from a const source.
-* Reference elements in the result continue to alias their source, which must
-  outlive the materialized tuple. A proxy cannot return references into its own
-  storage from an rvalue conversion, since those would dangle.
-
-After materialization, later operations on the range or tuple act on those
-resulting values and references. Copies and moves apply to the materialized
-values; reference elements still access their original source objects.
-
-Additionally, the resulting range produced by `flatten`
-is recognized by [`jh::ranges::to`](../to.md)
+For tuple-like elements, the resulting range is recognized by
+[`jh::ranges::to`](../to.md)
 as **directly constructible** into a container of tuples —
 that is, `Container<std::tuple<...>>` —
 because `flatten_proxy` is tuple-compatible and reentrant-safe.

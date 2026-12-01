@@ -865,8 +865,7 @@ namespace jh {
          *   <li>There is no guarantee that the resulting capacity equals the size.</li>
          *   <li>Under polymorphic allocators (PMR), the resource may keep the
          *       existing buffer unchanged.</li>
-         *   <li>Because iterators reference elements by index, not pointer,
-         *       this operation never invalidates iterators.</li>
+         *   <li>If the vector reallocates, all iterators are invalidated.</li>
          * </ul>
          */
         void shrink_to_fit() noexcept(noexcept(storage_.shrink_to_fit())) {

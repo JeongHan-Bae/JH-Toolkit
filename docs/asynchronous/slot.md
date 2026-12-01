@@ -124,7 +124,7 @@ A `slot` is a **coroutine-based state machine**.
 Properties:
 
 * it is the **only execution context** in the system,
-* it runs on the thread where `spawn()` is called,
+* `spawn()` first runs it on the calling thread; each accepted event later resumes it on the emitting thread,
 * it has no thread of its own,
 * it advances only when explicitly resumed by events.
 
@@ -388,10 +388,9 @@ hub.bind_slot(s);
 
 ### 🔹 Step 6 — Spawn the Slot
 
-Spawning:
-
-* starts the coroutine,
-* binds it permanently to the calling thread.
+Spawning starts the coroutine on the calling thread. It does not set thread
+affinity: a later successful `emit()` resumes the coroutine synchronously on
+that emitter's thread while the hub lock is held.
 
 ```cpp
 s.spawn();

@@ -2313,8 +2313,9 @@ namespace jh::avl {
          * specified key and a value-initialized mapped value
          * (<code>V{}</code>), and a reference to that mapped value is returned.
          *
-         * Unlike <code>at()</code>, this function never throws: missing keys
-         * always cause insertion. For this reason, it is only available when
+         * Unlike <code>at()</code>, a missing key causes insertion rather than
+         * <code>std::out_of_range</code>. Allocation and construction may still
+         * throw. This function is only available when
          * the mapped type <code>V</code> is default-initializable.
          *
          * @param key The key whose associated value is to be accessed.
@@ -2927,7 +2928,7 @@ namespace jh::avl {
          * @code
          * std::vector&lt;int&gt; v = {...};
          * std::stable_sort(v.begin(), v.end());
-         * sorted.erase(std::unique(v.begin(), v.end()), v.end());
+         * v.erase(std::unique(v.begin(), v.end()), v.end());
          * auto s = jh::ordered_set&lt;int&gt;::from_sorted(v);
          * // s is a perfectly balanced AVL using contiguous storage
          * @endcode

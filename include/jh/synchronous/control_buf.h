@@ -18,7 +18,7 @@
  */
 /**
  * @file control_buf.h
- * @brief Fixed-capacity control block container for non-copyable, non-movable types.
+ * @brief Growable block container for non-copyable, non-movable control types.
  * @author JeongHan-Bae <a href="mailto:mastropseudo&#64;gmail.com">&lt;mastropseudo\@gmail.com&gt;</a>
  *
  * <h3>Overview</h3>
@@ -103,7 +103,7 @@
 
 namespace jh::sync {
     /**
-     * @brief Fixed-capacity, block-allocated container for control-only types (e.g., mutexes, atomics).
+     * @brief Growable, block-allocated container for control-only types (e.g., mutexes, atomics).
      * @tparam T Type to store (must be default-constructible and non-reallocable).
      * @tparam Alloc Optional allocator type (defaults to <code>std::allocator&lt;T&gt;</code>).
      *
@@ -311,12 +311,13 @@ namespace jh::sync {
         [[nodiscard]] std::size_t size() const noexcept { return total; }
 
         /**
-         * @brief Returns the total number of elements that can be stored without further allocation.
+         * @brief Returns the logical slot capacity represented by the block-pointer index.
          *
-         * @return The maximum number of elements that can be emplaced before triggering a new block allocation.
+         * @return The block-pointer vector capacity multiplied by <code>BLOCK_SIZE</code>.
          *
-         * @note Capacity is managed in blocks of fixed size (@c BLOCK_SIZE) and is calculated as:
-         *       <code>blocks.capacity() * BLOCK_SIZE</code>.
+         * @note This does not mean element blocks have been allocated or
+         *       constructed. Appending at a new block boundary still allocates
+         *       that block, even when the index has spare capacity.
          */
         [[nodiscard]] std::size_t capacity() const noexcept {
             return blocks.capacity() * BLOCK_SIZE;
@@ -459,7 +460,7 @@ namespace jh::sync {
         /**
          * @brief Reserves space in the internal block index for at least <code>n</code> elements.
          *
-         * @param n Desired minimum number of elements the buffer should be able to hold without reallocation.
+         * @param n Desired logical slot count for the block-pointer index.
          *
          * @details
          * This function performs a preallocation on the internal <code>std::vector&lt;block_ptr&gt;</code>
@@ -529,8 +530,9 @@ namespace jh::sync {
          * @details
          * This function adjusts the logical size of the container to <code>n</code>.
          * <ul>
-         *   <li>If <code>n &gt; size()</code>, new elements are added via <code>emplace_back()</code>,
-         *       which default-constructs new elements in-place.</li>
+         *   <li>If <code>n &gt; size()</code>, new logical elements are added via
+         *       <code>emplace_back()</code>. A new block is default-constructed
+         *       at each block boundary; later slots in that block are already constructed.</li>
          *   <li>If <code>n &lt; size()</code>, blocks beyond the necessary range are destroyed and released.</li>
          *   <li>If the new size does not align exactly to <code>BLOCK_SIZE</code>,
          *       the tail block may contain partially used space that remains physically allocated

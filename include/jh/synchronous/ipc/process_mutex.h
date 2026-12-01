@@ -85,7 +85,9 @@
  *         <li>Any process that already opened the semaphore can continue using it.</li>
  *         <li>The actual semaphore is destroyed only after all processes close their descriptors
  *             via <code>sem_close()</code>.</li>
- *         <li>New processes cannot open the same name until all old descriptors are closed.</li>
+ *         <li>A later <code>sem_open()</code> with <code>O_CREAT</code> may create
+ *             a new semaphore under that name while earlier handles still refer
+ *             to the old object.</li>
  *       </ul>
  *   </li>
  *   <li><strong>Windows / MSYS2</strong>:

@@ -68,11 +68,17 @@ Use this exact order and content for a non-aggregate header that provides valid 
 - In semantic prose, do not use `->` or `→` as arrows; write `&rarr;` instead. This rule does not apply inside code or code examples.
 - Write check and cross marks as HTML entities, such as `&#x2713;` and `&#x2717;`. Write tables with HTML `<table>` markup; do not use Markdown pipe tables.
 - Avoid unnecessary escaping in ordinary prose and write HTML tags directly.
+- Doxygen comments must not point to Markdown files. Keep the API contract in Doxygen and put extended guides in Markdown without a Doxygen-to-Markdown link or path reference.
+
+## API-defined undefined behavior
+
+- In this library, when an API declares a use undefined behavior, callers must not do it. The library does not dynamically check that use, just as `std::vector::operator[]` need not check an out-of-range index. An unchecked call that happens to work is still outside the API contract.
 
 ## Branches and changes
 
 - Develop on the latest `<version>-dev` branch. Do not make direct source changes on `main` or `*-LTS`.
 - The active branch is `1.4.1-dev`; it will not publish a 1.4.1 release. Its planned direct rename to `1.5.0-dev` is described in `docs/release_policy.md`. Follow the current branch name until that transition occurs.
+- Documentation version annotations identify the development-branch period when an API changed. A version remains a valid change label even if that version is later skipped or never published; do not treat the annotation as a release claim.
 - Keep changes focused and production-relevant. Follow `CONTRIBUTING.md` for project-specific design, naming, documentation, and verification requirements.
 
 ## Compiler support policy

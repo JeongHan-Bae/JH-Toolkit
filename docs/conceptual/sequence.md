@@ -178,22 +178,9 @@ for objects that can be traversed consistently, without imposing strict STL `ran
 and acts as the semantic foundation for `jh::to_range()`,
 `jh::ranges::range_adaptor`, and `jh::views` throughout the toolkit.
 
-## 📦 **Forwarding Header — `jh/sequence` (1.3.x only)**
+## 📦 **Former Forwarding Header — `jh/sequence`**
 
-Backward-compatible entry maintained through **1.3.x**.  
-It re-exports `jh::concepts::sequence` and related utilities to the root namespace,
-but **does not affect** `jh::to_range`, which is a common infrastructure utility
-used across multiple modules (e.g. `sequence`, `generator`).
-
-```cpp
-#pragma once
-#include "jh/conceptual/sequence.h"
-
-namespace jh {
-    using namespace jh::concepts;
-}
-```
-
-This header will also be **removed in 1.4.0**.  
-Use `jh::concepts::sequence` directly, and keep `jh::to_range`
-as a shared top-level function.
+The 1.3.x compatibility header `<jh/sequence>` was removed in 1.4.0.
+Use `jh::concepts::sequence` through `<jh/conceptual/sequence.h>`
+or the aggregate `<jh/concepts>`. `jh::to_range` remains a shared top-level
+function.

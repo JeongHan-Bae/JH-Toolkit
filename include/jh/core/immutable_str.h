@@ -106,7 +106,7 @@
  *
  * <h4>Automatic Pool Integration</h4>
  * <p>
- * This header automatically includes <code>jh/core/pool.h</code>, exposing the full
+ * This header includes <code>jh/concurrent/observe_pool.h</code>, exposing the full
  * pooling behavior of <code>jh::immutable_str</code> without requiring any
  * additional include directives. Because <code>jh::observe_pool</code> performs
  * duck-typed deduction (detecting <code>hash()</code> and <code>operator==</code>),
@@ -157,7 +157,7 @@
  * </p>
  *
  * <ul>
- *   <li><b>Automatic inclusion:</b> <code>jh/pool.h</code> is included by default.</li>
+ *   <li><b>Automatic inclusion:</b> <code>jh/concurrent/observe_pool.h</code> is included by default.</li>
  *   <li><b>Value-based pooling:</b> Identical strings resolve to the same shared instance.</li>
  *   <li><b>Thread-safe:</b> Pool operations are safe since <code>immutable_str</code> itself is immutable.</li>
  *   <li><b>Duck-typed deduction:</b> <code>jh::observe_pool</code> automatically recognizes
@@ -378,11 +378,12 @@ namespace jh {
          *
          * <p>
          * The caller must ensure that the input pointer remains valid and unmodified during construction.
-         * This is only safe when the input is either:
+         * Safe sources include:
          * </p>
          * <ul>
-         *   <li>a string literal, or</li>
-         *   <li>a thread-exclusive buffer not accessed concurrently.</li>
+         *   <li>a string literal,</li>
+         *   <li>a thread-exclusive buffer not accessed concurrently, or</li>
+         *   <li>immutable storage that remains valid during concurrent reads.</li>
          * </ul>
          * Passing a pointer that can be modified by another thread results in undefined behavior.
          *
@@ -436,7 +437,8 @@ namespace jh {
          *         such as <code>std::mutex</code>, <code>std::shared_mutex</code>, or custom types.
          *
          * @param sv  A <code>std::string_view</code> representing the source data. It may or may not be null-terminated.
-         * @param mtx A reference to a mutex protecting the lifetime of the buffer referenced by <code>sv</code>.
+         * @param mtx A mutex guarding mutable source storage, or <code>jh::typed::null_mutex</code>
+         *            when the source needs no synchronization.
          *
          * @throws std::logic_error If <code>sv</code> contains embedded null (<tt>'\0'</tt>) characters.
          *
@@ -445,13 +447,14 @@ namespace jh {
          *   <li>Performs a bounded null-character check using <code>::strnlen()</code>
          *       to verify that no embedded nulls exist within <code>sv.size()</code> bytes.</li>
          *   <li>Copies exactly <code>sv.size()</code> bytes into an internal immutable buffer, even if not null-terminated.</li>
-         *   <li>The provided <code>mtx</code> <b>must</b> guard the same memory region as <code>sv.data()</code>;
-         *       using an unrelated mutex leads to undefined behavior.</li>
+         *   <li>If the source may be modified concurrently, <code>mtx</code> must synchronize
+         *       access to the region at <code>sv.data()</code>. The source and view must
+         *       remain valid before the guard is acquired and throughout the copy.</li>
          *   <li>Supports both exclusive and shared mutex types, via <code>jh::sync::const_lock</code>.</li>
          *   <li>Recommended for constructing immutable strings from shared or non-terminated data regions.</li>
          *   <li>
          *       <b>Optional optimization:</b><br>
-         *       If you are certain that the source data is <em>not shared across threads</em>,
+         *       If the source is thread-confined or immutable and safe for concurrent reads,
          *       you may explicitly use <code>jh::typed::null_mutex</code> (from <code>&lt;jh/typed&gt;</code>)
          *       as the mutex parameter. It is a zero-cost, concept-compatible dummy mutex,
          *       and all locking operations become no-ops.<br>
@@ -1142,9 +1145,10 @@ namespace jh {
      *
      * <p>
      * Constructs a new <code>jh::immutable_str</code> using a
-     * <code>std::string_view</code> and an associated mutex-like object
-     * that guards the source during the copy. The caller must keep the view
-     * valid while the lock is being acquired.
+     * <code>std::string_view</code> and an associated mutex-like object.
+     * When the source may be modified concurrently, the mutex must guard it
+     * during the copy. The caller must keep the view valid while the lock is
+     * being acquired.
      * </p>
      *
      * @tparam AutoTrim Construction policy; defaults to the global macro.
@@ -1156,7 +1160,8 @@ namespace jh {
      * @param sv
      *   String view referencing existing string data.
      * @param mtx
-     *   Mutex-like object protecting the lifetime of the structure that owns <code>sv</code>.
+     *   Mutex-like object guarding mutable source storage, or
+     *   <code>jh::typed::null_mutex</code> when no synchronization is needed.
      *
      * @return
      *   Shared pointer (<code>shared_str_ptr</code>) managing the constructed
@@ -1167,9 +1172,10 @@ namespace jh {
      *
      * @warning
      * <ul>
-     *   <li>The caller must ensure that <code>mtx</code> correctly protects the
-     *       memory region referenced by <code>sv</code>.</li>
-     *   <li>Providing an unrelated or unlocked mutex may result in undefined behavior.</li>
+     *   <li>When the source may be modified concurrently, <code>mtx</code> must
+     *       synchronize access to the region referenced by <code>sv</code>.</li>
+     *   <li>The source and view must remain valid before the guard is acquired
+     *       and throughout the copy.</li>
      * </ul>
      *
      * @note

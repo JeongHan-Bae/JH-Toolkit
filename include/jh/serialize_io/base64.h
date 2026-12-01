@@ -33,7 +33,9 @@
  *   <li>Implements <b>Base64</b> (RFC 4648 &sect;4) and <b>Base64URL</b> (RFC 4648 &sect;5).</li>
  *   <li>Cross-language interoperable binary-to-text serialization format.</li>
  *   <li>All encoding/decoding logic relies on constexpr-verified lookup tables.</li>
- *   <li>All interfaces perform pre-validation and throw clear <code>std::runtime_error</code> on error.</li>
+ *   <li>Invalid input is reported with standard exceptions: null encode data uses
+ *       <code>std::invalid_argument</code>, and malformed encoded text uses
+ *       <code>std::runtime_error</code>.</li>
  *   <li>Fully portable across compilers and platforms.</li>
  * </ul>
  *
@@ -131,9 +133,9 @@ namespace jh::serio {
          *   <li><strong>Available operations in <code>bytes_view</code>:</strong></li>
          *   <ul>
          *     <li><code>at&lt;T&gt;(offset = 0)</code> &mdash; reinterpret a subregion as a reference to <code>T</code> (no bounds checking).</li>
-         *     <li><code>fetch&lt;T&gt;(offset = 0)</code> &mdash; safely fetch a pointer to <code>T</code>; returns <code>nullptr</code> if out of range.</li>
-         *     <li><code>clone&lt;T&gt;()</code> &mdash; clone the entire view into a value of type <code>T</code>; returns <code>T&#123;&#125;</code> on size mismatch.</li>
-         *     <li><code>hash(jh::meta::c_hash hash_method = jh::meta::c_hash::fnv1a64)</code> &mdash; compute a 64-bit hash of the byte content.</li>
+         *     <li><code>fetch&lt;T&gt;(offset = 0)</code> &mdash; return an expected pointer or an error code.</li>
+         *     <li><code>clone&lt;T&gt;()</code> &mdash; return an expected copied value or an error code.</li>
+         *     <li><code>hash(jh::meta::c_hash hash_method = jh::meta::c_hash::fnv1a64)</code> &mdash; return an expected native-width hash of the byte content.</li>
          *   </ul>
          *   <li>These operations ensure POD-safe reinterpretation and provide zero-overhead access to binary data.</li>
          * </ul>
@@ -236,9 +238,9 @@ namespace jh::serio {
          *   <li><strong>Available operations in <code>bytes_view</code>:</strong></li>
          *   <ul>
          *     <li><code>at&lt;T&gt;(offset = 0)</code> &mdash; reinterpret a subregion as a reference to <code>T</code> (no bounds checking).</li>
-         *     <li><code>fetch&lt;T&gt;(offset = 0)</code> &mdash; safely fetch a pointer to <code>T</code>; returns <code>nullptr</code> if out of range.</li>
-         *     <li><code>clone&lt;T&gt;()</code> &mdash; clone the entire view into a value of type <code>T</code>; returns <code>T&#123;&#125;</code> on size mismatch.</li>
-         *     <li><code>hash(jh::meta::c_hash hash_method = jh::meta::c_hash::fnv1a64)</code> &mdash; compute a 64-bit hash of the byte content.</li>
+         *     <li><code>fetch&lt;T&gt;(offset = 0)</code> &mdash; return an expected pointer or an error code.</li>
+         *     <li><code>clone&lt;T&gt;()</code> &mdash; return an expected copied value or an error code.</li>
+         *     <li><code>hash(jh::meta::c_hash hash_method = jh::meta::c_hash::fnv1a64)</code> &mdash; return an expected native-width hash of the byte content.</li>
          *   </ul>
          *   <li>These operations ensure POD-safe reinterpretation and provide zero-overhead access to binary data.</li>
          * </ul>

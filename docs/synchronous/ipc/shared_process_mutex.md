@@ -94,13 +94,11 @@ jh::sync::ipc::shared_process_mutex<"example_shared_mutex">
 
 ### Name resolution
 
-| Platform | OS-visible backing                           |
-|----------|----------------------------------------------|
-| POSIX    | Shared memory `"/example_shared_mutex"`      |
-| Windows  | Named event `"Global\\example_shared_mutex"` |
-
-Prefixes are **automatically applied**.
-User code must never include platform-specific prefixes.
+`S` is the logical prefix for the four derived components listed above; no
+standalone OS object is created under `S`. POSIX names use the component's
+leading `/` prefix. On Windows, the mutex components use `Local\\` and the
+shared-memory or event components use `Global\\`. User code must not add
+platform prefixes to `S`.
 
 ---
 

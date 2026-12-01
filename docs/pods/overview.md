@@ -58,7 +58,7 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 | `array<T, N>`  | ✅                                | —                 | —                                                     | Fully aggregate-initializable (`array<int, 3> a{1,2,3};`).                                      |
 | `bitflags<N>`  | ⚠️ (empty only)                  | —                 | `jh::pod::from_bytes(array<std::uint8_t, N / 8> arr)` | Aggregate init possible but not recommended — use byte source for clarity.                      |
 | `bytes_view`   | ⚠️                               | —                 | `jh::pod::bytes_view::from(const T &obj)`             | Aggregate init legal but discouraged; prefer explicit `from()` for lifetime clarity.            |
-| `optional<T>`  | ✅                                | ✅ `make_optional` | `jh::pod::make_optional(const T &value)`              | Presence, storage, and fallback access are constexpr-capable. |
+| `optional<T>`  | ❌ (value-initialize with `{}`)   | ✅ `make_optional` | `jh::pod::make_optional(const T &value)`              | `optional<T> opt{}` is empty; this is value-initialization, not aggregate initialization. |
 | `pair<T1, T2>` | ✅                                | ✅ `make_pair`     | — / `jh::pod::make_pair(a, b)`                        | Pure aggregate type; `make_pair()` provides readable construction.                              |
 | `tuple<Ts...>` | ✅ (upstream LLVM Clang) <br> ⚠️ (GCC ≤ 13) | ✅ `make_tuple`    | `jh::pod::make_tuple(v1, v2, ...)`                    | Direct `{}` initialization can differ by compiler; the helper is the recommended form. |
 | `span<T>`      | ✅                                | —                 | —                                                     | Aggregate (`{ptr, size}`) or constructed via `to_span()` for containers.                        |
@@ -106,4 +106,4 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 
 ## Size types
 
-Memory-facing lengths, capacities, and indices use `std::size_t` and follow the target ABI width. Fields whose width belongs to a binary format, bit representation, or shared counter retain fixed-width integer types. See the [release plan](../release_policy.md) for exploratory WebAssembly work.
+Memory-facing lengths, capacities, and indices use `std::size_t` and follow the target ABI width. Fields whose width belongs to a binary format, bit representation, or shared counter retain fixed-width integer types. Emscripten wasm32 is supported for the complete `base` component; see the [build guide](../build.md#supported-emscripten-wasm32-profile-and-tests).

@@ -83,8 +83,9 @@
  *     or <b>not delivered</b> at all.
  *   </li>
  *   <li>
- *     <strong><code>spawn()</code> binds the <code>slot</code> to the calling thread.</strong><br>
- *     After <code>spawn()</code>, all event-triggered resumes occur on that same thread.
+ *     <strong><code>spawn()</code> first resumes the <code>slot</code> on its calling thread.</strong><br>
+ *     A successful <code>emit()</code> later resumes it synchronously on the
+ *     emitter's thread while the hub lock is held.
  *   </li>
  *   <li>
  *     <strong>Unified lifetime.</strong><br>
@@ -111,8 +112,7 @@
  *   <li>Create one or more <code>listener</code>s from the hub.</li>
  *   <li>Create a <tt>slot</tt> coroutine that observes these <code>listener</code>s.</li>
  *   <li>Bind the <code>slot</code> to the <tt>hub</tt> via <code>bind_slot()</code>.</li>
- *   <li>Call <code>spawn()</code> to start the coroutine and bind it to the
- *       calling thread.</li>
+ *   <li>Call <code>spawn()</code> to start the coroutine on the calling thread.</li>
  * </ol>
  *
  * <h5>Part 2 &mdash; Event Binding and Dispatching</h5>
@@ -268,8 +268,8 @@ namespace jh::async {
      * @details
      * A <code>slot</code> is the <b>only</b> execution context of the entire "slot-listener-signal"
      * system. It defines the state machine, phase switching, routing, filtering,
-     * and fan-out logic. A <code>slot</code> always runs on the thread where <code>spawn()</code>
-     * is invoked.
+     * and fan-out logic. <code>spawn()</code> performs the first resume on its
+     * calling thread; accepted events resume the slot on their emitter threads.
      * </p>
      *
      * <h4>Strong Synchronization Semantics</h4>
@@ -396,7 +396,7 @@ namespace jh::async {
         /**
          * @brief Start the coroutine associated with this slot.
          * @details Transitions the coroutine from the initial suspended state to active execution.
-         * It binds the coroutine to the current thread permanently. This function is only effective once.
+         * Later accepted events resume it on their emitter threads. This function is only effective once.
          */
         void spawn() {
             std::call_once(flag, [&] {

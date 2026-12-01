@@ -65,7 +65,7 @@ It is **implicitly included** by all internal components.
 |-------------|-----------|-------------|
 | **No MSVC** | Preprocessor guard on `_MSC_VER` | If detected without **`clang`** or **`GNUC`**, triggers an error. |
 
-Lengths, indices, capacities, and hash values use `std::size_t`, so their width follows the target ABI. WebAssembly 32-bit is a planned target; its complete platform and module support has not yet been validated.
+Lengths, indices, capacities, and hash values use `std::size_t`, so their width follows the target ABI. Emscripten wasm32 supports the complete `base` component, which is built and tested in CI with `jh-test-enabled` added for test dependencies. Conventional process-to-process IPC does not apply inside a wasm instance.
 
 MSVC detection logic ensures that **MinGW-w64** and **Clang-cl** remain valid:
 

@@ -5,8 +5,11 @@ namespace test::tiny_test {
     using namespace jh::test::tiny_test;
 } // namespace test::tiny_test
 
+#include <array>
+#include <memory>
 #include <numeric>
 #include <random>
+#include <utility>
 #include "jh/generator"
 
 namespace test {
@@ -1295,4 +1298,53 @@ struct jh::test::tiny_test::session<"test module test_generator case 27">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_generator case 27"> registration_27{};
+} // namespace test
+
+namespace test {
+    struct tracked_generator_range {
+        std::shared_ptr<bool> alive;
+        std::array<int, 2> values{2, 4};
+
+        explicit tracked_generator_range(std::shared_ptr<bool> state)
+            : alive(std::move(state)) {}
+
+        tracked_generator_range(tracked_generator_range&&) = default;
+        tracked_generator_range& operator=(tracked_generator_range&&) = default;
+        tracked_generator_range(const tracked_generator_range&) = delete;
+        tracked_generator_range& operator=(const tracked_generator_range&) = delete;
+
+        ~tracked_generator_range() {
+            if (alive) *alive = false;
+        }
+
+        auto begin() { return values.begin(); }
+        auto end() { return values.end(); }
+    };
+
+    void tiny_test_case_28() {
+        auto alive = std::make_shared<bool>(true);
+        {
+            auto generator = jh::async::make_generator(tracked_generator_range{alive});
+            jh::test::tiny_test::expect(*alive, "temporary range remains owned before first resume");
+            if (*alive) {
+                jh::test::tiny_test::expect(generator.next(), "first range value exists");
+                jh::test::tiny_test::expect(generator.value() == 2, "first range value is preserved");
+                jh::test::tiny_test::expect(generator.next(), "second range value exists");
+                jh::test::tiny_test::expect(generator.value() == 4, "second range value is preserved");
+            }
+        }
+        jh::test::tiny_test::expect_not(*alive, "owned range is destroyed with generator");
+    }
+} // namespace test
+template<>
+struct jh::test::tiny_test::test<"make_generator owns a temporary range">
+    : jh::test::tiny_test::test_definition<
+          "make_generator owns a temporary range", &::test::tiny_test_case_28> {};
+template<>
+struct jh::test::tiny_test::session<"test module test_generator case 28">
+    : jh::test::tiny_test::session_definition<
+          "test module test_generator case 28",
+          jh::test::tiny_test::test<"make_generator owns a temporary range">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"test module test_generator case 28"> registration_28{};
 } // namespace test

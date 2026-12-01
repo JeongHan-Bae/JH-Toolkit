@@ -41,16 +41,17 @@
  * </p>
  * <h3>Design Notes</h3>
  * <p>
- * A type-transform applied to a variant must produce either:
+ * A type-transform applied to a variant may produce:
  * <ul>
  * <li>a <b>uniform</b> result type for all alternatives (e.g., a hash &rarr; <code>size_t</code>),
  *    in which case the variant can be collapsed to a single type</li>
- * <li>a set of <b>pairwise distinct</b> result types,
- *   in which case the variant can be transformed into another variant</li>
+ * <li>result types that differ across alternatives, in which case the
+ *   transformed variant retains each result type in its original position,
+ *   including duplicates</li>
  * </ul>
  * Mixed outcomes (some alternatives mapping to identical types while others do not)
- * are considered invalid in real-world business models. Such a design indicates
- * inconsistent semantics and should be rejected by static checks (e.g. via <code>check_all</code>).
+ * remain representable. Applications can impose stricter semantic rules with
+ * their own checks when that mapping is inappropriate.
  * Sometimes you might need mappings like:
  * <pre>
  * A  -> TA;
@@ -343,14 +344,13 @@ namespace jh::meta {
      *
      * @note
      * <b>No additional semantic validation is performed.</b>  
-     * If the transformation leads to conflicting or duplicated alternatives, such as:
+     * If the transformation leads to duplicated alternatives, such as:
      * <pre><code>
      *     std::variant&lt;TA, TB, ..., TA&gt;
      * </code></pre>
-     * the compiler's standard diagnostic for <code>std::variant</code> will report
-     * the error directly.  
-     * This intentional design helps users discover logical mistakes in their ADT
-     * mappings without silently suppressing them.
+     * the resulting <code>std::variant</code> type remains valid. Type-based
+     * construction and access may become ambiguous; this alias does not
+     * suppress duplicates or choose among them.
      *
      * @tparam Variant  The source <code>std::variant</code>.
      * @tparam TpTrans  A unary metafunction template providing <code>::type</code>.

@@ -165,6 +165,9 @@ namespace jh::async {
      *   <li><code>co_await resume_tag</code> provides explicit suspension points.</li>
      *   <li>Fatal errors end in <code>std::terminate()</code>, matching thread behavior.</li>
      * </ul>
+     *
+     * The first <code>resume()</code> establishes the execution thread. Resuming
+     * the same fiber from another thread afterward is undefined behavior.
      */
     class fiber final {
     public:
@@ -216,7 +219,7 @@ namespace jh::async {
         struct promise_type final {
 
             /**
-             * @brief Creates and returns the generator object.
+             * @brief Creates and returns the fiber object.
              * @return A fiber instance bound to this coroutine promise.
              */
             fiber get_return_object() {
@@ -373,6 +376,8 @@ namespace jh::async {
          * If the fiber is already complete, the function returns <code>false</code>.
          * Otherwise, it resumes the coroutine, advancing it until the next suspension
          * point (<code>co_await resume_tag</code>) or final completion.
+         * The caller must use the same thread established by the first
+         * <code>resume()</code>; resuming from a different thread is undefined behavior.
          *
          * @return <code>true</code> if further progress is possible;
          *         <code>false</code> if the fiber has finished execution.

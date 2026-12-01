@@ -40,7 +40,7 @@
  *
  * <p>
  * You should never create separate instances of this type.
- * Always use the global constant <code>jh::typed::null_mutex</code> instead.
+ * Always use the global instance <code>jh::typed::null_mutex</code> instead.
  * </p>
  *
  * <p><b>Typical usage:</b></p>
@@ -88,7 +88,7 @@ namespace jh::typed {
      * <p>
      * It is analogous in spirit to <code>std::nullptr_t</code>:
      * the type exists for semantic consistency, but creating distinct instances
-     * is meaningless. Use the provided global constant
+     * is meaningless. Use the provided global instance
      * <code>jh::typed::null_mutex</code> instead.
      * </p>
      *
@@ -142,11 +142,11 @@ namespace jh::typed {
     static_assert(jh::concepts::reentrance_capable_mutex<null_mutex_t>);
 
     /**
-     * @brief Global constant instance of <code>null_mutex_t</code>.
+     * @brief Global instance of <code>null_mutex_t</code>.
      *
      * <p>
      * Represents a universal no-op synchronization primitive.
-     * All operations are guaranteed to be optimized away.
+     * Its locking operations are no-ops and provide no synchronization.
      * </p>
      *
      * <p><b>Usage:</b></p>
@@ -157,10 +157,9 @@ namespace jh::typed {
      *
      * @note
      * <b>Semantic intent:</b>
-     * <br>Using <code>null_mutex</code> explicitly declares that
-     * the protected resource is owned and accessed by a <b>single thread</b> only.
-     * It serves as a formal statement of exclusive single-thread ownership rather
-     * than an omission of synchronization.
+     * <br>Using <code>null_mutex</code> declares that the protected resource needs
+     * no synchronization, such as thread-confined data or immutable data that is
+     * safe for concurrent reads. It does not make concurrent mutation safe.
      * <br>
      * This singleton should be used instead of creating local instances.
      * Declaring <code>null_mutex_t</code> variables is meaningless,

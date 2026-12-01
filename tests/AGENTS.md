@@ -46,9 +46,12 @@ record both outcomes.
 
 For an internal fix, temporary fault injection may establish the red-green
 behavior, but both outcomes must be shown by test-framework assertions.
-Undefined behavior does not require a red-green demonstration; identify the
-relevant ISO C++ requirement, the exact operation that violates it, and the
-limits of runtime evidence.
+Undefined behavior does not require a red-green demonstration. For ISO C++
+undefined behavior, identify the language requirement and the operation that
+violates it. For library API-defined undefined behavior, identify the API
+precondition and the prohibited call. Neither kind requires a runtime check;
+state the limits of any runtime evidence.
+
 After the green run, move a test that uses ordinary behavior into its unit or
 composed module and delete the standalone `.cpp`. If the test
 depends entirely on injected fixtures or production-source hooks, remove the

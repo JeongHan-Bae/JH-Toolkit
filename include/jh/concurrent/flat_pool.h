@@ -1275,8 +1275,8 @@ namespace jh::conc {
          * </p>
          *
          * <p>
-         * Capacity is adjusted only through explicit maintenance operations
-         * such as <code>resize_pool()</code>.
+         * Capacity may grow when acquisition inserts a new entry and may be
+         * reduced by explicit maintenance such as <code>resize_pool()</code>.
          * </p>
          *
          * @return The current storage capacity.
