@@ -121,4 +121,17 @@ project_static_fail(
     EXPECT_DIAGNOSTIC "unique_rule_ranks"
 )
 
+if (WIN32)
+    project_static_fail(
+        process_launcher_rejects_nonbinary_executable
+        ipc/process_launcher_rejects_nonbinary_executable.cpp
+        EXPECT_DIAGNOSTIC "Windows script path must end in .bat or .cmd"
+    )
+    project_static_fail(
+        process_launcher_rejects_powershell_script
+        ipc/process_launcher_rejects_powershell_script.cpp
+        EXPECT_DIAGNOSTIC "Windows script path must end in .bat or .cmd"
+    )
+endif ()
+
 project_static_fail_finalize()

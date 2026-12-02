@@ -50,7 +50,7 @@ The design keeps syntax close to in-process synchronization:
 | [`process_counter`](process_counter.md)           | `<jh/synchronous/ipc/process_counter.h>`      | Shared 64-bit counter with relaxed/strong/locked loads plus RMW helpers.                           |
 | [`process_shm_obj`](process_shm_obj.md)           | `<jh/synchronous/ipc/process_shm_obj.h>`      | Single POD object mapped into shared memory with fences and explicit locking.                      |
 | [`shared_process_mutex`](shared_process_mutex.md) | `<jh/synchronous/ipc/shared_process_mutex.h>` | Reader/writer primitive composed from the other helpers, with optional upgrade support.            |
-| [`process_launcher`](process_launcher.md)         | `<jh/synchronous/ipc/process_launcher.h>`     | `std::thread`-like process launcher enforcing compile-time relative paths and ownership semantics. |
+| [`process_launcher`](process_launcher.md)         | `<jh/synchronous/ipc/process_launcher.h>`     | `std::thread`-like launcher with arguments for executables and scripts, compile-time paths, and strict ownership. |
 
 ---
 
@@ -59,8 +59,8 @@ The design keeps syntax close to in-process synchronization:
 * **Compile-time naming** — Every primitive requires a `jh::meta::TStr` literal name. Names are validated via
   `limits::valid_object_name`; invalid or over-length identifiers fail at compile time.
 * **Path safety** — `process_launcher` accepts only POSIX-like relative paths. `<jh/synchronous/ipc/ipc_limits.h>`
-  enforces the absence of internal `".."` segments unless `JH_ALLOW_PARENT_PATH == 1`, ensures no leading slash, and
-  limits length to 128 (or 30 on BSD/when `JH_FORCE_SHORT_SEM_NAME` is forced).
+  permits only leading `"../"` segments when `JH_INTERPROCESS_ALLOW_PARENT_PATH == 1`, rejects leading slashes, and
+  limits path length to 128 characters. The shorter semaphore-name limit does not apply to paths.
 * **Windows privilege** — Shared-memory-backed primitives (`process_counter`, `process_cond_var`, `process_shm_obj`,
   `shared_process_mutex`) use the `Global\\` namespace and may require elevated privileges to create their objects.
   `process_mutex` uses the `Local\\` namespace.

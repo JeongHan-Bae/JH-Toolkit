@@ -90,8 +90,8 @@ Compile-time validation for IPC object names.
 
 * `S` must be a compile-time string (`jh::meta::TStr`)
 * `MaxLen` defaults to `max_name_length`
-* Returns a `constexpr bool`
-* Because the function is `consteval`, invalid names **fail compilation**
+* Returns a boolean during constant evaluation
+* Invalid names fail compilation when the result is required by `static_assert` or a template constraint
 
 #### Typical usage
 
@@ -119,8 +119,8 @@ Compile-time validation for POSIX-style **relative** paths.
 * `"./"` segments are forbidden
 * `".."` segments:
 
-    * When `JH_ALLOW_PARENT_PATH == 0` (default): **forbidden**
-    * When `JH_ALLOW_PARENT_PATH == 1`:
+    * When `JH_INTERPROCESS_ALLOW_PARENT_PATH == 0` (default): **forbidden**
+    * When `JH_INTERPROCESS_ALLOW_PARENT_PATH == 1`:
 
         * Allowed **only as leading `"../"` segments**
         * Path cannot consist solely of `"../"`
@@ -185,10 +185,10 @@ This is recommended when:
 
 ---
 
-### `JH_ALLOW_PARENT_PATH`
+### `JH_INTERPROCESS_ALLOW_PARENT_PATH`
 
 ```cpp
-#define JH_ALLOW_PARENT_PATH 0
+#define JH_INTERPROCESS_ALLOW_PARENT_PATH 0
 ```
 
 Controls whether leading parent-directory segments (`"../"`) are permitted
@@ -224,7 +224,7 @@ Example:
 
 ```cpp
 #define JH_FORCE_SHORT_SEM_NAME 1
-#define JH_ALLOW_PARENT_PATH 1
+#define JH_INTERPROCESS_ALLOW_PARENT_PATH 1
 
 #include <jh/ipc>
 ```
@@ -249,7 +249,7 @@ This ensures consistent behavior across all translation units.
 target_compile_definitions(my_target
     PRIVATE
         JH_FORCE_SHORT_SEM_NAME=1
-        JH_ALLOW_PARENT_PATH=1
+        JH_INTERPROCESS_ALLOW_PARENT_PATH=1
 )
 ```
 
@@ -258,7 +258,7 @@ Or globally:
 ```cmake
 add_compile_definitions(
     JH_FORCE_SHORT_SEM_NAME=1
-    JH_ALLOW_PARENT_PATH=1
+    JH_INTERPROCESS_ALLOW_PARENT_PATH=1
 )
 ```
 
@@ -275,5 +275,5 @@ add_compile_definitions(
 * `jh::sync::ipc::limits` enforces IPC naming and path rules at compile time
 * Use `valid_object_name` for semaphores, shared memory, and synchronization primitives
 * Use `valid_relative_path` for file-based or namespace-based IPC helpers
-* Adjust `JH_FORCE_SHORT_SEM_NAME` and `JH_ALLOW_PARENT_PATH` to match deployment needs
+* Adjust `JH_FORCE_SHORT_SEM_NAME` and `JH_INTERPROCESS_ALLOW_PARENT_PATH` to match deployment needs
 * All utilities are available via `<jh/synchronous/ipc/ipc_limits.h>` or the umbrella headers

@@ -139,15 +139,41 @@ The `IsBinary` template parameter exists to simplify **cross-platform build work
 | Platform | `IsBinary == true`              | `IsBinary == false` |
 |----------|---------------------------------|---------------------|
 | POSIX    | Path used directly              | Path used directly  |
-| Windows  | `".exe"` appended automatically | Path used as-is; must name an executable module |
+| Windows  | `".exe"` appended automatically; launches directly | Path used as-is; must name a `.bat` or `.cmd` script run through `cmd.exe` |
 
 Typical usage:
 
 * `IsBinary == true`: CMake-built executables
-* `IsBinary == false`: an executable module with its extension on Windows, or an executable script with a shebang on POSIX
+* `IsBinary == false`: a `.bat`/`.cmd` script on Windows, or an executable script with a shebang on POSIX
 
-Windows batch and PowerShell scripts require an interpreter; this launcher
-passes the path directly to `CreateProcess` and does not start one.
+Windows command scripts run through the system `cmd.exe` with `/d /v:off /s /c`.
+Other script types, such as PowerShell `.ps1` files, need their own interpreter
+and are not selected automatically. Windows rejects unsupported script
+extensions at compile time (case-insensitively) and missing script files before
+starting a process.
+
+### Wrapping other Windows scripts
+
+For a script type with an available interpreter, use a `.cmd` or `.bat` wrapper
+as the launcher target. The wrapper invokes that interpreter, forwards the
+arguments, and returns its exit code. Suppose a project has a PowerShell script
+at `tools/check.ps1` and creates `tools/run_check.cmd` beside it. The wrapper
+could contain:
+
+```bat
+@echo off
+powershell.exe -NoProfile -File "%~dp0check.ps1" %*
+exit /b %ERRORLEVEL%
+```
+
+```cpp
+using check_launcher = jh::sync::ipc::process_launcher<"tools/run_check.cmd", false>;
+auto check = check_launcher::start({"first", "two words"});
+auto result = check.wait();
+```
+
+The wrapper is responsible for the selected interpreter's argument syntax.
+The Windows command-script argument restrictions described below still apply.
 
 ---
 
@@ -239,6 +265,20 @@ auto h = launcher_t::start({"first", "two words", ""});
 auto result = h.wait();
 ```
 
+The same call works for a script. Choose its platform-specific path at
+compile time, and create the script file before calling `start()`:
+
+```cpp
+#if IS_WINDOWS
+using script_launcher = jh::sync::ipc::process_launcher<"tools/check.cmd", false>;
+#else
+using script_launcher = jh::sync::ipc::process_launcher<"tools/check.sh", false>;
+#endif
+
+auto script = script_launcher::start({"first", "two words", ""});
+auto script_result = script.wait();
+```
+
 On POSIX, `start()` copies each argument before `fork()` and passes the copies
 as separate `argv` entries to `execv()`. A view may refer to a substring and
 does not need a trailing NUL character. The caller must keep the text referred
@@ -246,14 +286,20 @@ to by every view valid until `start()` returns. The launcher retains neither
 the views nor the copied argument storage after that call. Arguments containing
 an embedded NUL character throw `std::invalid_argument` before launching.
 
-On Windows, an empty array preserves the existing behavior. Passing one or
-more arguments throws `std::runtime_error` before launching.
+On Windows, executable arguments are quoted for the child C runtime's
+command-line parser, including empty strings, embedded quotes, and trailing
+backslashes. For `.bat` and `.cmd` scripts, arguments are passed through
+`cmd.exe`. Script arguments containing `"`, `%`, `!`, `^`, `&`, `|`, `<`, `>`,
+`(`, `)`, CR, or LF throw `std::invalid_argument` before launching because
+those characters can affect command interpretation. Embedded NUL characters
+also throw `std::invalid_argument` on Windows.
 
 ---
 
 ## ⚠️ Error Handling
 
 * Process creation failures throw `std::runtime_error`
+* Unsupported Windows command-script argument characters throw `std::invalid_argument`
 * On POSIX, `start()` detects both `fork()` and `exec()` failures before returning a handle
 * A successfully executed program that exits with code `1` is returned as the normal value `1`
 * Handle misuse results in `std::terminate()`

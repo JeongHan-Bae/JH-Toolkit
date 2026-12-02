@@ -35,6 +35,12 @@ namespace {
     static_assert(jh::concepts::reentrance_capable_mutex<recursive_mutex>);
 
     static_assert(jh::pod::cv_free_pod_like<jh::sync::ipc::process_exit_result>);
+#if IS_WINDOWS
+    using command_script = jh::sync::ipc::process_launcher<"worker.cmd", false>;
+    using batch_script = jh::sync::ipc::process_launcher<"worker.BaT", false>;
+    static_assert(sizeof(command_script) > 0);
+    static_assert(sizeof(batch_script) > 0);
+#endif // guard: Windows command-script suffixes accepted at compile time
 #if IS_POSIX
     constexpr auto signaled_exit = jh::sync::ipc::process_exit_error::signal_segmentation_fault;
     constexpr auto core_dumped_exit = static_cast<jh::sync::ipc::process_exit_error>(

@@ -38,9 +38,9 @@
  *   </li>
  *   <li><strong>Windows / MSYS2</strong>:
  *     <ul>
- *       <li>The target must name an <strong>executable module</strong>.
- *           Batch and PowerShell scripts require an interpreter, which this
- *           launcher does not start.</li>
+ *       <li>Executable modules launch directly with <code>IsBinary == true</code>.
+ *           With <code>IsBinary == false</code>, <code>.bat</code> and
+ *           <code>.cmd</code> scripts launch through <code>cmd.exe</code>.</li>
  *       <li><code>CreateProcess()</code> is used for launching.</li>
  *       <li><code>wait()</code> uses <code>WaitForSingleObject()</code> and reads the process exit code.</li>
  *     </ul>
@@ -62,8 +62,8 @@
  *   </li>
  *   <li>If <strong>false</strong>:
  *     <ul>
- *       <li>The string is used as-is (Windows: executable module with its
- *           extension; POSIX: may be a script with shebang and execute permission).</li>
+ *       <li>The string is used as-is (Windows: a <code>.bat</code> or
+ *           <code>.cmd</code> script; POSIX: an executable file or script).</li>
  *     </ul>
  *   </li>
  * </ul>
@@ -421,10 +421,23 @@ namespace jh::sync::ipc {
      *             <li>If <strong>true</strong>: <code>".exe"</code> is appended automatically
      *                 on Windows (e.g. <code>"writer"</code> &rarr; <code>"writer.exe"</code>).</li>
      *             <li>If <strong>false</strong>: the path is used as-is;
-     *                 on Windows it must still name an executable module.</li>
+     *                 on Windows a compile-time check requires a
+     *                 <code>.bat</code> or <code>.cmd</code> suffix, and the
+     *                 script runs through <code>cmd.exe</code>.</li>
      *             <li>On POSIX systems, this parameter has no effect: the given string
      *                 is used directly (binary or script).</li>
      *           </ul>
+     *
+     * <h4>Arguments</h4>
+     * <p>
+     * <code>start(args)</code> accepts arguments for both compiled executables
+     * and scripts on every supported platform. POSIX passes each argument as
+     * a separate <code>argv</code> entry, including for scripts selected by a
+     * shebang. Windows passes arguments directly to a compiled executable or
+     * through <code>cmd.exe</code> to a <code>.bat</code> or <code>.cmd</code>
+     * script. Windows script arguments containing command-interpreter control
+     * characters are rejected before launch.
+     * </p>
      *
      * <h4>Path policy</h4>
      * <ul>
@@ -461,6 +474,44 @@ namespace jh::sync::ipc {
     class process_launcher final {
 #if IS_WINDOWS
     private:
+        static consteval bool has_command_script_suffix() noexcept {
+            if constexpr (Path.size() < 4) {
+                return false;
+            } else {
+                constexpr auto suffix = Path.to_lower().template sub<Path.size() - 4>();
+                return suffix == jh::meta::TStr{".bat"} || suffix == jh::meta::TStr{".cmd"};
+            }
+        }
+
+        static_assert(IsBinary || has_command_script_suffix(),
+                      "Windows script path must end in .bat or .cmd");
+
+        static void append_windows_argument(std::string &line, const std::string_view argument) {
+            line.push_back('"');
+            std::size_t backslashes = 0;
+            for (const char ch : argument) {
+                if (ch == '\\') {
+                    ++backslashes;
+                } else if (ch == '"') {
+                    line.append(backslashes * 2 + 1, '\\');
+                    line.push_back('"');
+                    backslashes = 0;
+                } else {
+                    line.append(backslashes, '\\');
+                    line.push_back(ch);
+                    backslashes = 0;
+                }
+            }
+            line.append(backslashes * 2, '\\');
+            line.push_back('"');
+        }
+
+        static void validate_command_argument(const std::string_view argument) {
+            if (argument.find_first_of("\"%!^&|<>()\r\n") != std::string_view::npos) {
+                throw std::invalid_argument("process_launcher command script argument contains a shell control character");
+            }
+        }
+
         static constexpr bool is_abnormal_exit_code(const DWORD code) noexcept {
             switch (code) {
                 case EXCEPTION_ACCESS_VIOLATION:
@@ -688,22 +739,22 @@ namespace jh::sync::ipc {
          * <code>exec()</code> failures are reported synchronously before a
          * handle is returned.
          *
-         * On Windows, an empty argument array preserves the existing launch
-         * behavior. A nonempty array causes this call to throw before launching.
+         * On Windows, executable arguments are encoded for the C runtime's
+         * command-line parser. Command scripts receive arguments through
+         * <code>cmd.exe</code>; shell control characters are rejected before
+         * launching because they cannot be passed as literal script arguments.
          *
          * @param args Arguments following the executable name. The array is
          *             moved into the call; existing arrays require an explicit
          *             move. The default empty array launches without arguments.
-         * @throw std::runtime_error if process creation fails or Windows
-         *                           receives a nonempty argument array.
-         * @throw std::invalid_argument on POSIX if an argument contains an
-         *                              embedded NUL.
+         * @throw std::runtime_error if process creation fails or a Windows
+         *                           command script is unavailable.
+         * @throw std::invalid_argument if an argument contains an embedded NUL,
+         *                              or a Windows command-script argument
+         *                              contains a shell control character.
          */
         static handle start(jh::runtime_arr<std::string_view> args = {}) {
 #if IS_WINDOWS
-            if (!args.empty()) {
-                throw std::runtime_error("process_launcher arguments are unsupported on Windows");
-            }
             STARTUPINFO si{};
             si.cb = sizeof(si);
             PROCESS_INFORMATION pi{};
@@ -711,14 +762,51 @@ namespace jh::sync::ipc {
             // Ensure consistent semantics with POSIX: always launch from current directory
             std::filesystem::path exe = std::filesystem::path(".") / Path.val();
             if constexpr (IsBinary) {
-                        exe.concat(".exe");
+                exe.concat(".exe");
             }
 
-            // Windows requires a mutable command line buffer for lpCommandLine
-            std::string cmdline = exe.string();
+            std::string application = exe.string();
+            std::string cmdline;
+            if constexpr (!IsBinary) {
+                if (!std::filesystem::is_regular_file(exe)) {
+                    throw std::runtime_error("process_launcher script file is unavailable: " + exe.string());
+                }
+                for (const auto arg : args) {
+                    if (arg.find('\0') != std::string_view::npos) {
+                        throw std::invalid_argument("process_launcher argument contains an embedded NUL");
+                    }
+                    validate_command_argument(arg);
+                }
 
-            if (!CreateProcess(
-                        exe.string().c_str(),   // lpApplicationName
+                char system_directory[MAX_PATH + 1]{};
+                const UINT length = GetSystemDirectoryA(system_directory, MAX_PATH + 1);
+                if (length == 0 || length > MAX_PATH) {
+                    throw std::runtime_error("process_launcher could not locate the Windows command interpreter");
+                }
+                application = std::string{system_directory} + "\\cmd.exe";
+                append_windows_argument(cmdline, application);
+                cmdline += " /d /v:off /s /c \"\"";
+                cmdline += exe.string();
+                cmdline += '"';
+                for (const auto arg : args) {
+                    cmdline += " \"";
+                    cmdline.append(arg);
+                    cmdline += '"';
+                }
+                cmdline += '"';
+            } else {
+                append_windows_argument(cmdline, application);
+                for (const auto arg : args) {
+                    if (arg.find('\0') != std::string_view::npos) {
+                        throw std::invalid_argument("process_launcher argument contains an embedded NUL");
+                    }
+                    cmdline.push_back(' ');
+                    append_windows_argument(cmdline, arg);
+                }
+            }
+
+            if (!CreateProcessA(
+                        application.c_str(),   // lpApplicationName
                         cmdline.data(),         // lpCommandLine (argv[0])
                         nullptr,                // lpProcessAttributes
                         nullptr,                // lpThreadAttributes
