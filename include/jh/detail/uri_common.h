@@ -97,6 +97,14 @@ namespace jh::detail::uri_common {
     static constexpr auto hex_decode_table = make_hex_decode_table();
 
     template<jh::meta::any_char Char>
+    constexpr bool is_uri_component_char(const Char c) noexcept {
+        return jh::meta::is_uri_char(c) ||
+               c == ':' || c == '/' || c == '?' || c == '#' || c == '[' || c == ']' || c == '@' ||
+               c == '!' || c == '$' || c == '&' || c == '\'' || c == '(' || c == ')' ||
+               c == '*' || c == '+' || c == ',' || c == ';' || c == '=';
+    }
+
+    template<jh::meta::any_char Char>
     constexpr std::size_t calculate_encoded_length(const Char *src, std::size_t n) noexcept {
         std::size_t non_uri_count = 0;
 
@@ -156,7 +164,7 @@ namespace jh::detail::uri_common {
                 } else {
                     return static_cast<std::size_t>(-1);
                 }
-            } else if (!jh::meta::is_uri_char(c)) {
+            } else if (!is_uri_component_char(c)) {
                 return static_cast<std::size_t>(-1);
             }
         }

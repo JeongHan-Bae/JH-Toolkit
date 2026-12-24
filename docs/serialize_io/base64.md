@@ -243,5 +243,7 @@ with the POD and serialization layers.
 > 💡 **Lifetime Rule**
 > Views returned by decoding overloads are **non-owning** and remain valid
 > only while their backing buffer (`std::vector<uint8_t>` or `std::string`)
-> stays intact. Modifying or moving the buffer invalidates the view immediately,
-> ensuring predictable ownership and zero-overhead access semantics.
+> remains alive and its storage has not been invalidated. Destroying or moving
+> the buffer, or performing an operation that reallocates or replaces its storage,
+> invalidates the view. In-place changes that preserve storage may change the
+> contents observed through the view.

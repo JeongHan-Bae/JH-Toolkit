@@ -64,6 +64,8 @@
 #pragma once
 #include "jh/conceptual/mutex_like.h"
 
+#include <utility>
+
 namespace jh::sync {
 
     /**
@@ -92,19 +94,48 @@ namespace jh::sync {
      *       protected scope constitutes <b>undefined behavior (UB)</b>.
      *       Even if the underlying mutex is exclusive-only (e.g. <code>std::mutex</code>),
      *       the logical semantics remain read-only protection.
+     * @note The constructor propagates exceptions from the selected lock operation.
+     *       The selected unlock operation must follow the <code>mutex_like</code>
+     *       no-throw unlock contract.
      *
      * @tparam Mutex Any type satisfying <code>jh::concepts::mutex_like</code>.
      */
     template <jh::concepts::mutex_like Mutex>
     class const_lock final {
+    private:
+        static constexpr bool lock_operation_is_noexcept_ = [] {
+            if constexpr (jh::concepts::shared_lockable<Mutex>)
+                return noexcept(std::declval<Mutex&>().lock_shared());
+            else
+                return noexcept(std::declval<Mutex&>().lock());
+        }();
+
+        Mutex& mutex_;
+
+        void lock_impl() noexcept(lock_operation_is_noexcept_) {
+            if constexpr (jh::concepts::shared_lockable<Mutex>)
+                mutex_.lock_shared();
+            else
+                mutex_.lock();
+        }
+
+        void unlock_impl() noexcept {
+            if constexpr (jh::concepts::shared_lockable<Mutex>)
+                mutex_.unlock_shared();
+            else
+                mutex_.unlock();
+        }
+
     public:
 
         /**
          * @brief Constructs the guard and acquires the lock.
          * @param m Reference to a mutex-like object.
+         * @throws Any exception raised by the selected lock operation. If acquisition
+         *         throws, no guard is constructed and no unlock operation is called.
          */
-        explicit const_lock(Mutex& m) noexcept : mutex_(m) {
-                lock_impl();
+        explicit const_lock(Mutex& m) noexcept(lock_operation_is_noexcept_) : mutex_(m) {
+            lock_impl();
         }
 
         const_lock(const const_lock&) = delete;
@@ -113,27 +144,13 @@ namespace jh::sync {
         const_lock& operator=(const const_lock&&) = delete;
 
         /**
-         * @brief Destroys the guard and releases the lock.
+         * @brief Destroys the guard and releases the lock without throwing.
+         * @note The selected unlock operation must obey the no-throw semantic contract
+         *       documented by <code>jh::concepts::basic_lockable</code> or
+         *       <code>jh::concepts::shared_lockable</code>.
          */
         ~const_lock() noexcept {
             unlock_impl();
-        }
-
-    private:
-        Mutex& mutex_;
-
-        void lock_impl() noexcept {
-            if constexpr (jh::concepts::shared_lockable<Mutex>)
-            mutex_.lock_shared();
-            else
-            mutex_.lock();
-        }
-
-        void unlock_impl() noexcept {
-            if constexpr (jh::concepts::shared_lockable<Mutex>)
-            mutex_.unlock_shared();
-            else
-            mutex_.unlock();
         }
     };
 

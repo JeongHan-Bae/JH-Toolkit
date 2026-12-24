@@ -91,20 +91,23 @@
  * Therefore, if <code>.exc</code> cannot be immediately acquired, the upgrader seizes <code>.pri</code>
  * to <strong>preempt all writers</strong> that were already waiting. Once <code>.pri</code> is held,
  * the upgrader waits for all other readers to exit and then transitions into exclusive mode.
- * Any concurrent upgrader attempting the same will be treated as a global protocol violation
- * and cause forced unlink and termination.
+ * At most one participant may attempt an upgrade for a given named mutex at a time.
+ * Concurrent upgrade attempts violate this API precondition and have undefined behavior.
+ * The implementation may detect the collision and terminate, but that is not a recoverable error contract.
  * </p>
  */
 
 #pragma once
 
 #include "jh/metax/t_str.h"
+#include "jh/detail/checked_arithmetic.h"
 #include "jh/synchronous/ipc/process_mutex.h"
 #include "jh/synchronous/ipc/process_counter.h"
 #include "jh/synchronous/ipc/process_cond_var.h"
 #include "jh/synchronous/ipc/ipc_limits.h"
 
 #include <chrono>
+#include <limits>
 #include <stdexcept>
 #include <iostream>
 #include <thread>
@@ -149,8 +152,8 @@ namespace jh::sync::ipc {
      * <h4>Upgrade semantics</h4>
      * <ul>
      *   <li>Upgrade is <b>continuous and exclusive</b>: once started, it cannot yield or be interrupted.</li>
-     *   <li>Only one upgrader may exist system-wide. Concurrent upgrades are
-     *       <strong>undefined behavior (UB)</strong>.</li>
+     *   <li>At most one participant may attempt an upgrade for a given named mutex at a time.
+     *       Concurrent upgrade attempts are <strong>undefined behavior (UB)</strong>.</li>
      *   <li>During upgrade, the participant seizes <code>.pri</code> to preempt writers
      *       and preserve transactional consistency.</li>
      *   <li>If two participants may attempt upgrade, it is recommended to protect
@@ -280,7 +283,24 @@ namespace jh::sync::ipc {
          */
         template<typename Rep, typename Period>
         bool try_lock_for(const std::chrono::duration<Rep, Period> &d) {
-            return try_lock_until(std::chrono::steady_clock::now() + d);
+            using clock = std::chrono::steady_clock;
+            const auto now = clock::now();
+            const long double requested_seconds = std::chrono::duration<long double>{d}.count();
+            if (!(requested_seconds > 0.0L)) return try_lock_until(now);
+
+            const long double now_seconds =
+                    std::chrono::duration<long double>{now.time_since_epoch()}.count();
+            const long double max_seconds =
+                    std::chrono::duration<long double>{clock::time_point::max().time_since_epoch()}.count();
+            if (!jh::detail::addition_le(now_seconds, requested_seconds,
+                                         std::numeric_limits<long double>::max(), max_seconds))
+                return try_lock_until(clock::time_point::max());
+
+            auto delta = std::chrono::duration_cast<typename clock::duration>(d);
+            if (delta <= clock::duration::zero()) delta = clock::duration{1};
+            const auto remaining = clock::time_point::max() - now;
+            if (delta >= remaining) return try_lock_until(clock::time_point::max());
+            return try_lock_until(now + delta);
         }
 
         /**
@@ -400,11 +420,13 @@ namespace jh::sync::ipc {
          *   <li>Attempts to acquire <code>.exc</code> (blocks new readers).</li>
          *   <li>If <code>.exc</code> is held by another writer, acquires <code>.pri</code>
          *       to preempt that writer and maintain upgrade continuity.</li>
-         *   <li>If <code>.pri</code> cannot be acquired, another upgrader is active &mdash; treated as fatal violation.</li>
+         *   <li>Requires that no other participant is concurrently attempting an upgrade for this named mutex.</li>
          *   <li>Waits until all other readers exit (<tt>readers_ == 1</tt>).</li>
          *   <li>Decrements its reader count and transitions into exclusive mode.</li>
          * </ol>
          * This operation preserves global upgrade atomicity and ensures consistency across processes.
+         * Concurrent upgrade attempts violate the precondition and have undefined behavior; the
+         * current implementation may terminate after detecting such a collision.
          * </p>
          */
         void upgrade_lock() requires(HighPriv) {

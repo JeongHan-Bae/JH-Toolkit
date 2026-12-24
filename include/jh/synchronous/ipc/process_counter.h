@@ -60,7 +60,8 @@
  *   </li>
  *   <li>The limit is verified at compile time using
  *       <code>jh::sync::ipc::limits::valid_object_name&lt;S, limits::max_name_length - 4&gt;</code>,
- *       where <code>-4</code> reserves space for the <code>".loc"</code> suffix used by its mutex.</li>
+ *       where <code>-4</code> reserves space for the longest internal mutex suffix,
+ *       <code>".ini"</code> or <code>".loc"</code>.</li>
  * </ul>
  *
  * <h3>unlink semantics</h3>
@@ -89,6 +90,7 @@
 
 #include <cstring>
 #include <cerrno>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <functional>
@@ -107,6 +109,154 @@
 
 namespace jh::sync::ipc {
 
+    namespace detail {
+#if IS_WINDOWS
+        class process_counter_mapping_handle final {
+            HANDLE handle_;
+        public:
+            explicit process_counter_mapping_handle(HANDLE handle) noexcept : handle_(handle) {}
+            ~process_counter_mapping_handle() noexcept {
+                if (handle_) ::CloseHandle(handle_);
+            }
+            process_counter_mapping_handle(const process_counter_mapping_handle &) = delete;
+            process_counter_mapping_handle &operator=(const process_counter_mapping_handle &) = delete;
+            [[nodiscard]] HANDLE get() const noexcept { return handle_; }
+            [[nodiscard]] HANDLE release() noexcept {
+                HANDLE result = handle_;
+                handle_ = nullptr;
+                return result;
+            }
+        };
+
+        class process_counter_mapping_view final {
+            void *view_ = nullptr;
+        public:
+            process_counter_mapping_view() noexcept = default;
+            ~process_counter_mapping_view() noexcept {
+                if (view_) ::UnmapViewOfFile(view_);
+            }
+            process_counter_mapping_view(const process_counter_mapping_view &) = delete;
+            process_counter_mapping_view &operator=(const process_counter_mapping_view &) = delete;
+            void reset(void *view) noexcept { view_ = view; }
+            [[nodiscard]] void *get() const noexcept { return view_; }
+            [[nodiscard]] void *release() noexcept {
+                void *result = view_;
+                view_ = nullptr;
+                return result;
+            }
+        };
+
+        class process_counter_mapping_guard final {
+            process_counter_mapping_handle handle_;
+            process_counter_mapping_view view_;
+        public:
+            process_counter_mapping_guard(const char *name, std::size_t size)
+                : handle_(::CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
+                                               0, static_cast<DWORD>(size), name)),
+                  view_() {
+                if (!handle_.get())
+                    throw std::runtime_error("process_counter: CreateFileMapping failed (errno=" +
+                                             std::to_string(::GetLastError()) + ")");
+                void *view = ::MapViewOfFile(handle_.get(), FILE_MAP_ALL_ACCESS, 0, 0, size);
+                if (!view)
+                    throw std::runtime_error("process_counter: MapViewOfFile failed (errno=" +
+                                             std::to_string(::GetLastError()) + ")");
+                view_.reset(view);
+            }
+            [[nodiscard]] HANDLE handle() const noexcept { return handle_.get(); }
+            [[nodiscard]] void *view() const noexcept { return view_.get(); }
+            void release_to(HANDLE &handle, void *&view) noexcept {
+                handle = handle_.release();
+                view = view_.release();
+            }
+        };
+#else
+
+        class process_counter_shared_memory_fd final {
+            int fd_;
+        public:
+            explicit process_counter_shared_memory_fd(int fd) noexcept: fd_(fd) {}
+
+            ~process_counter_shared_memory_fd() noexcept {
+                if (fd_ != -1) ::close(fd_);
+            }
+
+            process_counter_shared_memory_fd(const process_counter_shared_memory_fd &) = delete;
+
+            process_counter_shared_memory_fd &operator=(const process_counter_shared_memory_fd &) = delete;
+
+            [[nodiscard]] int get() const noexcept { return fd_; }
+
+            void reset() noexcept {
+                if (fd_ != -1) {
+                    ::close(fd_);
+                    fd_ = -1;
+                }
+            }
+        };
+
+        class process_counter_mapping_view final {
+            void *view_ = MAP_FAILED;
+            std::size_t size_;
+        public:
+            explicit process_counter_mapping_view(std::size_t size) noexcept: size_(size) {}
+
+            ~process_counter_mapping_view() noexcept {
+                if (view_ != MAP_FAILED) ::munmap(view_, size_);
+            }
+
+            process_counter_mapping_view(const process_counter_mapping_view &) = delete;
+
+            process_counter_mapping_view &operator=(const process_counter_mapping_view &) = delete;
+
+            void reset(void *view) noexcept { view_ = view; }
+
+            [[nodiscard]] void *get() const noexcept { return view_; }
+
+            [[nodiscard]] void *release() noexcept {
+                void *result = view_;
+                view_ = MAP_FAILED;
+                return result;
+            }
+        };
+
+        class process_counter_mapping_guard final {
+            process_counter_shared_memory_fd fd_;
+            process_counter_mapping_view view_;
+        public:
+            process_counter_mapping_guard(const char *name, std::size_t size, mode_t mode)
+                    : fd_(::shm_open(name, O_CREAT | O_RDWR, mode)), view_(size) {
+                if (fd_.get() == -1)
+                    throw std::runtime_error("process_counter: shm_open failed (errno=" +
+                                             std::to_string(errno) + ")");
+                struct stat st{};
+                if (::fstat(fd_.get(), &st) == -1)
+                    throw std::runtime_error("process_counter: fstat failed (errno=" +
+                                             std::to_string(errno) + ")");
+                if (st.st_size < 0 || static_cast<std::size_t>(st.st_size) < size)
+                    if (::ftruncate(fd_.get(), static_cast<off_t>(size)) == -1)
+                        throw std::runtime_error("process_counter: ftruncate failed (errno=" +
+                                                 std::to_string(errno) + ")");
+                void *view = ::mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_.get(), 0);
+                if (view == MAP_FAILED)
+                    throw std::runtime_error("process_counter: mmap failed (errno=" +
+                                             std::to_string(errno) + ")");
+                view_.reset(view);
+            }
+
+            [[nodiscard]] int fd() const noexcept { return fd_.get(); }
+
+            [[nodiscard]] void *view() const noexcept { return view_.get(); }
+
+            void release_to(void *&view) noexcept {
+                fd_.reset();
+                view = view_.release();
+            }
+        };
+
+#endif // branches: Windows and POSIX mapping-owner implementations
+    } // namespace detail
+
     /**
      * @brief Cross-process integer counter stored in shared memory (POSIX / Win32).
      *
@@ -123,13 +273,13 @@ namespace jh::sync::ipc {
      *
      * <h4>Read semantics</h4>
      * <ul>
-     *   <li><code>load()</code> &mdash; lightweight, relaxed read.
-     *       Does <b>not</b> guarantee visibility of concurrent updates,
-     *       but is sufficient when reading slightly stale values is harmless
-     *       (e.g. in <code>shared_process_mutex</code> to check reader counts).</li>
-     *   <li><code>load_strong()</code> &mdash; sequentially consistent read
-     *       (full memory fence). Suitable for transactional reads
-     *       requiring visibility of all preceding writes in any process.</li>
+     *   <li><code>load()</code> &mdash; acquire read that never acquires the mutex itself.
+     *       It may observe a slightly stale value. When <code>is_lock_free()</code>
+     *       is false, the caller must hold the counter's <code>".loc"</code> mutex
+     *       or otherwise prevent concurrent writes.</li>
+     *   <li><code>load_strong()</code> &mdash; sequentially consistent read that
+     *       never acquires the mutex itself. The same caller synchronization
+     *       precondition applies when <code>is_lock_free()</code> is false.</li>
      *   <li><code>load_force()</code> &mdash; acquires the internal mutex before reading.
      *       Ensures full synchronization with all writers; used when
      *       strict atomicity or serialized state inspection is required.</li>
@@ -145,11 +295,19 @@ namespace jh::sync::ipc {
      *
      * <h4>Semantic clarification</h4>
      * <p>
-     * The API intentionally mimics <code>std::atomic&lt;uint64_t&gt;</code>,
-     * but this class is <strong>not an atomic type</strong> in the C++ memory model.
-     * On non-Linux systems, there is no standard facility for <em>memory-mapped atomics</em>;
-     * therefore, atomicity across processes must be provided explicitly via
-     * a lightweight inter-process mutex.
+     * The API intentionally resembles <code>std::atomic&lt;uint64_t&gt;</code>,
+     * but this class is not itself an atomic object. When the compiler guarantees
+     * always-lock-free 64-bit atomic access, all runtime value accesses use native
+     * compiler atomic operations on the shared mapping; read-modify-write operations
+     * additionally hold the internal process mutex. Otherwise, writers and
+     * <code>load_force()</code> use that mutex, while callers of <code>load()</code>
+     * and <code>load_strong()</code> must hold it themselves when writes may overlap.
+     * No process-local runtime atomic helper is used.
+     * </p>
+     * <p>
+     * Cross-process atomic behavior relies on the supported platform's native
+     * lock-free access to coherent shared memory; the C++ standard does not define
+     * synchronization between separate processes.
      * </p>
      * <p>
      * From a design standpoint, <code>process_counter</code> remains a
@@ -162,19 +320,18 @@ namespace jh::sync::ipc {
      * <ul>
      *   <li><b>Main mutex</b>: <code>process_mutex&lt;S + ".loc"&gt;</code> &mdash; protects all
      *       read-modify-write operations on the counter value.</li>
-     *   <li><b>Initialization mutex</b>: <code>process_mutex&lt;S&gt;</code> &mdash; guards the
+     *   <li><b>Initialization mutex</b>: <code>process_mutex&lt;S + ".ini"&gt;</code> &mdash; guards the
      *       one-time initialization of the shared memory region (ensures that
      *       <code>initialized</code> flag and <code>value</code> are safely set
      *       by the first process that creates the object).</li>
      * </ul>
      *
      * <p>
-     * Both mutexes are created in the same namespace as the counter, which means
-     * that if a user manually defines a <code>process_mutex&lt;S&gt;</code> or
-     * <code>process_mutex&lt;S + ".loc"&gt;</code> elsewhere, it will conflict
-     * with the internal synchronization of <code>process_counter&lt;S&gt;</code>.
-     * Therefore, avoid declaring any <code>process_mutex</code> with the same
-     * template literal <code>S</code> or its <code>".loc"</code> suffix.
+     * The counter and its mutexes reserve the object names derived from
+     * <code>S</code>: <code>S</code>, <code>S + ".ini"</code>, and
+     * <code>S + ".loc"</code>. Do not declare another IPC object using any of
+     * these names. The longest generated suffix is four characters, so the
+     * counter name is limited to <code>limits::max_name_length - 4</code>.
      * </p>
      *
      * <h4>Usage notes</h4>
@@ -198,6 +355,7 @@ namespace jh::sync::ipc {
         static constexpr mode_t shm_mode = JH_PROCESS_MUTEX_SHARED ? 0666 : 0644;
 #endif // branches: Windows file-mapping and POSIX shared-memory counter paths
 
+        using init_lock_t = process_mutex<S + jh::meta::TStr{".ini"}, HighPriv>;
         using lock_t = process_mutex<S + jh::meta::TStr{".loc"}, HighPriv>;
 
         struct counter_data final {
@@ -207,48 +365,56 @@ namespace jh::sync::ipc {
 
 #if IS_WINDOWS
         HANDLE map_ = nullptr;
-#else
-        int fd_ = -1;
-#endif // branches: Windows file-mapping and POSIX shared-memory counter paths
+#endif // guard: Windows mapping handle ownership
         counter_data *data_ = nullptr;
         lock_t &lock_;
 
+        static constexpr bool native_atomic_value_access =
+                __atomic_always_lock_free(sizeof(std::uint64_t), nullptr);
+
+        /// @brief Uses native atomics when lock-free; otherwise the caller must hold lock_.
+        template<int MemoryOrder>
+        [[nodiscard]] std::uint64_t load_value() const noexcept {
+            if constexpr (native_atomic_value_access)
+                return __atomic_load_n(&data_->value, MemoryOrder);
+            else
+                return data_->value;
+        }
+
+        /// @brief Uses native atomics when lock-free; otherwise the caller must hold lock_.
+        template<int MemoryOrder>
+        void store_value(std::uint64_t value) noexcept {
+            if constexpr (native_atomic_value_access)
+                __atomic_store_n(&data_->value, value, MemoryOrder);
+            else
+                data_->value = value;
+        }
+
         process_counter() : lock_(lock_t::instance()) {
 #if IS_WINDOWS
-            map_ = ::CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-                                    0, sizeof(counter_data), shm_name_.val());
-            if (!map_)
-                throw std::runtime_error("process_counter: CreateFileMapping failed (errno=" +
-                                         std::to_string(::GetLastError()) + ")");
-            void* ptr = ::MapViewOfFile(map_, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(counter_data));
-            if (!ptr)
-                throw std::runtime_error("process_counter: MapViewOfFile failed (errno=" +
-                                         std::to_string(::GetLastError()) + ")");
-            data_ = static_cast<counter_data*>(ptr);
+            detail::process_counter_mapping_guard mapping{shm_name_.val(), sizeof(counter_data)};
 #else
-            fd_ = ::shm_open(shm_name_.val(), O_CREAT | O_RDWR, shm_mode);
-            if (fd_ == -1)
-                throw std::runtime_error("process_counter: shm_open failed (errno=" + std::to_string(errno) + ")");
-            struct stat st{};
-            if (::fstat(fd_, &st) == -1)
-                throw std::runtime_error("process_counter: fstat failed (errno=" + std::to_string(errno) + ")");
-            if (st.st_size < 0 || (static_cast<std::size_t>(st.st_size) < sizeof(counter_data)))
-                if (::ftruncate(fd_, sizeof(counter_data)) == -1)
-                    throw std::runtime_error("process_counter: ftruncate failed (errno=" + std::to_string(errno) + ")");
-            void *ptr = ::mmap(nullptr, sizeof(counter_data), PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
-            if (ptr == MAP_FAILED)
-                throw std::runtime_error("process_counter: mmap failed (errno=" + std::to_string(errno) + ")");
-            data_ = static_cast<counter_data *>(ptr);
-            ::close(fd_);
+            detail::process_counter_mapping_guard mapping{shm_name_.val(), sizeof(counter_data), shm_mode};
 #endif // branches: Windows file-mapping and POSIX shared-memory counter paths
-            // initialization guard
-            auto &init_guard = process_mutex<S>::instance();
-            std::lock_guard global_lock(init_guard);
-            std::lock_guard counter_lock(lock_);
-            if (!data_->initialized) {
-                data_->value = 0;
-                data_->initialized = true;
+            data_ = static_cast<counter_data *>(mapping.view());
+            auto &init_guard = init_lock_t::instance();
+            {
+                std::lock_guard global_lock(init_guard);
+                std::lock_guard counter_lock(lock_);
+                if (!data_->initialized) {
+                    store_value<__ATOMIC_RELAXED>(0);
+                    data_->initialized = true;
+                }
             }
+#if IS_WINDOWS
+            void *owned_view = nullptr;
+            mapping.release_to(map_, owned_view);
+            data_ = static_cast<counter_data *>(owned_view);
+#else
+            void *owned_view = nullptr;
+            mapping.release_to(owned_view);
+            data_ = static_cast<counter_data *>(owned_view);
+#endif // branches: transfer mapping ownership after initialization succeeds
         }
 
         ~process_counter() noexcept {
@@ -273,11 +439,21 @@ namespace jh::sync::ipc {
         }
 
         /**
-         * @brief Lightweight relaxed load.
+         * @brief Reports whether unlocked loads can safely overlap writers on this target.
+         * @return <code>true</code> when shared-value access uses always-lock-free native 64-bit atomics.
+         */
+        [[nodiscard]] static constexpr bool is_lock_free() noexcept {
+            return native_atomic_value_access;
+        }
+
+        /**
+         * @brief Lightweight acquire load.
          *
-         * Performs an acquire-fenced read of the shared value.
-         * May return a slightly stale value if another process updates concurrently,
-         * but guarantees no tearing or partial reads.
+         * Never acquires the process mutex. If <code>is_lock_free()</code> is false,
+         * the caller must hold <code>process_mutex&lt;S + ".loc"&gt;</code> while
+         * calling this method or ensure that no writer can access the value concurrently.
+         * Otherwise the ordinary shared-value read can race with a writer.
+         * The value may be older than a concurrent update when native atomics are used.
          *
          * <h4>Usage</h4>
          * <ul>
@@ -288,16 +464,15 @@ namespace jh::sync::ipc {
          * @return Current (possibly slightly outdated) counter value.
          */
         [[nodiscard]] std::uint64_t load() noexcept {
-            std::atomic_thread_fence(std::memory_order_acquire);
-            return data_->value;
+            return load_value<__ATOMIC_ACQUIRE>();
         }
 
         /**
-         * @brief Strong, sequentially consistent load.
+         * @brief Strong, sequentially consistent atomic load.
          *
-         * Performs a full sequential-consistency fence before reading.
-         * Ensures visibility of all preceding writes across processes
-         * that use the same shared memory region.
+         * Never acquires the process mutex. If <code>is_lock_free()</code> is false,
+         * the caller must hold <code>process_mutex&lt;S + ".loc"&gt;</code> while
+         * calling this method or ensure that no writer can access the value concurrently.
          *
          * <h4>Usage</h4>
          * <ul>
@@ -308,8 +483,7 @@ namespace jh::sync::ipc {
          * @return The most recent globally visible counter value.
          */
         [[nodiscard]] std::uint64_t load_strong() noexcept {
-            std::atomic_thread_fence(std::memory_order_seq_cst);
-            return data_->value;
+            return load_value<__ATOMIC_SEQ_CST>();
         }
 
         /**
@@ -329,8 +503,7 @@ namespace jh::sync::ipc {
          */
         [[nodiscard]] std::uint64_t load_force() noexcept {
             std::lock_guard guard(lock_);
-            std::atomic_thread_fence(std::memory_order_acquire);
-            return data_->value;
+            return load_value<__ATOMIC_RELAXED>();
         }
 
         /**
@@ -343,9 +516,7 @@ namespace jh::sync::ipc {
          */
         void store(std::uint64_t v) noexcept {
             std::lock_guard guard(lock_);
-            std::atomic_thread_fence(std::memory_order_release);
-            data_->value = v;
-            std::atomic_thread_fence(std::memory_order_seq_cst);
+            store_value<__ATOMIC_SEQ_CST>(v);
         }
 
         /**
@@ -358,8 +529,8 @@ namespace jh::sync::ipc {
          */
         std::uint64_t fetch_add(std::uint64_t delta = 1) noexcept {
             std::lock_guard guard(lock_);
-            auto old = data_->value;
-            data_->value += delta;
+            auto old = load_value<__ATOMIC_RELAXED>();
+            store_value<__ATOMIC_SEQ_CST>(old + delta);
             std::atomic_thread_fence(std::memory_order_seq_cst);
             return old;
         }
@@ -374,8 +545,8 @@ namespace jh::sync::ipc {
          */
         std::uint64_t fetch_sub(std::uint64_t delta = 1) noexcept {
             std::lock_guard guard(lock_);
-            auto old = data_->value;
-            data_->value -= delta;
+            auto old = load_value<__ATOMIC_RELAXED>();
+            store_value<__ATOMIC_SEQ_CST>(old - delta);
             std::atomic_thread_fence(std::memory_order_seq_cst);
             return old;
         }
@@ -395,9 +566,9 @@ namespace jh::sync::ipc {
                  std::same_as<std::invoke_result_t<F, std::uint64_t>, std::uint64_t>
         std::uint64_t fetch_apply(F &&func) noexcept(noexcept(std::invoke(std::forward<F>(func), std::uint64_t{}))) {
             std::lock_guard guard(lock_);
-            auto old = data_->value;
+            auto old = load_value<__ATOMIC_RELAXED>();
             auto new_v = std::invoke(std::forward<F>(func), old);
-            data_->value = new_v;
+            store_value<__ATOMIC_SEQ_CST>(new_v);
             std::atomic_thread_fence(std::memory_order_seq_cst);
             return old;
         }
@@ -408,7 +579,7 @@ namespace jh::sync::ipc {
          * <h4>Semantics</h4>
          * <ul>
          *   <li>On POSIX systems, calls <code>shm_unlink()</code> for the counter name,
-         *       and then delegates to <code>process_mutex&lt;S&gt;::unlink()</code> and <code>process_mutex&lt;S + ".loc"&gt;::unlink()</code>.</li>
+         *       and then delegates to <code>process_mutex&lt;S + ".ini"&gt;::unlink()</code> and <code>process_mutex&lt;S + ".loc"&gt;::unlink()</code>.</li>
          *   <li>If the object does not exist (<code>errno == ENOENT</code>),
          *       the call is silently ignored.</li>
          *   <li>If unlinking fails for other reasons, a <code>std::runtime_error</code> is thrown.</li>
@@ -435,7 +606,7 @@ namespace jh::sync::ipc {
                 throw std::runtime_error(
                         "shm_unlink failed for " + std::string{shm_name_.val()} +
                         " (errno=" + std::to_string(errno) + ")");
-            process_mutex<S, HighPriv>::unlink();
+            init_lock_t::unlink();
             lock_t::unlink();
 #endif // branches: Windows no-op and POSIX counter unlink
         }

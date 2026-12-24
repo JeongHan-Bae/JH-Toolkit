@@ -216,11 +216,11 @@ Properties:
 * Continuity is preserved
 * Upgrade cannot yield
 
-If multiple participants attempt upgrade concurrently:
-
-* The protocol is violated
-* Consistency cannot be preserved
-* The implementation treats this as **fatal**
+At most one participant may attempt `upgrade_lock()` for a given named mutex
+at a time. Concurrent upgrade attempts violate the API precondition and have
+undefined behavior, including when participants are in different processes.
+The current implementation may detect a collision and terminate, but callers
+must not treat that behavior as a recoverable error or rely on it for validation.
 
 Current behavior:
 

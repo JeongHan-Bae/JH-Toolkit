@@ -121,6 +121,11 @@
 #  define IS_POSIX 0
 #endif // branches: POSIX platform detection and fallback
 
+// Make the POSIX capability macros visible before checking timeout support.
+#if IS_POSIX
+#  include <unistd.h>
+#endif // guard: POSIX headers are only available on POSIX targets
+
 #if defined(_POSIX_TIMEOUTS) && (_POSIX_TIMEOUTS >= 200112L)
 #  define HAS_POSIX_1B 1
 #else

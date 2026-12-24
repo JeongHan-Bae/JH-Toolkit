@@ -70,8 +70,9 @@ int main() {
 * 🧪 Output format is **compiler- and version-specific**:
 
     * Clang → `std::string_view type_name() [T = int]`
-    * GCC → `constexpr std::string_view type_name() [with T = int]`
+    * GCC → `constexpr std::string_view type_name() [with T = int; std::string_view = std::basic_string_view<char>]`
 * 🛑 Any change in compiler version may alter string layout.
+* The returned spelling contains only `T`; GCC's appended return-type alias is removed.
 
 ---
 
@@ -84,7 +85,11 @@ constexpr std::string_view func = __PRETTY_FUNCTION__;
 constexpr std::string_view key  = "T = ";
 const auto start = func.find(key);
 const auto from  = start + key.size();
-const auto end   = func.rfind(']');
+auto end          = func.rfind(']');
+#if IS_GCC
+const auto alias = func.find("; std::string_view = ", from);
+if (alias != std::string_view::npos && alias < end) end = alias;
+#endif
 return func.substr(from, end - from);
 ```
 

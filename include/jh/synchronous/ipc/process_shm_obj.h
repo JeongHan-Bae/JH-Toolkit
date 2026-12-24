@@ -168,48 +168,142 @@ namespace jh::sync::ipc {
 
 #if IS_WINDOWS
         HANDLE map_ = nullptr;
+        class scoped_mapping_handle final {
+            HANDLE value_;
+
+        public:
+            explicit scoped_mapping_handle(HANDLE value) noexcept : value_(value) {}
+            scoped_mapping_handle(const scoped_mapping_handle &) = delete;
+            scoped_mapping_handle &operator=(const scoped_mapping_handle &) = delete;
+            ~scoped_mapping_handle() noexcept { close(); }
+
+            [[nodiscard]] HANDLE get() const noexcept { return value_; }
+            [[nodiscard]] HANDLE release() noexcept {
+                HANDLE value = value_;
+                value_ = nullptr;
+                return value;
+            }
+            void close() noexcept {
+                if (!value_) return;
+                HANDLE value = value_;
+                value_ = nullptr;
+                ::CloseHandle(value);
+            }
+        };
+
+        class scoped_mapped_view final {
+            void *value_;
+
+        public:
+            explicit scoped_mapped_view(void *value) noexcept : value_(value) {}
+            scoped_mapped_view(const scoped_mapped_view &) = delete;
+            scoped_mapped_view &operator=(const scoped_mapped_view &) = delete;
+            ~scoped_mapped_view() noexcept { close(); }
+
+            [[nodiscard]] void *get() const noexcept { return value_; }
+            [[nodiscard]] void *release() noexcept {
+                void *value = value_;
+                value_ = nullptr;
+                return value;
+            }
+            void close() noexcept {
+                if (!value_) return;
+                void *value = value_;
+                value_ = nullptr;
+                ::UnmapViewOfFile(value);
+            }
+        };
 #else
-        int fd_ = -1;
+        class scoped_fd final {
+            int value_;
+
+        public:
+            explicit scoped_fd(const int value) noexcept : value_(value) {}
+            scoped_fd(const scoped_fd &) = delete;
+            scoped_fd &operator=(const scoped_fd &) = delete;
+            ~scoped_fd() noexcept { close(); }
+
+            [[nodiscard]] int get() const noexcept { return value_; }
+            void close() noexcept {
+                if (value_ < 0) return;
+                const int value = value_;
+                value_ = -1;
+                ::close(value);
+            }
+        };
+
+        class scoped_mapped_view final {
+            void *value_;
+            std::size_t size_;
+
+        public:
+            scoped_mapped_view(void *value, const std::size_t size) noexcept
+                : value_(value), size_(size) {}
+            scoped_mapped_view(const scoped_mapped_view &) = delete;
+            scoped_mapped_view &operator=(const scoped_mapped_view &) = delete;
+            ~scoped_mapped_view() noexcept { close(); }
+
+            [[nodiscard]] void *get() const noexcept { return value_; }
+            [[nodiscard]] void *release() noexcept {
+                void *value = value_;
+                value_ = nullptr;
+                return value;
+            }
+            void close() noexcept {
+                if (!value_) return;
+                void *value = value_;
+                value_ = nullptr;
+                ::munmap(value, size_);
+            }
+        };
 #endif // branches: Windows file-mapping and POSIX shared-memory object paths
         shm_data *data_ = nullptr;
         lock_t &lock_;
 
         process_shm_obj() : lock_(lock_t::instance()) {
 #if IS_WINDOWS
-            map_ = ::CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-                                    0, sizeof(shm_data), shm_name_.val());
-            if (!map_)
+            HANDLE map = ::CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
+                                              0, sizeof(shm_data), shm_name_.val());
+            if (!map)
                 throw std::runtime_error("process_shm_obj: CreateFileMapping failed (errno=" +
                                          std::to_string(::GetLastError()) + ")");
-            void* ptr = ::MapViewOfFile(map_, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(shm_data));
+            scoped_mapping_handle map_guard{map};
+            void *ptr = ::MapViewOfFile(map_guard.get(), FILE_MAP_ALL_ACCESS, 0, 0, sizeof(shm_data));
             if (!ptr)
                 throw std::runtime_error("process_shm_obj: MapViewOfFile failed (errno=" +
                                          std::to_string(::GetLastError()) + ")");
-            data_ = static_cast<shm_data*>(ptr);
+            scoped_mapped_view view_guard{ptr};
+            shm_data *shared_data = static_cast<shm_data *>(view_guard.get());
 #else
-            fd_ = ::shm_open(shm_name_.val(), O_CREAT | O_RDWR, shm_mode);
-            if (fd_ == -1)
+            const int fd = ::shm_open(shm_name_.val(), O_CREAT | O_RDWR, shm_mode);
+            if (fd == -1)
                 throw std::runtime_error("process_shm_obj: shm_open failed (errno=" + std::to_string(errno) + ")");
+            scoped_fd fd_guard{fd};
             struct stat st{};
-            if (::fstat(fd_, &st) == -1)
+            if (::fstat(fd_guard.get(), &st) == -1)
                 throw std::runtime_error("process_shm_obj: fstat failed (errno=" + std::to_string(errno) + ")");
             if (st.st_size < 0 || (static_cast<std::size_t>(st.st_size) < sizeof(shm_data)))
-                if (::ftruncate(fd_, sizeof(shm_data)) == -1)
+                if (::ftruncate(fd_guard.get(), sizeof(shm_data)) == -1)
                     throw std::runtime_error("process_shm_obj: ftruncate failed (errno=" + std::to_string(errno) + ")");
-            void *ptr = ::mmap(nullptr, sizeof(shm_data), PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
+            void *ptr = ::mmap(nullptr, sizeof(shm_data), PROT_READ | PROT_WRITE, MAP_SHARED, fd_guard.get(), 0);
             if (ptr == MAP_FAILED)
                 throw std::runtime_error("process_shm_obj: mmap failed (errno=" + std::to_string(errno) + ")");
-            data_ = static_cast<shm_data *>(ptr);
-            ::close(fd_);
+            scoped_mapped_view view_guard{ptr, sizeof(shm_data)};
+            fd_guard.close();
+            shm_data *shared_data = static_cast<shm_data *>(view_guard.get());
 #endif // branches: Windows file-mapping and POSIX shared-memory object paths
             // initialization guard
             auto &init_guard = process_mutex<S>::instance();
             std::lock_guard global_lock(init_guard);
             std::lock_guard counter_lock(lock_);
-            if (!data_->initialized) {
-                data_->obj = T{};
-                data_->initialized = true;
+            if (!shared_data->initialized) {
+                shared_data->obj = T{};
+                shared_data->initialized = true;
             }
+#if IS_WINDOWS
+            map_ = map_guard.release();
+#endif // guard: Windows mapping handles exist only on Windows
+            data_ = static_cast<shm_data *>(view_guard.release());
         }
 
         ~process_shm_obj() noexcept {

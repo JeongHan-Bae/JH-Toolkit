@@ -88,9 +88,14 @@ Thus, only **pure MSVC** (non-GNU, non-Clang) compilers are rejected.
 | Macro          | Description                                                                                    |
 |----------------|------------------------------------------------------------------------------------------------|
 | `IS_POSIX`     | Defined for all Unix-like systems (Linux, macOS, BSD).                                         |
-| `HAS_POSIX_1B` | Set to 1 if `_POSIX_TIMEOUTS >= 200112L`, meaning POSIX.1b real-time extensions are available. |
+| `HAS_POSIX_1B` | Set to 1 if `_POSIX_TIMEOUTS >= 200112L` is visible in the active POSIX feature-test environment; otherwise 0. |
 
-These checks ensure correct feature gating for systems relying on POSIX APIs.
+`HAS_POSIX_1B` reflects the POSIX feature-test settings active when this header is processed.
+Those settings can affect which POSIX capabilities the implementation exposes. Include the
+system headers required by the POSIX APIs your code uses directly; this macro does not promise
+that `platform.h` provides any particular system header as a transitive include.
+
+This check supports feature gating for systems relying on POSIX APIs.
 
 ---
 

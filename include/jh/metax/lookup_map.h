@@ -229,7 +229,8 @@ namespace jh::meta {
              * @param v Input key reference.
              * @return Canonical key value.
              */
-            static constexpr canonical_type to_canonical(apparent_type &v) noexcept {
+            static constexpr canonical_type to_canonical(apparent_type &v)
+                    noexcept(std::is_nothrow_copy_constructible_v<canonical_type>) {
                 return v;
             }
         };
@@ -522,13 +523,22 @@ namespace jh::meta {
         /**
          * @brief Lookup operator using transparent key conversion.
          *
+         * @details The exception specification is inferred from canonical conversion,
+         *          hash construction and invocation, and key equality. Exceptions from
+         *          those operations propagate when they may throw.
          * @tparam KeyIn Input key type convertible via <code>key_traits&lt;K&gt;</code>.
          * @param key_in Key to query.
          * @return Reference to the stored value or <code>default_value</code> if not found.
+         * @throw Exceptions from canonical conversion, hashing, or equality when those operations may throw.
          */
         template<typename KeyIn>
         requires transparent_key<K, KeyIn>
-        constexpr const V &operator[](KeyIn &&key_in) const noexcept {
+        constexpr const V &operator[](KeyIn &&key_in) const
+                noexcept(noexcept(jh::meta::extension::key_traits<K>::to_canonical(
+                                 std::forward<KeyIn>(key_in))) &&
+                         std::is_nothrow_default_constructible_v<Hash> &&
+                         noexcept(std::declval<Hash &>()(std::declval<K &>())) &&
+                         noexcept(std::declval<const K &>() == std::declval<K &>())) {
             using traits = jh::meta::extension::key_traits<K>;
             Hash hasher{};
             auto key = traits::to_canonical(std::forward<KeyIn>(key_in));

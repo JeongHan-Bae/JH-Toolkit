@@ -99,11 +99,15 @@
 #pragma once
 
 #include "jh/metax/t_str.h"
+#include "jh/detail/checked_arithmetic.h"
 #include "jh/macros/platform.h"
 #include "jh/synchronous/ipc/process_mutex.h"
 #include "jh/synchronous/ipc/ipc_limits.h"
 
 #include <chrono>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -214,9 +218,104 @@ namespace jh::sync::ipc {
             pthread_cond_t cond;
         };
 
-        int fd_ = -1;
+        class scoped_fd final {
+            int fd_;
+
+        public:
+            explicit scoped_fd(const int fd) noexcept : fd_(fd) {}
+            scoped_fd(const scoped_fd &) = delete;
+            scoped_fd &operator=(const scoped_fd &) = delete;
+
+            ~scoped_fd() noexcept { close(); }
+
+            [[nodiscard]] int get() const noexcept { return fd_; }
+
+            void close() noexcept {
+                if (fd_ < 0) return;
+                const int owned_fd = fd_;
+                fd_ = -1;
+                ::close(owned_fd);
+            }
+        };
+
         cond_data *data_ = nullptr;
 #endif // branches: Windows event and POSIX shared-memory condition-variable paths
+
+#if IS_WINDOWS
+        static constexpr DWORD max_timeout_ms_ = 0xFFFFFFFEu;
+
+        template<typename Clock, typename Duration>
+        static long double deadline_remaining_seconds(
+                const std::chrono::time_point<Clock, Duration> &tp) noexcept {
+            const long double deadline_seconds =
+                    std::chrono::duration<long double>{tp.time_since_epoch()}.count();
+            const long double now_seconds =
+                    std::chrono::duration<long double>{Clock::now().time_since_epoch()}.count();
+            return deadline_seconds - now_seconds;
+        }
+
+        template<typename Clock, typename Duration>
+        static DWORD timeout_chunk(const std::chrono::time_point<Clock, Duration> &tp) noexcept {
+            const long double remaining_seconds = deadline_remaining_seconds(tp);
+            if (!(remaining_seconds > 0.0L)) return 0;
+            const long double remaining_ms = remaining_seconds * 1000.0L;
+            if (!jh::detail::addition_le(0.0L, remaining_ms,
+                                         std::numeric_limits<long double>::max(),
+                                         static_cast<long double>(max_timeout_ms_)))
+                return max_timeout_ms_;
+            const long double rounded_ms = std::ceil(remaining_ms);
+            if (rounded_ms >= static_cast<long double>(max_timeout_ms_)) return max_timeout_ms_;
+            return static_cast<DWORD>(std::max(1.0L, rounded_ms));
+        }
+#else
+        template<typename Clock, typename Duration>
+        static timespec deadline_to_timespec(
+                const std::chrono::time_point<Clock, Duration> &tp) noexcept {
+            using system_clock = std::chrono::system_clock;
+            const long double remaining_seconds =
+                    std::chrono::duration<long double>{tp.time_since_epoch()}.count() -
+                    std::chrono::duration<long double>{Clock::now().time_since_epoch()}.count();
+            const long double now_seconds =
+                    std::chrono::duration<long double>{system_clock::now().time_since_epoch()}.count();
+            const long double system_max_seconds =
+                    std::chrono::duration<long double>{system_clock::time_point::max().time_since_epoch()}.count();
+            const long double time_t_max_seconds =
+                    static_cast<long double>(std::numeric_limits<time_t>::max());
+            const long double max_deadline_seconds = std::min(system_max_seconds, time_t_max_seconds);
+            long double deadline_seconds = now_seconds;
+            if (remaining_seconds > 0.0L) {
+                if (jh::detail::addition_le(now_seconds, remaining_seconds,
+                                            std::numeric_limits<long double>::max(),
+                                            max_deadline_seconds))
+                    deadline_seconds = now_seconds + remaining_seconds;
+                else
+                    deadline_seconds = max_deadline_seconds;
+            }
+
+            timespec ts{};
+            const long double whole_seconds = std::floor(deadline_seconds);
+            const long double time_t_min_seconds =
+                    static_cast<long double>(std::numeric_limits<time_t>::lowest());
+            if (whole_seconds < time_t_min_seconds) {
+                ts.tv_sec = std::numeric_limits<time_t>::lowest();
+            } else if (whole_seconds >= time_t_max_seconds) {
+                ts.tv_sec = std::numeric_limits<time_t>::max();
+            } else {
+                ts.tv_sec = static_cast<time_t>(whole_seconds);
+                long double nanoseconds = std::ceil((deadline_seconds - whole_seconds) * 1'000'000'000.0L);
+                if (nanoseconds >= 1'000'000'000.0L) {
+                    if (ts.tv_sec < std::numeric_limits<time_t>::max()) {
+                        ++ts.tv_sec;
+                        nanoseconds = 0.0L;
+                    } else {
+                        nanoseconds = 999'999'999.0L;
+                    }
+                }
+                ts.tv_nsec = static_cast<long>(nanoseconds);
+            }
+            return ts;
+        }
+#endif // branches: Windows deadline chunking and POSIX timespec conversion
 
         process_cond_var() {
 #if IS_WINDOWS
@@ -230,9 +329,10 @@ namespace jh::sync::ipc {
                                          std::to_string(::GetLastError()) + ")");
 #else
             // 1. open shared memory
-            fd_ = ::shm_open(shm_name_.val(), O_CREAT | O_RDWR, shm_mode);
-            if (fd_ == -1)
+            const int fd = ::shm_open(shm_name_.val(), O_CREAT | O_RDWR, shm_mode);
+            if (fd == -1)
                 throw std::runtime_error("process_cond_var: shm_open failed (errno=" + std::to_string(errno) + ")");
+            scoped_fd fd_guard{fd};
 
             // 2. global init guard
             auto &init_guard = process_mutex<S>::instance();
@@ -240,19 +340,19 @@ namespace jh::sync::ipc {
 
             // 3. ensure size
             struct stat st{};
-            if (::fstat(fd_, &st) == -1)
+            if (::fstat(fd_guard.get(), &st) == -1)
                 throw std::runtime_error("process_cond_var: fstat failed (errno=" + std::to_string(errno) + ")");
             if (st.st_size < 0 || (static_cast<std::size_t>(st.st_size) < sizeof(cond_data)))
-                if (::ftruncate(fd_, sizeof(cond_data)) == -1)
+                if (::ftruncate(fd_guard.get(), sizeof(cond_data)) == -1)
                     throw std::runtime_error(
                             "process_cond_var: ftruncate failed (errno=" + std::to_string(errno) + ")");
 
             // 4. mmap
-            void *ptr = ::mmap(nullptr, sizeof(cond_data), PROT_READ | PROT_WRITE, MAP_SHARED, fd_, 0);
+            void *ptr = ::mmap(nullptr, sizeof(cond_data), PROT_READ | PROT_WRITE, MAP_SHARED, fd_guard.get(), 0);
             if (ptr == MAP_FAILED)
                 throw std::runtime_error("process_cond_var: mmap failed (errno=" + std::to_string(errno) + ")");
             data_ = static_cast<cond_data *>(ptr);
-            ::close(fd_);
+            fd_guard.close();
 
             // 5. initialize once
             if (!data_->initialized) {
@@ -320,31 +420,31 @@ namespace jh::sync::ipc {
          * <h4>Semantics</h4>
          * Suspends execution until the specified absolute time point
          * or until another process issues a notification.
+         * Windows divides deadlines longer than one Win32 timeout into
+         * successive waits and returns only after notification or the absolute
+         * deadline. POSIX deadlines are bounded to the representable
+         * <code>system_clock</code>/<code>time_t</code> range before conversion.
          *
          * @tparam Clock    Clock type used to measure time (e.g. <code>std::chrono::steady_clock</code>).
          * @tparam Duration Duration type representing the time resolution.
          * @param tp Absolute time point until which the caller should wait.
          *
          * @return <code>true</code> if signaled before timeout, otherwise <code>false</code>.
+         * @details Windows intermediate chunk timeouts continue waiting while the absolute deadline remains in the future.
          */
         template<typename Clock, typename Duration>
         bool wait_until(const std::chrono::time_point<Clock, Duration> &tp) noexcept {
 #if IS_WINDOWS
-            auto rel = std::chrono::duration_cast<std::chrono::milliseconds>(tp - Clock::now());
-            DWORD timeout = (rel.count() > 0) ? static_cast<DWORD>(rel.count()) : 0;
-            DWORD r = ::WaitForSingleObject(event_, timeout);
-            bool ok = (r == WAIT_OBJECT_0);
-            if (ok) ::ResetEvent(event_);
-            return ok;
+            while (true) {
+                const DWORD result = ::WaitForSingleObject(event_, timeout_chunk(tp));
+                if (result == WAIT_OBJECT_0) {
+                    ::ResetEvent(event_);
+                    return true;
+                }
+                if (result != WAIT_TIMEOUT || !(deadline_remaining_seconds(tp) > 0.0L)) return false;
+            }
 #else
-            const auto system_deadline = std::chrono::time_point_cast<
-                std::chrono::system_clock::duration
-            >(tp - Clock::now() + std::chrono::system_clock::now());
-            auto secs = std::chrono::time_point_cast<std::chrono::seconds>(system_deadline);
-            auto nsec = std::chrono::duration_cast<std::chrono::nanoseconds>(system_deadline - secs);
-            timespec ts{};
-            ts.tv_sec = static_cast<time_t>(secs.time_since_epoch().count());
-            ts.tv_nsec = static_cast<long>(nsec.count());
+            const timespec ts = deadline_to_timespec(tp);
 
             pthread_mutex_lock(&data_->mutex);
             int rc = pthread_cond_timedwait(&data_->cond, &data_->mutex, &ts);
@@ -374,23 +474,18 @@ namespace jh::sync::ipc {
             const std::chrono::time_point<Clock, Duration> &tp
         ) {
 #if IS_WINDOWS
-            auto rel = std::chrono::duration_cast<std::chrono::milliseconds>(tp - Clock::now());
-            DWORD timeout = (rel.count() > 0) ? static_cast<DWORD>(rel.count()) : 0;
-            lock.unlock();
-            const DWORD result = ::WaitForSingleObject(event_, timeout);
-            const bool signaled = result == WAIT_OBJECT_0;
-            if (signaled) ::ResetEvent(event_);
-            lock.lock();
-            return signaled;
+            while (true) {
+                const DWORD timeout = timeout_chunk(tp);
+                lock.unlock();
+                const DWORD result = ::WaitForSingleObject(event_, timeout);
+                const bool signaled = result == WAIT_OBJECT_0;
+                if (signaled) ::ResetEvent(event_);
+                lock.lock();
+                if (signaled) return true;
+                if (result != WAIT_TIMEOUT || !(deadline_remaining_seconds(tp) > 0.0L)) return false;
+            }
 #else
-            const auto system_deadline = std::chrono::time_point_cast<
-                std::chrono::system_clock::duration
-            >(tp - Clock::now() + std::chrono::system_clock::now());
-            const auto secs = std::chrono::time_point_cast<std::chrono::seconds>(system_deadline);
-            const auto nsec = std::chrono::duration_cast<std::chrono::nanoseconds>(system_deadline - secs);
-            timespec ts{};
-            ts.tv_sec = static_cast<time_t>(secs.time_since_epoch().count());
-            ts.tv_nsec = static_cast<long>(nsec.count());
+            const timespec ts = deadline_to_timespec(tp);
 
             pthread_mutex_lock(&data_->mutex);
             lock.unlock();
@@ -447,6 +542,7 @@ namespace jh::sync::ipc {
          * @param tp Deadline for the wait.
          * @return Whether the predicate became false by the deadline.
          * @throws std::runtime_error If the OS wait operation fails.
+         * @details Windows intermediate chunk timeouts recheck the predicate and continue while the absolute deadline remains in the future.
          * @note The predicate must read synchronized shared state. Update that
          *       state before notification.
          */
@@ -455,25 +551,19 @@ namespace jh::sync::ipc {
                               const std::chrono::time_point<Clock, Duration> &tp) {
 #if IS_WINDOWS
             while (predicate()) {
-                auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(tp - Clock::now());
-                constexpr auto max_ms = std::chrono::milliseconds{0xFFFFFFFEu};
-                if (remaining > max_ms) remaining = max_ms;
-                const DWORD timeout = remaining.count() > 0 ? static_cast<DWORD>(remaining.count()) : 0;
+                const DWORD timeout = timeout_chunk(tp);
                 const DWORD result = ::WaitForSingleObject(event_, timeout);
-                if (result == WAIT_TIMEOUT) return !predicate();
+                if (result == WAIT_TIMEOUT) {
+                    if (!(deadline_remaining_seconds(tp) > 0.0L)) return !predicate();
+                    continue;
+                }
                 if (result != WAIT_OBJECT_0)
                     throw std::runtime_error("process_cond_var: WaitForSingleObject failed");
                 ::ResetEvent(event_);
             }
             return true;
 #else
-            const auto deadline = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
-                tp - Clock::now() + std::chrono::system_clock::now());
-            const auto secs = std::chrono::time_point_cast<std::chrono::seconds>(deadline);
-            const auto nsec = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - secs);
-            timespec ts{};
-            ts.tv_sec = static_cast<time_t>(secs.time_since_epoch().count());
-            ts.tv_nsec = static_cast<long>(nsec.count());
+            const timespec ts = deadline_to_timespec(tp);
 
             if (pthread_mutex_lock(&data_->mutex) != 0)
                 throw std::runtime_error("process_cond_var: pthread_mutex_lock failed");

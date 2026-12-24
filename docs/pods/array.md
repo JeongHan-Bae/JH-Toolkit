@@ -16,7 +16,7 @@
 
 ## 🏷️ Overview
 
-`jh::pod::array<T, N>` is a **POD-compatible fixed-size array**,
+`jh::pod::array<T, N>` is a **POD-compatible fixed-size array** with a positive extent,
 behaving like `T[N]` but with **trivial layout**, **constexpr safety**,
 and **ABI determinism**.
 
@@ -31,16 +31,17 @@ no constructors, no heap, no indirection.
 
 ```cpp
 template<cv_free_pod_like T, std::size_t N>
-requires (sizeof(T) * N <= 16 * 1024)
+requires (N > 0 && jh::detail::multiplication_le(
+    sizeof(T), N, std::numeric_limits<std::size_t>::max(), max_pod_array_bytes))
 struct alignas(alignof(T)) array final;
 ```
 
 | Parameter | Description                                                                                |
 |-----------|--------------------------------------------------------------------------------------------|
 | `T`       | Element type — must satisfy [`pod_like`](pod_like.md) and be free of `const` / `volatile`. |
-| `N`       | Element count. Total memory (`sizeof(T) * N`) must not exceed **16 KB**.                   |
+| `N`       | Positive element count. Total memory (`sizeof(T) * N`) must not exceed **16 KB**.         |
 
-> 🧩 Invalid template arguments (non-POD, oversized, or const/volatile element)
+> 🧩 Invalid template arguments (non-POD, zero or oversized extent, or const/volatile element)
 > are **rejected at compile time** via `concept` and `requires` constraints.
 > Clang/Clangd-based IDEs highlight these issues immediately during editing.
 >

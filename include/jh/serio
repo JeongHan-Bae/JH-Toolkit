@@ -24,8 +24,8 @@
  *
  * <h4>Design Note</h4>
  * <p>
- * <code>jh::serio</code> unifies binary-text serialization tools into a single, consistent
- * interface, minimizing low-level boilerplate and ensuring strong validation and portability.
+ * <code>jh::serio</code> unifies binary-text serialization tools behind one include
+ * and namespace surface. Each codec defines its own validation and error behavior.
  * </p>
  */
 
@@ -48,6 +48,6 @@
  * <br>
  * Rather than offering object-serialization frameworks or schema-driven formats,
  * <code>jh::serio</code> exposes standalone, low-level codecs such as Base64 and
- * Huffman encoding, with clearly defined validation and recoverability semantics.
+ * Huffman encoding. Validation and error behavior are defined by each codec's API.
  */
 namespace jh::serio {} // namespace jh::serio

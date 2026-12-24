@@ -105,17 +105,31 @@ namespace jh::ranges {
                     : Inner(std::move(it)) {}
 
             // should always have it++
-            completed_iterator &operator++() {
-                Inner::operator++();
+            completed_iterator &operator++()
+            noexcept(noexcept(++std::declval<Inner &>()))
+            requires requires(Inner &it) { ++it; } {
+                ++static_cast<Inner &>(*this);
                 return *this;
             }
 
-            // only expose ++it if exists
+            // Preserve the wrapper's previous state for copyable input iterators.
             constexpr auto operator++(int)
-            noexcept(noexcept(std::declval<Inner &>()++)) requires requires(Inner &it) { it++; } {
+            noexcept(std::is_nothrow_copy_constructible_v<Inner> &&
+                     noexcept(++std::declval<Inner &>()))
+            requires std::copy_constructible<Inner> && requires(Inner &it) { it++; } {
                 auto tmp = *this;
                 ++(*this);
                 return tmp;
+            }
+
+            // A move-only input iterator supplies its old state through postfix increment.
+            constexpr completed_iterator operator++(int)
+            noexcept(noexcept(Inner(std::declval<Inner &>()++)) &&
+                     std::is_nothrow_move_constructible_v<Inner>)
+            requires (!std::copy_constructible<Inner> &&
+                      requires(Inner &it) { { it++ } -> std::convertible_to<Inner>; }) {
+                Inner previous = static_cast<Inner &>(*this)++;
+                return completed_iterator(std::move(previous));
             }
 
             constexpr decltype(auto)

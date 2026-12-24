@@ -395,6 +395,8 @@ namespace jh::test::cucumber {
      * Each callable must return void and accept the placeholder values in its expression.
      * It may also accept a trailing <code>const DataTable&amp;</code> followed by a trailing <code>StepContext&amp;</code>.
      * Duplicate expressions for the same step role and incompatible callable signatures are rejected at compile time.
+     * A <code>&lt;string&gt;</code> placeholder is passed as a borrowed <code>std::string_view</code>
+     * into the parsed step text. It is valid only for the synchronous step call; copy it before retaining it.
      */
     template<typename Object, typename... Steps>
     struct StepDefinition final {

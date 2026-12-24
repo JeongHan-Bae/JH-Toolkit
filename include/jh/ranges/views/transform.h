@@ -34,6 +34,9 @@
  *       transform view's range and callable semantics.</li>
  * </ul>
  * </p>
+ * Inputs that are not natively viewable may be passed through
+ * <code>jh::ranges::adapt</code> when they model a JH sequence and the adapter
+ * produces a viewable range. Direct and pipe forms share this input boundary.
  *
  * <h3>Design rationale</h3>
  * <ul>
@@ -67,11 +70,41 @@
 
 #pragma once
 
+#include "jh/ranges/adapt.h"
 #include "jh/ranges/views/vis_transform.h"
 
 namespace jh::ranges::views {
 
     namespace detail {
+
+        template<typename R>
+        concept adaptable_transform_sequence =
+                jh::concepts::sequence<std::remove_cvref_t<R>> &&
+                (std::is_lvalue_reference_v<R> ||
+                 std::is_array_v<std::remove_cvref_t<R>> ||
+                 std::is_constructible_v<
+                         std::remove_cv_t<std::remove_reference_t<R>>, R>) &&
+                (!jh::concepts::detail::is_initializer_list_v<std::remove_cvref_t<R>> ||
+                 std::is_lvalue_reference_v<R>) &&
+                requires {
+                    jh::ranges::adapt(std::declval<R>());
+                    requires std::ranges::viewable_range<
+                            decltype(jh::ranges::adapt(std::declval<R>()))>;
+                };
+
+        template<typename R>
+        concept transform_source =
+                std::ranges::viewable_range<R> || adaptable_transform_sequence<R>;
+
+        template<typename R, typename F>
+        constexpr auto transform_dispatch(R &&range, F &&func) {
+            if constexpr (jh::concepts::vis_function_for<F, R>)
+                return jh::ranges::views::vis_transform(
+                        std::forward<R>(range), std::forward<F>(func));
+            else
+                return std::ranges::views::transform(
+                        std::forward<R>(range), std::forward<F>(func));
+        }
 
         /**
          * @brief Closure object enabling pipe syntax for <code>transform</code>.
@@ -91,23 +124,26 @@ namespace jh::ranges::views {
             /**
              * @brief Apply the captured callable to a range with semantic dispatch.
              *
-             * @tparam R Range type.
+             * @tparam R A viewable range or a sequence whose adapted result is viewable.
              * @param r The input range.
              * @return Either a <code>jh::ranges::vis_transform_view</code>
              *         or a <code>std::ranges::transform_view</code>.
              */
-            template<std::ranges::range R>
+            template<typename R>
+            requires transform_source<R>
             constexpr auto operator()(R &&r) const {
-                if constexpr (jh::concepts::vis_function_for<F, R>)
-                    return jh::ranges::views::vis_transform(std::forward<R>(r), func);
+                if constexpr (std::ranges::viewable_range<R>)
+                    return transform_dispatch(std::views::all(std::forward<R>(r)), func);
                 else
-                    return std::ranges::views::transform(std::forward<R>(r), func);
+                    return transform_dispatch(
+                            std::views::all(jh::ranges::adapt(std::forward<R>(r))), func);
             }
 
             /**
              * @brief Enables pipe syntax <code>range | transform(f)</code>.
              */
-            template<std::ranges::range R>
+            template<typename R>
+            requires transform_source<R>
             friend constexpr auto operator|(R &&lhs, const transform_closure &rhs) {
                 return rhs(std::forward<R>(lhs));
             }
@@ -130,18 +166,22 @@ namespace jh::ranges::views {
             /**
              * @brief Direct form &mdash; immediately constructs the selected transform view.
              *
-             * @tparam R Range type.
+             * @tparam R A viewable range or a sequence whose adapted result is viewable.
              * @tparam F Callable type.
              * @param r Source range.
              * @param f Function applied to each element.
              * @return The selected transform view.
              */
-            template<std::ranges::range R, typename F>
+            template<typename R, typename F>
+            requires transform_source<R>
             constexpr auto operator()(R &&r, F &&f) const {
-                if constexpr (jh::concepts::vis_function_for<F, R>)
-                    return jh::ranges::views::vis_transform(std::forward<R>(r), std::forward<F>(f));
+                if constexpr (std::ranges::viewable_range<R>)
+                    return transform_dispatch(
+                            std::views::all(std::forward<R>(r)), std::forward<F>(f));
                 else
-                    return std::ranges::views::transform(std::forward<R>(r), std::forward<F>(f));
+                    return transform_dispatch(
+                            std::views::all(jh::ranges::adapt(std::forward<R>(r))),
+                            std::forward<F>(f));
             }
 
             /**

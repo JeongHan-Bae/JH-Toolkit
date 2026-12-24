@@ -103,6 +103,8 @@ the **actual behavior is fundamentally different**.
 * When a new block is allocated:
 
     * **`BLOCK_SIZE` elements are constructed at once**
+    * If allocation or element construction throws, the exception propagates and only elements
+      whose construction completed are destroyed
 * For most calls:
 
     * `emplace_back()` simply:

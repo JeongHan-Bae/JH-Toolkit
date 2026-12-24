@@ -695,6 +695,9 @@ namespace jh::pod {
          * @param buffer Output character buffer; must not be null.
          * @param max_len Maximum bytes to write (including null terminator); must be non-zero.
          * @return Number of copied bytes, or an error code for an invalid buffer/source.
+         * @pre For a non-empty view, the source storage does not overlap the bytes written
+         *      to <code>buffer</code>, including the terminating null character.
+         * @note Overlapping source and destination storage is undefined behavior.
          */
         [[nodiscard]] constexpr jh::meta::expected<std::size_t, error_code>
         copy_to(char *buffer, const std::size_t max_len) const noexcept {
@@ -792,6 +795,9 @@ namespace jh::pod {
          *   <li>Pointer and size are preserved exactly (1:1 mapping).</li>
          * </ul>
          *
+         * @pre <code>storage_valid()</code> must be true. Converting a view with
+         *      <code>data == nullptr</code> and <code>len != 0</code> violates the
+         *      <code>std::string_view</code> range precondition and is undefined behavior.
          * @note Explicit to avoid unintended implicit conversions in overload resolution.
          *       See also: <code>to_std()</code> for named equivalent.
          */
@@ -813,6 +819,9 @@ namespace jh::pod {
          *   <li>Convenient when passing to standard library functions expecting <code>std::string_view</code>.</li>
          * </ul>
          *
+         * @pre <code>storage_valid()</code> must be true. Converting a view with
+         *      <code>data == nullptr</code> and <code>len != 0</code> violates the
+         *      <code>std::string_view</code> range precondition and is undefined behavior.
          * @see operator std::string_view()
          */
         [[nodiscard]] constexpr std::string_view to_std() const noexcept {

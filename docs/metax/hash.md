@@ -30,6 +30,15 @@ All functions accept lengths and return hash values as `std::size_t`. Algorithms
 `std::size_t`-width result. Hash values are therefore not guaranteed to match between
 32-bit and 64-bit targets.
 
+## Pointer/length precondition
+
+Every pointer/length hashing function requires `data` to point to at least
+`size` live, readable `Char` elements when `size > 0`. When `size == 0`,
+`data` may be `nullptr`; no input element is read. Passing `nullptr` with a
+nonzero size, or passing a range shorter than `size`, violates the API
+precondition and is undefined behavior. The functions do not validate pointer
+storage or extent at runtime.
+
 ---
 
 ## 🔹 Overview

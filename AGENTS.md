@@ -16,6 +16,13 @@ These instructions apply to the whole repository and to every coding agent worki
 Keep changes in the appropriate area and preserve the existing module and test organization.
 Put compile-time assertions and compile-pass/fail checks under `tests/static/`; TDD suites should check runtime behavior.
 
+## Container test isolation
+
+- Never bind-mount or otherwise share the whole project checkout with a container. This includes the repository root, `.git/`, and source directories.
+- When a container needs source files, copy an explicit source snapshot into the container instead of mounting the project checkout.
+- Host/container exchange may use a purpose-specific directory named `build-<purpose>/` at the project root. The existing `.gitignore` rule `*build*/` excludes these directories from Git.
+- Treat a mounted `build-<purpose>/` directory as host data. Cleanup may remove only known files created by the current test; never remove the mounted directory itself or use recursive deletion on its mount path.
+
 ## Header naming
 
 - The tiny-test and simple-cucumber test frameworks use `.hpp` for all code headers, including aggregate headers.
@@ -73,6 +80,12 @@ Use this exact order and content for a non-aggregate header that provides valid 
 ## API-defined undefined behavior
 
 - In this library, when an API declares a use undefined behavior, callers must not do it. The library does not dynamically check that use, just as `std::vector::operator[]` need not check an out-of-range index. An unchecked call that happens to work is still outside the API contract.
+
+## Checked addition and timed waits
+
+- Use `jh::detail::addition_lt` / `addition_le` and `multiplication_lt` / `multiplication_le` from `<jh/detail/checked_arithmetic.h>` whenever template or runtime logic must decide whether a nonnegative sum or product is representable and below or at a target. Choose the strict or inclusive predicate to match the contract, and check before forming the arithmetic result; do not duplicate overflow-sensitive arithmetic-and-compare logic in a caller.
+- Apply the appropriate predicate to deadline and timeout arithmetic in every library-owned `try_lock_for`, `try_lock_until`, and equivalent timed-wait API. Include all platform branches and wrapper implementations. Preserve each API's documented immediate-attempt, timeout, and notification semantics while capping or otherwise handling values outside the platform's representable range.
+- For compile-time size constraints, use compile-pass and compile-fail cases at the representable boundary and beyond it. For runtime timed waits, add red-green cases for maximum or non-finite durations and far-future deadlines when those inputs are accepted by the API. Multiplicative bounds require a multiplication-safe check rather than the addition predicate.
 
 ## Branches and changes
 

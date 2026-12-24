@@ -120,7 +120,12 @@ namespace jh::test::cucumber {
 
         /**
          * @brief Returns a read-only view of the recorded failure messages.
+         * @details Intended for the framework runner to collect step errors into the
+         *          returned run result, not as general-purpose persistent error storage.
          * @return Failure messages in the order they were recorded.
+         * @note The span borrows this context's storage. It is valid only until the next
+         *       <code>fail()</code> call or destruction of this context. Copy the messages
+         *       if they must be retained longer.
          */
         [[nodiscard]] std::span<const std::string> failures() const noexcept {
             return failures_;

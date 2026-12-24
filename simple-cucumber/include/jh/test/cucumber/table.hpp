@@ -67,6 +67,9 @@ namespace jh::test::cucumber {
          * @brief Looks up a cell by its column key.
          * @param key Header value identifying the requested column.
          * @return A view of the cell value, or <code>table_error::missing_key</code> if the key is absent.
+         * @note The returned view borrows the cell string owned by this row. It is intended
+         *       for synchronous access; copy it before retaining it beyond the row's lifetime
+         *       or any operation that invalidates the cell's string storage.
          */
         [[nodiscard]] jh::meta::expected<std::string_view, table_error>
         at(std::string_view key) const noexcept {
@@ -84,6 +87,8 @@ namespace jh::test::cucumber {
         /**
          * @brief Returns a read-only view of this row's cell values in column order.
          * @return The row's cell values.
+         * @note The span borrows this row's cell vector. It is valid only while the row remains
+         *       alive and unmoved, and until an operation invalidates that vector's storage.
          */
         [[nodiscard]] std::span<const std::string> cells() const noexcept {
             return cells_;
@@ -135,6 +140,8 @@ namespace jh::test::cucumber {
         /**
          * @brief Returns a read-only view of the column keys.
          * @return The header values, or an empty view for an empty table.
+         * @note The span borrows this table's header storage. It is valid only while the table
+         *       remains alive and unmoved, and until an operation invalidates that storage.
          */
         [[nodiscard]] std::span<const std::string> keys() const noexcept {
             if (!keys_) return {};
@@ -144,6 +151,8 @@ namespace jh::test::cucumber {
         /**
          * @brief Returns a read-only view of the table's data rows.
          * @return Data rows in their original order.
+         * @note The span borrows this table's row vector. It is valid only while the table
+         *       remains alive and unmoved, and until an operation invalidates that vector's storage.
          */
         [[nodiscard]] std::span<const DataTableRow> rows() const noexcept {
             return rows_;

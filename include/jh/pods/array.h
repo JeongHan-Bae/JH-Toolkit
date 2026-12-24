@@ -23,8 +23,11 @@
 
 #pragma once
 
+#include "jh/detail/checked_arithmetic.h"
+
 #include <cstdint>
 #include <cstddef>
+#include <limits>
 #include "jh/pods/pod_like.h"
 #include "jh/metax/expected.h"
 
@@ -39,7 +42,7 @@ namespace jh::pod {
      *           <b>free of const/volatile qualifiers</b> (i.e. satisfy <code>cv_free_pod_like&lt;T&gt;</code>).
      *           Using <code>const T</code> or <code>volatile T</code> would make the array itself
      *           non-POD due to loss of trivial assignment and copy semantics.
-     * @tparam N Number of elements. Total memory (<code>sizeof(T) * N</code>) must not exceed 16KB.
+     * @tparam N Positive number of elements. Total memory must not exceed 16KB.
      *
      * This structure is designed for:
      * <ul>
@@ -65,7 +68,9 @@ namespace jh::pod {
      *
      * @warning Do not use this for large arrays or heap-like buffers.
      */
-    template<cv_free_pod_like T, std::size_t N> requires (sizeof(T) * N <= max_pod_array_bytes)
+    template<cv_free_pod_like T, std::size_t N>
+    requires (N > 0 && jh::detail::multiplication_le(
+            sizeof(T), N, std::numeric_limits<std::size_t>::max(), max_pod_array_bytes))
     struct alignas(alignof(T)) array final {
         /** @brief Failure reasons for checked array access. */
         enum class error_code : std::uint8_t {

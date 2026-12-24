@@ -141,7 +141,8 @@ The function verifies:
 * Proper `%XX` structure
 * Valid hexadecimal digits
 * Correct sequence boundaries
-* Unescaped bytes belong to the permitted URI character set
+* Raw unescaped bytes are RFC 3986 unreserved or reserved ASCII characters
+* Raw spaces, control characters, and non-ASCII bytes are rejected; percent-encoded bytes remain byte-preserving
 
 Escaped bytes may decode to arbitrary data, including control bytes and invalid UTF-8.
 

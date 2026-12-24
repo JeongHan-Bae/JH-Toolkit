@@ -86,8 +86,8 @@ of shared state across threads.
 
 | Function                                 | Description                                         |
 |------------------------------------------|-----------------------------------------------------|
-| `explicit const_lock(Mutex& m) noexcept` | Acquires the appropriate lock when constructed.     |
-| `~const_lock() noexcept`                 | Releases the held lock automatically on scope exit. |
+| `explicit const_lock(Mutex& m)` | Acquires the selected lock; its `noexcept` specification follows that lock operation. |
+| `~const_lock() noexcept`        | Releases the held lock automatically on scope exit.                                  |
 
 ---
 
@@ -98,6 +98,12 @@ of shared state across threads.
 | `Mutex` satisfies `jh::concepts::shared_lockable` | Invokes `lock_shared()` / `unlock_shared()`.  |
 | Otherwise                                         | Invokes `lock()` / `unlock()`.                |
 | `Mutex` is `jh::typed::null_mutex_t`              | Performs no operation at all (zero overhead). |
+
+If the selected lock operation throws, the exception propagates from construction
+and no guard is created. The selected unlock operation must obey the no-throw
+semantic requirement of `BasicLockable` or `SharedLockable`. The concepts do not
+require an `unlock` declaration to spell `noexcept`, so standard mutex declarations
+provided by GCC 15 remain accepted.
 
 ---
 

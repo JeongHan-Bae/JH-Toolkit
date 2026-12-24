@@ -86,6 +86,10 @@ A handle supports copy, move, `reset()`, `get()`, `operator*`, `operator->`,
 releasing a handle update reference counts through the configured `Mutex`.
 The last release destroys its node immediately and leaves a reusable index slot.
 
+`get()` returns `nullptr` for an empty handle. `operator*()` and `operator->()`
+throw `std::runtime_error` when the handle is empty; both return the held object
+when it is non-empty.
+
 Handles remain valid after the pool is moved, cleared, or destroyed. `clear()`
 starts a new index. Existing handles retain the previous index until their
 objects are released. Concurrent access to one handle object requires external

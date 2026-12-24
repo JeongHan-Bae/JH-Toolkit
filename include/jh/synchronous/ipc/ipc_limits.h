@@ -122,7 +122,8 @@ namespace jh::sync::ipc::limits {
      *
      * <h4>Rules</h4>
      * <ul>
-     *   <li>Length must be in range <b>[1, MaxLen]</b>, default = 30 (BSD limit).</li>
+     *   <li>Length must be in range <b>[1, MaxLen]</b>; the default is <code>max_name_length</code>
+     *       (30 on Darwin/FreeBSD or when <code>JH_FORCE_SHORT_SEM_NAME == 1</code>, 128 otherwise).</li>
      *   <li>Allowed characters: <code>[A-Za-z0-9_.-]</code>.</li>
      *   <li>No leading '/' (automatically added by the OS namespace).</li>
      * </ul>
@@ -152,7 +153,8 @@ namespace jh::sync::ipc::limits {
      * <ul>
      *   <li>Length in range [1, 128].</li>
      *   <li>Absolute paths forbidden (no leading <code>'/'</code>).</li>
-     *   <li>No <code>"./"</code> segments.</li>
+     *   <li>The path <code>"."</code> is allowed to represent the current directory,
+     *       but no other path may contain a segment equal to <code>"."</code>.</li>
      *   <li><code>".."</code> segments:
      *     <ul>
      *       <li>When <code>JH_INTERPROCESS_ALLOW_PARENT_PATH == 0</code> &rarr; forbidden.</li>
@@ -165,14 +167,22 @@ namespace jh::sync::ipc::limits {
      */
     template<jh::meta::TStr S>
     consteval bool valid_relative_path() noexcept {
+        if (S.size() < 1 || S.size() > 128) return false;
+        if (S.val()[0] == '/') return false; // absolute path forbidden
+        if (S.size() == 1 && S.val()[0] == '.') return true;
+
+        std::size_t segment_begin = 0;
+        for (std::size_t i = 0; i <= S.size(); ++i) {
+            if (i != S.size() && S.val()[i] != '/') continue;
+            if (i - segment_begin == 1 && S.val()[segment_begin] == '.')
+                return false;
+            segment_begin = i + 1;
+        }
+
 #if JH_GCC_LE_13
         // GCC13 is so flawed that it fails to properly
         // derive certain constexpr functions related to the NTTP template.
         // Occasionally, "this" fails to resolve, forcing us to implement workarounds.
-        if (S.size() < 1) return false;
-        if (S.size() > 128) return false;
-        if (S.val()[0] == '/') return false;   // absolute path forbidden
-
         std::size_t i = 0;
 
 #if JH_INTERPROCESS_ALLOW_PARENT_PATH     // Allow leading "../" segments

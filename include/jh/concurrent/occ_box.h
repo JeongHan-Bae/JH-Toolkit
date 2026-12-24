@@ -46,8 +46,8 @@
  *   <li>Two atomic loads of <code>shared_ptr&lt;state&gt;</code> (before/after validation).</li>
  *   <li>Two pointer dereferences (state &rarr; data &rarr; object).</li>
  *   <li>One function invocation (the user lambda).</li>
- *   <li>By default (<code>JH_OCC_ENABLE_MULTI_COMMIT == 1</code>),
- *       one extra atomic load of <code>flag_</code> is performed during validation.</li>
+ *   <li>By default (<code>MultiCommit == true</code>),
+ *       one extra atomic load of the commit gate is performed during validation.</li>
  * </ul>
  * Reads obtain atomic snapshots, never block writes at the OCC protocol level, and retry if a concurrent commit
  * changes the <code>state</code> pointer between the two loads.
@@ -84,17 +84,17 @@
  * </ul>
  * <h4>Multi-commit policy</h4>
  * <ul>
- *   <li>If <code>JH_OCC_ENABLE_MULTI_COMMIT</code> is <strong>1</strong> (default):
+ *   <li>If <code>MultiCommit</code> is <strong>true</strong> (default):
  *     <ul>
  *       <li><code>occ_box</code> supports <code>apply_to()</code> for atomic multi-box transactions.</li>
  *       <li>Each box carries an atomic commit gate for single and multi-box writers.</li>
  *       <li>Conflicting writers retry or return failure; readers retry while a multi-box commit is active.</li>
  *     </ul>
  *   </li>
- *   <li>If <code>JH_OCC_ENABLE_MULTI_COMMIT</code> is <strong>0</strong>:
+ *   <li>If <code>MultiCommit</code> is <strong>false</strong>:
  *     <ul>
  *       <li><code>apply_to()</code> is disabled.</li>
- *       <li><code>occ_box</code> does not contain <code>flag_</code>, reducing object size.</li>
+ *       <li><code>occ_box</code> omits its commit gate, reducing object size.</li>
  *       <li>Single-box OCC still works, with lighter <code>read()</code> cost.</li>
  *     </ul>
  *   </li>
@@ -113,7 +113,7 @@
 #pragma once
 
 /**
- * @brief Enable transactional multi-commit support for <code>occ_box</code>.
+ * @brief Select the default <code>MultiCommit</code> template argument for <code>occ_box</code>.
  *
  * <p><b>Default:</b> 1 (enabled)</p>
  *
@@ -125,9 +125,14 @@
  * </pre>
  *
  * <p>
- * If overriding manually in source code, it <b>must be defined before any
- * inclusion of the library public header</b> (i.e. <code>&lt;jh/concurrency&gt;</code>)
- * within the translation unit.
+ * Define this before including <code>&lt;jh/concurrent/occ_box.h&gt;</code> or
+ * <code>&lt;jh/concurrency&gt;</code> in a translation unit to select the default
+ * template argument there. The class body does not depend on this macro; the
+ * value selects <code>occ_box&lt;T, true&gt;</code> or
+ * <code>occ_box&lt;T, false&gt;</code> at each use of <code>occ_box&lt;T&gt;</code>.
+ * Different values in different translation units therefore select different
+ * template specializations. Objects of those specializations are different
+ * types and cannot be mixed in an <code>apply_to()</code> call.
  * </p>
  *
  * <p><b>Configuration methods:</b></p>
@@ -141,7 +146,9 @@
  *   <li>
  *     CMake:
  *     <pre>
- *     target_compile_definitions(target PRIVATE JH_OCC_ENABLE_MULTI_COMMIT=0)
+ *     add_library(project_config INTERFACE)
+ *     target_compile_definitions(project_config INTERFACE JH_OCC_ENABLE_MULTI_COMMIT=0)
+ *     target_link_libraries(each_consumer PRIVATE project_config)
  *     </pre>
  *   </li>
  *   <li>
@@ -163,8 +170,10 @@
  *
  * <p><b>When set to 0:</b></p>
  * <ul>
- *   <li><code>apply_to()</code> is not compiled.</li>
- *   <li>Only single-box OCC is available.</li>
+ *   <li><code>occ_box&lt;T, false&gt;</code> does not provide an applicable
+ *       <code>apply_to()</code> transaction.</li>
+ *   <li>The default <code>occ_box&lt;T&gt;</code> provides single-box OCC;
+ *       explicit <code>occ_box&lt;T, true&gt;</code> remains available.</li>
  *   <li>No transactional coordination overhead is introduced.</li>
  * </ul>
  */
@@ -184,9 +193,19 @@
 #include <optional>
 
 namespace jh::conc {
-#if JH_OCC_ENABLE_MULTI_COMMIT
     namespace detail {
-        enum class commit_gate : unsigned char { idle, single, multi };
+        enum class commit_gate : unsigned char {
+            idle, single, multi
+        };
+
+        template<bool Enabled>
+        struct commit_gate_storage final {
+        };
+
+        template<>
+        struct commit_gate_storage<true> final {
+            std::atomic<commit_gate> flag{commit_gate::idle};
+        };
 
         template<std::size_t N>
         class multi_commit_guard final {
@@ -195,8 +214,10 @@ namespace jh::conc {
 
         public:
             explicit multi_commit_guard(std::array<std::atomic<commit_gate> *, N> gates) noexcept
-                : gates_(gates) {}
+                    : gates_(gates) {}
+
             multi_commit_guard(const multi_commit_guard &) = delete;
+
             multi_commit_guard &operator=(const multi_commit_guard &) = delete;
 
             bool acquire() noexcept {
@@ -226,8 +247,23 @@ namespace jh::conc {
         bool apply_to_ptr_impl(std::tuple<BoxTypes &...>,
                                std::tuple<Funcs...> &&,
                                std::index_sequence<I...>);
+
+        template<bool... Modes>
+        struct same_multi_commit_mode : std::true_type {
+        };
+
+        template<bool First, bool... Rest>
+        struct same_multi_commit_mode<First, Rest...>
+                : std::bool_constant<((First == Rest) && ...)> {
+        };
+
+        template<typename... Boxes>
+        concept apply_to_box_modes =
+        (sizeof...(Boxes) > 0) &&
+        same_multi_commit_mode<
+                std::remove_cvref_t<Boxes>::multi_commit_enabled...>::value &&
+        (std::remove_cvref_t<Boxes>::multi_commit_enabled && ...);
     } // namespace detail
-#endif // guard: optional multi-commit support
 
     /**
      * @brief Generic container providing <strong>Optimistic Concurrency Control (OCC)</strong>.
@@ -249,11 +285,14 @@ namespace jh::conc {
      *   <li>Backoff and jitter strategies can be layered on top (see examples).</li>
      * </ul>
      *
-     * @note When <code>JH_OCC_ENABLE_MULTI_COMMIT == 1</code> (default),
+     * @tparam MultiCommit Whether this specialization supports multi-box commits.
+     *         Its default is selected by <code>JH_OCC_ENABLE_MULTI_COMMIT</code>.
+     * @note When <code>MultiCommit</code> is <code>true</code> (default),
      *       single and multi-box commits reserve a gate before changing state.
      *       A conflicting operation retries or reports failure.
      */
-    template<typename T> requires (std::is_copy_constructible_v<T> && std::is_move_constructible_v<T>)
+    template<typename T, bool MultiCommit = JH_OCC_ENABLE_MULTI_COMMIT> requires (std::is_copy_constructible_v<T> &&
+                                                                                  std::is_move_constructible_v<T>)
     class occ_box final {
         /**
          * @brief Internal immutable state wrapper.
@@ -267,48 +306,43 @@ namespace jh::conc {
 
         /// Current atomic state (shared and versioned).
         jh::atomic::shared_ptr<state> state_;
-
-#if JH_OCC_ENABLE_MULTI_COMMIT
-        /// Commit gate held briefly by single writes or across a multi-box transaction.
-        std::atomic<detail::commit_gate> flag_{detail::commit_gate::idle};
+        [[no_unique_address]] detail::commit_gate_storage<MultiCommit> gate_;
 
         bool try_commit_state(std::shared_ptr<state> &expected,
                               std::shared_ptr<state> desired) noexcept {
-            auto idle = detail::commit_gate::idle;
-            if (!flag_.compare_exchange_strong(idle, detail::commit_gate::single,
-                                               std::memory_order_acq_rel)) {
-                return false;
-            }
-            const bool committed = state_.compare_exchange_strong(
-                expected, std::move(desired),
-                std::memory_order_acq_rel, std::memory_order_acquire);
-            flag_.store(detail::commit_gate::idle, std::memory_order_release);
-            return committed;
-        }
-
-        void publish_state(std::shared_ptr<state> desired) noexcept {
-            for (;;) {
+            if constexpr (MultiCommit) {
                 auto idle = detail::commit_gate::idle;
-                if (flag_.compare_exchange_weak(idle, detail::commit_gate::single,
-                                                std::memory_order_acq_rel)) break;
+                if (!gate_.flag.compare_exchange_strong(idle, detail::commit_gate::single,
+                                                        std::memory_order_acq_rel)) {
+                    return false;
+                }
+                const bool committed = state_.compare_exchange_strong(
+                        expected, std::move(desired),
+                        std::memory_order_acq_rel, std::memory_order_acquire);
+                gate_.flag.store(detail::commit_gate::idle, std::memory_order_release);
+                return committed;
+            } else {
+                return state_.compare_exchange_strong(
+                        expected, std::move(desired),
+                        std::memory_order_acq_rel, std::memory_order_acquire);
             }
-            state_.store(std::move(desired), std::memory_order_release);
-            flag_.store(detail::commit_gate::idle, std::memory_order_release);
-        }
-#else
-        bool try_commit_state(std::shared_ptr<state> &expected,
-                              std::shared_ptr<state> desired) noexcept {
-            return state_.compare_exchange_strong(
-                expected, std::move(desired),
-                std::memory_order_acq_rel, std::memory_order_acquire);
         }
 
         void publish_state(std::shared_ptr<state> desired) noexcept {
-            state_.store(std::move(desired), std::memory_order_release);
+            if constexpr (MultiCommit) {
+                for (;;) {
+                    auto idle = detail::commit_gate::idle;
+                    if (gate_.flag.compare_exchange_weak(idle, detail::commit_gate::single,
+                                                         std::memory_order_acq_rel))
+                        break;
+                }
+                state_.store(std::move(desired), std::memory_order_release);
+                gate_.flag.store(detail::commit_gate::idle, std::memory_order_release);
+            } else {
+                state_.store(std::move(desired), std::memory_order_release);
+            }
         }
-#endif // branches: multi-commit synchronization and single-commit fallback
 
-#if JH_OCC_ENABLE_MULTI_COMMIT
         /// @brief Grant internal helpers access to <code>state_</code> for multi-box atomic commit.
         template<typename... BoxTypes, typename... Funcs, std::size_t... I>
         friend bool detail::apply_to_impl(std::tuple<BoxTypes &...>,
@@ -321,9 +355,10 @@ namespace jh::conc {
                                               std::tuple<Funcs...> &&,
                                               std::index_sequence<I...>);
 
-#endif // guard: optional multi-commit support
-
     public:
+        /// @brief Reports whether this specialization includes multi-box commit support.
+        static constexpr bool multi_commit_enabled = MultiCommit;
+
         /// @brief Copy constructor: loads the source snapshot into a new box.
         occ_box(const occ_box &other) noexcept {
             auto st = other.state_.load(std::memory_order_acquire);
@@ -437,11 +472,11 @@ namespace jh::conc {
                 auto st1 = state_.load(std::memory_order_acquire);
                 auto result = std::invoke(f, *st1->data, std::forward<Args>(args)...);
                 auto st2 = state_.load(std::memory_order_acquire);
-#if JH_OCC_ENABLE_MULTI_COMMIT
-                if (flag_.load(std::memory_order_acquire) == detail::commit_gate::multi) {
-                    continue;
+                if constexpr (MultiCommit) {
+                    if (gate_.flag.load(std::memory_order_acquire) == detail::commit_gate::multi) {
+                        continue;
+                    }
                 }
-#endif // guard: optional multi-commit support
                 if (st1 == st2) return result;
             }
         }
@@ -492,24 +527,24 @@ namespace jh::conc {
                 auto st1 = state_.load(std::memory_order_acquire);
                 R result = std::invoke(std::forward<F>(f), *st1->data, std::forward<Args>(args)...);
                 auto st2 = state_.load(std::memory_order_acquire);
-#if JH_OCC_ENABLE_MULTI_COMMIT
-                if (flag_.load(std::memory_order_acquire) != detail::commit_gate::multi && (st1 == st2)) {
+                if constexpr (MultiCommit) {
+                    if (gate_.flag.load(std::memory_order_acquire) != detail::commit_gate::multi && (st1 == st2)) {
+                        return result;
+                    }
+                } else if (st1 == st2) {
                     return result;
                 }
-#else
-                if (st1 == st2) return result;
-#endif // branches: multi-commit synchronization and single-commit fallback
             }
 
             for (std::uint32_t i = 1; i < static_cast<std::uint32_t>(retries); ++i) {
                 auto st1 = state_.load(std::memory_order_acquire);
                 R result = std::invoke(std::forward<F>(f), *st1->data, std::forward<Args>(args)...);
                 auto st2 = state_.load(std::memory_order_acquire);
-#if JH_OCC_ENABLE_MULTI_COMMIT
-                if (flag_.load(std::memory_order_acquire) == detail::commit_gate::multi) {
-                    continue;
+                if constexpr (MultiCommit) {
+                    if (gate_.flag.load(std::memory_order_acquire) == detail::commit_gate::multi) {
+                        continue;
+                    }
                 }
-#endif // guard: optional multi-commit support
                 if (st1 == st2) return result;
             }
             return std::nullopt;
@@ -785,7 +820,6 @@ namespace jh::conc {
         }
     };
 
-#if JH_OCC_ENABLE_MULTI_COMMIT
     namespace detail {
 
         /**
@@ -805,8 +839,8 @@ namespace jh::conc {
                            std::index_sequence<I...>) {
             // Hold only the flags acquired by this transaction on every exit path.
             multi_commit_guard<sizeof...(I)> guard(
-                std::array<std::atomic<commit_gate> *, sizeof...(I)>{
-                    &std::get<I>(boxes_tuple).flag_...});
+                    std::array<std::atomic<commit_gate> *, sizeof...(I)>{
+                            &std::get<I>(boxes_tuple).gate_.flag...});
             if (!guard.acquire()) return false;
 
             // Step 1. Capture old states
@@ -842,9 +876,9 @@ namespace jh::conc {
             // Step 6. Commit all new states with CAS
             bool cas_ok = true;
             ((cas_ok &= std::get<I>(boxes_tuple).state_.compare_exchange_strong(std::get<I>(old_states),
-                    std::get<I>(new_states),
-                    std::memory_order_acq_rel,
-                    std::memory_order_acquire
+                                                                                std::get<I>(new_states),
+                                                                                std::memory_order_acq_rel,
+                                                                                std::memory_order_acquire
             )), ...);
 
             return cas_ok;
@@ -868,8 +902,8 @@ namespace jh::conc {
                                std::index_sequence<I...>) {
             // Hold only the flags acquired by this transaction on every exit path.
             multi_commit_guard<sizeof...(I)> guard(
-                std::array<std::atomic<commit_gate> *, sizeof...(I)>{
-                    &std::get<I>(boxes_tuple).flag_...});
+                    std::array<std::atomic<commit_gate> *, sizeof...(I)>{
+                            &std::get<I>(boxes_tuple).gate_.flag...});
             if (!guard.acquire()) return false;
 
             // Step 1. Capture old states
@@ -900,9 +934,9 @@ namespace jh::conc {
             // Step 5. Commit all new states with CAS
             bool cas_ok = true;
             ((cas_ok &= std::get<I>(boxes_tuple).state_.compare_exchange_strong(std::get<I>(old_states),
-                    std::get<I>(new_states),
-                    std::memory_order_acq_rel,
-                    std::memory_order_acquire
+                                                                                std::get<I>(new_states),
+                                                                                std::memory_order_acq_rel,
+                                                                                std::memory_order_acquire
             )), ...);
 
             return cas_ok;
@@ -983,9 +1017,13 @@ namespace jh::conc {
      * @param funcs    Tuple of functions to apply
      *
      * @return <code>true</code> if commit succeeds, <code>false</code> otherwise.
+     * @note Every box must have <code>MultiCommit == true</code>. Boxes with
+     *       different policy values and mixed value/pointer operation styles
+     *       are rejected by the constraints.
      */
     template<typename... Boxes, typename... Funcs>
-    requires ((sizeof...(Boxes) == sizeof...(Funcs)) &&
+    requires (detail::apply_to_box_modes<Boxes...> &&
+              (sizeof...(Boxes) == sizeof...(Funcs)) &&
               (detail::funcs_match_boxes<std::tuple<Boxes...>, std::tuple<Funcs...>>(
                       std::index_sequence_for<Boxes...>{}) ||
                detail::funcs_match_boxes_t_ptrs<std::tuple<Boxes...>, std::tuple<Funcs...>>(
@@ -1000,7 +1038,5 @@ namespace jh::conc {
             return detail::apply_to_ptr_impl(boxes, std::move(funcs), std::index_sequence_for<Boxes...>{});
         }
     }
-
-#endif // guard: optional multi-commit support
 
 } // namespace jh::conc

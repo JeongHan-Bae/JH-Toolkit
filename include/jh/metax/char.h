@@ -202,19 +202,19 @@ namespace jh::meta {
 
     /// @brief Convert letter to uppercase; leave others unchanged.
     template<any_char Char>
-    [[nodiscard]] constexpr char to_upper(Char c) noexcept {
+    [[nodiscard]] constexpr Char to_upper(Char c) noexcept {
         return is_alpha(c) ? static_cast<Char>(c & ~0x20) : c;
     }
 
     /// @brief Convert letter to lowercase; leave others unchanged.
     template<any_char Char>
-    [[nodiscard]] constexpr char to_lower(Char c) noexcept {
+    [[nodiscard]] constexpr Char to_lower(Char c) noexcept {
         return is_alpha(c) ? static_cast<Char>(c | 0x20) : c;
     }
 
     /// @brief Flip case of alphabetic character.
     template<any_char Char>
-    [[nodiscard]] constexpr char flip_case(Char c) noexcept {
+    [[nodiscard]] constexpr Char flip_case(Char c) noexcept {
         return is_alpha(c) ? static_cast<Char>(c ^ 0x20) : c;
     }
 } // namespace jh::meta

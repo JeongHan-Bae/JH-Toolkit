@@ -137,7 +137,7 @@ the lock interface but cannot prove its runtime behavior.
 | `operator*()`              | Access      | Returns reference to stored object (guard required in MT). |
 | `operator->()`             | Access      | Returns pointer to stored object (guard required in MT).   |
 | `operator==`               | Comparison  | Compares handle identity or against `nullptr`.             |
-| `guard()`                  | Guard       | Prevents pool reallocation during dereference.             |
+| `guard()`                  | Guard       | Prevents pool reallocation during dereference; requires a non-null handle. Calling it on a null handle is UB. |
 | `explicit operator bool()` | Conversion  | Returns `true` if the handle is non-null. (1.4.1+)         |
 
 ---
@@ -414,6 +414,11 @@ This allows users to:
 * it does **not** own memory directly
 * destruction is **deferred**
 
+Every non-null handle borrows its owning pool. The pool must outlive all handles
+created by it; accessing or destroying a handle after pool destruction is
+undefined behavior. Any `guard()` acquired from a handle must also be destroyed
+before the pool.
+
 ### Reference Counting
 
 * Copy → increments refcount
@@ -483,6 +488,11 @@ use(*p);
 It must be used with **RAII / scope semantics**.
 
 The `[[maybe_unused]]` attribute is recommended to silence static analysis warnings.
+
+`guard()` has a non-null handle precondition. Calling it on a default, reset,
+moved-from, or otherwise null handle is undefined behavior; it does not perform
+a runtime null check. The pool must remain alive until the returned guard is
+destroyed. `operator*()` and `operator->()` have their own checked null behavior.
 
 ---
 

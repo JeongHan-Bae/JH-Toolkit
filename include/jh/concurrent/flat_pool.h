@@ -504,6 +504,12 @@ namespace jh::conc {
             return static_cast<std::size_t>(-1);
         }
 
+        void rollback_appended_slot(const std::size_t idx) noexcept {
+            if (occupation_.size() > idx) occupation_.pop_back();
+            if (refcounts_.size() > idx) refcounts_.resize(idx);
+            if (storage_.size() > idx) storage_.pop_back();
+        }
+
         /**
          * @brief Inserts or finds a key in set-like mode without modifying reference counts.
          *
@@ -544,20 +550,26 @@ namespace jh::conc {
             std::size_t idx;
             if (first_candidate_ != static_cast<std::size_t>(-1)) {
                 idx = first_candidate_;
+                const std::size_t h = Hash{}(k);
+                entries_.emplace(h, idx);
                 storage_[idx] = k;
                 occupation_[idx] = 1;
                 refcounts_[idx].store(0);
                 update_first_candidate();
             } else {
                 idx = storage_.size();
-                storage_.emplace_back(k);
-                refcounts_.emplace_back();
-                occupation_.emplace_back(1);
+                try {
+                    storage_.emplace_back(k);
+                    refcounts_.emplace_back();
+                    occupation_.emplace_back(1);
+                    const std::size_t h = Hash{}(k);
+                    entries_.emplace(h, idx);
+                } catch (...) {
+                    rollback_appended_slot(idx);
+                    throw;
+                }
                 refcounts_[idx].store(0);
             }
-            std::size_t h = Hash{}(k);
-            // update entries_
-            entries_.emplace(h, idx);
 
             return idx;
         }
@@ -615,28 +627,35 @@ namespace jh::conc {
             // assign or emplace_back, use extension::value_factory::make to construct Value
             if (first_candidate_ != static_cast<std::size_t>(-1)) {
                 idx = first_candidate_;
-                storage_[idx].first = k;
-                storage_[idx].second = std::apply([](auto &&... unpacked) {
+                auto value = std::apply([](auto &&... unpacked) {
                     return extension::value_factory<Value>::make(
                             std::forward<decltype(unpacked)>(unpacked)...);
                 }, args_tuple);
+                const std::size_t h = Hash{}(k);
+                entries_.emplace(h, idx);
+                storage_[idx].first = k;
+                storage_[idx].second = std::move(value);
                 occupation_[idx] = 1;
                 refcounts_[idx].store(0);
                 update_first_candidate();
             } else {
                 idx = storage_.size();
-                storage_.emplace_back(k,
-                                      std::apply([](auto &&... unpacked) {
-                                          return extension::value_factory<Value>::make(
-                                                  std::forward<decltype(unpacked)>(unpacked)...);
-                                      }, args_tuple));
-                refcounts_.emplace_back();
-                occupation_.emplace_back(1);
+                try {
+                    storage_.emplace_back(k,
+                                          std::apply([](auto &&... unpacked) {
+                                              return extension::value_factory<Value>::make(
+                                                      std::forward<decltype(unpacked)>(unpacked)...);
+                                          }, args_tuple));
+                    refcounts_.emplace_back();
+                    occupation_.emplace_back(1);
+                    const std::size_t h = Hash{}(k);
+                    entries_.emplace(h, idx);
+                } catch (...) {
+                    rollback_appended_slot(idx);
+                    throw;
+                }
                 refcounts_[idx].store(0);
             }
-            std::size_t h = Hash{}(k);
-            // update entries_
-            entries_.emplace(h, idx);
 
             return idx;
         }
@@ -871,6 +890,9 @@ namespace jh::conc {
          * A default-constructed or explicitly reset <code>ptr</code> represents a null
          * handle and compares equal to <code>nullptr</code>.
          * </p>
+         * A non-null handle refers back to its owning <code>flat_pool</code>.
+         * The pool must outlive every handle it created; accessing or destroying
+         * a handle after its pool has been destroyed is undefined behavior.
          *
          * @note
          * In fact, <code>flat_pool::ptr</code> behaves exactly like <code>shared_ptr</code>
@@ -1094,8 +1116,11 @@ namespace jh::conc {
              * In multithreaded contexts, the guard must be held whenever dereferencing
              * the pointer if other threads may trigger pool resizing.
              * </p>
+             * The handle must be non-null. Calling <code>guard()</code> on a null handle
+             * is undefined behavior. The pool must outlive the returned guard.
+             * No runtime null check is performed.
              *
-             * @return A guard witch is non-copyable, non-movable, and scope-bound,
+             * @return A guard which is non-copyable, non-movable, and scope-bound,
              *         making escape or misuse impossible.
              */
             [[nodiscard]] flat_pool::no_reallocate_guard guard() const {

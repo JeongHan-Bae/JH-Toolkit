@@ -45,6 +45,8 @@
  *   <li>Conflicting iterator traits (mismatched <code>difference_type</code> and subtraction result)
  *       invalidate the type &mdash; such a type does not model <code>jh::concepts::sequence</code>.</li>
  *   <li><code>start</code> is <code>static_cast</code> to <code>diff_t</code>; invalid conversions are ill-formed.</li>
+ *   <li>The maximum <code>diff_t</code> index is valid. Requesting a later index throws
+ *       <code>std::overflow_error</code> before the unrepresentable index is produced.</li>
  * </ul>
  *
  * @note Input ownership and traversal follow the underlying Zip adaptor.
@@ -53,11 +55,25 @@
  */
 #pragma once
 
+#include "jh/detail/checked_arithmetic.h"
 #include "jh/ranges/views/zip.h"
+
+#include <limits>
+#include <stdexcept>
 
 namespace jh::ranges::views {
 
     namespace detail {
+
+        template<typename Diff>
+        constexpr auto enumerate_indices(const Diff start) {
+            return std::views::transform(std::views::iota(Diff{0}), [start](const Diff offset) {
+                constexpr Diff max_value = std::numeric_limits<Diff>::max();
+                if (!jh::detail::addition_le(start, offset, max_value, max_value))
+                    throw std::overflow_error("enumerate index exceeds its difference type");
+                return static_cast<Diff>(start + offset);
+            });
+        }
 
         /**
          * @brief Closure type enabling pipe syntax for <tt>enumerate</tt>.
@@ -72,7 +88,7 @@ namespace jh::ranges::views {
             constexpr auto operator()(Seq &&seq) const {
                 using diff_t = jh::concepts::sequence_difference_t<std::remove_cvref_t<Seq>>;
                 return jh::ranges::views::zip(
-                        std::views::iota(static_cast<diff_t>(start)),
+                        enumerate_indices(static_cast<diff_t>(start)),
                         std::forward<Seq>(seq)
                 );
             }
@@ -91,7 +107,7 @@ namespace jh::ranges::views {
                                        jh::concepts::sequence_difference_t<std::remove_cvref_t<Seq>> start) {
                 using diff_t = jh::concepts::sequence_difference_t<std::remove_cvref_t<Seq>>;
                 return jh::ranges::views::zip(
-                        std::views::iota(static_cast<diff_t>(start)),
+                        enumerate_indices(static_cast<diff_t>(start)),
                         std::forward<Seq>(seq)
                 );
             }
@@ -104,7 +120,7 @@ namespace jh::ranges::views {
              * @tparam Seq The sequence type.
              * @param seq The sequence to enumerate.
              * @param start The starting index (any integral type, implicitly convertible).
-             * @return A <tt>zip_view</tt> combining an index iota view with the sequence.
+             * @return A <tt>zip_view</tt> combining checked indices with the sequence.
              */
             template<jh::concepts::sequence Seq, typename Int>
             constexpr auto operator()(Seq &&seq, Int start = 0) const {
@@ -130,8 +146,10 @@ namespace jh::ranges::views {
      *
      * @details
      * Provides a unified interface for enumerating a sequence with indices,
-     * implemented as a <code>jh::ranges::zip_view</code> combining an index
-     * <code>std::views::iota</code> with the given sequence.
+     * implemented as a <code>jh::ranges::zip_view</code> combining a checked
+     * index view with the given sequence. The maximum value of the sequence
+     * difference type is a valid index. Dereferencing a later element throws
+     * <code>std::overflow_error</code> before an overflowing addition is evaluated.
      * Supports both direct and pipe syntax:
      * <ul>
      *   <li><b>Direct:</b> <code>auto e = jh::ranges::views::enumerate(seq);</code></li>

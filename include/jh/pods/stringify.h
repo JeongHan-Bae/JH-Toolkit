@@ -322,11 +322,19 @@ namespace jh::pod {
         return os;
     }
 
-    /// @brief Writes the characters of a string view to the output stream.
+    /**
+     * @brief Writes a string view to the output stream.
+     * @details Valid storage is printed as characters. Invalid storage
+     * (<code>nullptr</code> with a nonzero length) prints the fixed
+     * <code>&lt;invalid-storage&gt;</code> marker without reading memory.
+     */
     inline std::ostream &operator<<(std::ostream &os, const string_view &sv) {
         os << "string_view\"";
-        const auto buffer = std::string_view(sv);
-        os << buffer;
+        if (!sv.storage_valid()) {
+            os << "<invalid-storage>";
+        } else if (sv.len != 0) {
+            os << std::string_view(sv);
+        }
         os << "\"";
         return os;
     }

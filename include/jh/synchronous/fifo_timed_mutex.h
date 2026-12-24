@@ -25,8 +25,10 @@
 #pragma once
 
 #include "jh/detail/fifo_queue.h"
+#include "jh/detail/checked_arithmetic.h"
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <type_traits>
 
 namespace jh::sync {
@@ -112,10 +114,15 @@ namespace jh::sync {
             const auto now = clock::now();
             const auto remaining = clock::time_point::max() - now;
             using seconds = std::chrono::duration<long double>;
-            if (seconds(duration) >= seconds(remaining))
+            const auto now_seconds = seconds(now.time_since_epoch()).count();
+            const auto requested_seconds = seconds(duration).count();
+            const auto max_seconds = seconds(clock::time_point::max().time_since_epoch()).count();
+            if (!jh::detail::addition_lt(now_seconds, requested_seconds,
+                                         std::numeric_limits<long double>::max(), max_seconds))
                 return try_lock_until(clock::time_point::max());
             auto delta = std::chrono::duration_cast<clock::duration>(duration);
             if (delta <= clock::duration::zero()) delta = clock::duration{1};
+            if (delta >= remaining) return try_lock_until(clock::time_point::max());
             return try_lock_until(now + delta);
         }
 

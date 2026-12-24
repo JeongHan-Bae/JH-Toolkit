@@ -485,6 +485,9 @@ namespace jh::serio {
 
             for (int i = 0; i < (int) table_size; i++) {
                 std::uint8_t L = len_tbl[i];
+                if (L > 32)
+                    [[unlikely]]
+                            throw std::runtime_error("huffman code length exceeds 32 bits");
                 dec.code_len[i] = L;
                 if (L > 0)
                     dec.count[L]++;
@@ -512,12 +515,38 @@ namespace jh::serio {
             os.write(bytes.value(), sizeof(serialized_total_bits));
         }
 
+        static void read_exact(std::istream &is,
+                               char *destination,
+                               const std::streamsize size,
+                               const char *error_message) {
+            try {
+                is.read(destination, size);
+            } catch (const std::ios_base::failure &) {
+                // Convert short reads to the codec's documented malformed-input error.
+            }
+            if (is.gcount() != size)
+                throw std::runtime_error(error_message);
+        }
+
+        static int read_byte(std::istream &is, const char *error_message) {
+            int value = EOF;
+            try {
+                value = is.get();
+            } catch (const std::ios_base::failure &) {
+                // The exception mask does not change the malformed-input contract.
+            }
+            if (value == EOF)
+                throw std::runtime_error(error_message);
+            return value;
+        }
+
         static std::size_t read_total_bits(std::istream &is) {
             std::uint64_t serialized_total_bits = 0;
             auto bv = jh::pod::bytes_view::from(serialized_total_bits);
             const auto bytes = bv.fetch<char>(0);
             if (!bytes) throw std::runtime_error("Huffman header view is out of bounds");
-            is.read(const_cast<char *>(bytes.value()), sizeof(serialized_total_bits));
+            read_exact(is, const_cast<char *>(bytes.value()),
+                       sizeof(serialized_total_bits), "EOF in bit count");
 
             if constexpr (sizeof(std::size_t) < sizeof(std::uint64_t)) {
                 if (serialized_total_bits > std::numeric_limits<std::size_t>::max())
@@ -552,9 +581,7 @@ namespace jh::serio {
 
             while (used < total_bits) {
                 if (cnt == 0) {
-                    int b = is.get();
-                    if (b == EOF) [[unlikely]]
-                        break;
+                    int b = read_byte(is, "EOF in bitstream");
                     buf = std::uint8_t(b);
                     cnt = 8;
                 }
@@ -721,7 +748,7 @@ namespace jh::serio {
          */
         static std::string decompress(std::istream &is) {
             char sig[Signature.size()];
-            is.read(sig, Signature.size());
+            read_exact(is, sig, static_cast<std::streamsize>(Signature.size()), "Bad signature");
             if (std::string_view(sig, Signature.size()) != Signature.view())
                 throw std::runtime_error("Bad signature");
 
@@ -732,7 +759,8 @@ namespace jh::serio {
                 auto bv = jh::pod::bytes_view::from(freq);
                 const auto bytes = bv.template fetch<char>(0);
                 if (!bytes) throw std::runtime_error("Huffman frequency view is out of bounds");
-                is.read(const_cast<char *>(bytes.value()), bv.size());
+                read_exact(is, const_cast<char *>(bytes.value()),
+                           static_cast<std::streamsize>(bv.size()), "EOF in frequency table");
             }
 
             std::vector<node> pool;
@@ -743,10 +771,7 @@ namespace jh::serio {
                 jh::pod::array<std::uint8_t, table_size> len_tbl;
 
                 for (int i = 0; i < (int) table_size; i++) {
-                    int b = is.get();
-                    if (b == EOF)
-                        [[unlikely]]
-                                throw std::runtime_error("EOF in length table");
+                    int b = read_byte(is, "EOF in length table");
                     len_tbl[i] = std::uint8_t(b);
                 }
 
@@ -781,9 +806,7 @@ namespace jh::serio {
             while (used < total_bits) // NOLINT
             {
                 if (cnt == 0) {
-                    int b = is.get();
-                    if (b == EOF) [[unlikely]]
-                        break;
+                    int b = read_byte(is, "EOF in bitstream");
                     buf = std::uint8_t(b);
                     cnt = 8;
                 }

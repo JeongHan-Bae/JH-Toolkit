@@ -55,9 +55,9 @@ Copy and move operations are disabled to preserve global identity.
 |-----------------|--------------------------|-------------------------|
 | Scope           | Single process           | Multiple processes      |
 | Storage         | In-process memory        | OS-named shared memory  |
-| Atomicity       | Lock-free (if supported) | Lock-protected          |
+| Atomicity       | Lock-free (if supported) | Native atomic value access when available; caller/mutex synchronization otherwise |
 | RMW operations  | Yes                      | Yes                     |
-| Memory ordering | C++ memory model         | Explicit fences + mutex |
+| Memory ordering | C++ memory model         | Compiler atomic ordering + process mutex |
 | Lifetime        | Object lifetime          | OS-managed              |
 | Identity        | Per-instance             | Per-name (singleton)    |
 
@@ -75,11 +75,12 @@ Despite the API resemblance:
 
 Reasons:
 
-* The C++ memory model does **not** define atomics over memory-mapped regions.
-* On non-Linux platforms, there is no portable support for cross-process atomics.
-* Therefore, atomicity is provided by a **dedicated inter-process mutex**.
+* The shared value is a mapped integer, not a `std::atomic` object.
+* When the compiler guarantees always-lock-free 64-bit access, runtime value reads and writes use compiler atomic primitives. The read-modify-write methods also hold the named process mutex.
+* When 64-bit access is not always lock-free, writes and `load_force()` use the named process mutex. Callers must hold that same mutex around `load()` or `load_strong()` when they can overlap a write. These two methods never acquire the mutex themselves.
+* Cross-process atomic behavior on the lock-free path relies on the target's native atomic instructions operating on coherent shared memory; the C++ standard itself does not define synchronization between processes.
 
-This is an **intentional design choice**, favoring correctness and portability over lock-free behavior.
+The atomic implementation uses compiler primitives rather than Linux-specific APIs. This preserves an unlocked load path where the target guarantees native 64-bit atomic access and uses the existing process mutex elsewhere.
 
 ---
 
@@ -116,21 +117,25 @@ User code must never include platform-specific prefixes.
 
 ---
 
-### Reserved suffix
+### Reserved object names and suffixes
 
-Internally, `process_counter` allocates an associated mutex:
+For a counter named `S`, the implementation creates these OS-visible objects:
 
 ```text
-S + ".loc"
+S          shared counter mapping
+S + ".ini" initialization mutex
+S + ".loc" update mutex
 ```
 
-To guarantee correctness:
+These names are reserved by the counter. User code must not create another IPC
+object named `S`, `S + ".ini"`, or `S + ".loc"` (including a
+`process_mutex` with one of those names). This prevents collisions between the
+counter mapping and its synchronization objects, and between the internal
+mutexes and user-created objects.
 
-* The compile-time name limit is reduced by 4 characters.
-* Users **must not** define:
-
-    * `process_mutex<S>`
-    * `process_mutex<S + ".loc">`
+The longest generated suffix is four characters, so the base name `S` is
+limited to `limits::max_name_length - 4`. The same reservation applies on all
+supported platforms.
 
 ---
 
@@ -159,9 +164,10 @@ This enforces:
 
 | Member                   | Description                                                  |
 |--------------------------|--------------------------------------------------------------|
-| `uint64_t load()`        | Lightweight relaxed read; may observe slightly stale values. |
-| `uint64_t load_strong()` | Sequentially consistent read with full memory fence.         |
+| `uint64_t load()`        | Acquire atomic read; may observe a slightly older value.      |
+| `uint64_t load_strong()` | Sequentially consistent atomic read.                         |
 | `uint64_t load_force()`  | Fully synchronized read under inter-process lock.            |
+| `bool is_lock_free()`    | Compile-time target query for the native lock-free value path. |
 
 ---
 
@@ -184,10 +190,16 @@ All modification operations are **globally serialized** within the named counter
 
 * **Single global value** per name across all processes.
 * **Linearizable updates** — all writers observe a single global order.
-* **Explicit synchronization** — atomicity provided by `process_mutex<S + ".loc">`.
+* **Explicit synchronization** — updates are serialized by `process_mutex<S + ".loc">`; value accesses use native atomic primitives when always-lock-free, with a mutex fallback otherwise.
 * **Thread-safe and process-safe** — usable concurrently by many threads and processes.
 
 Read freshness is **explicitly selectable** via the chosen load method.
+
+`load()` and `load_strong()` never acquire the process mutex themselves. When
+`is_lock_free()` is true, they use native atomic accesses and may overlap writers.
+When it is false, callers must hold the counter's `.loc` process mutex or otherwise
+prevent concurrent writes; otherwise an ordinary load can race with a write. Use
+`load_force()` when the caller wants the method to acquire that mutex.
 
 ---
 
@@ -244,7 +256,7 @@ process_counter<"name", true>
     * Calls `shm_unlink()` on the counter.
     * Unlinks both internal mutexes:
 
-        * `process_mutex<S>`
+        * `process_mutex<S + ".ini">`
         * `process_mutex<S + ".loc">`
 * **Windows**:
 
@@ -257,7 +269,7 @@ process_counter<"name", true>
 ## 🧬 Lifetime and Destruction Semantics
 
 * Shared memory is created or opened on first `instance()` access.
-* Initialization is guarded by `process_mutex<S>`.
+* Initialization is guarded by `process_mutex<S + ".ini">`.
 * Destruction only releases local mappings or handles.
 * Final reclamation is performed by the OS.
 

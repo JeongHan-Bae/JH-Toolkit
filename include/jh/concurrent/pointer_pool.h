@@ -43,6 +43,7 @@
 #include <utility>
 #include <limits>
 #include <iterator>
+#include <stdexcept>
 
 #include "jh/synchronous/strong_lock.h"
 
@@ -63,14 +64,12 @@ namespace jh::conc {
      * Callbacks run under the pool mutex during equality comparison and must
      * not reenter the same pool.
      */
-    template<typename T, typename Hash, typename Eq, typename Mutex = std::shared_mutex>
-    requires(jh::concepts::rw_mutex_like<Mutex> &&
-             requires(const T &value) {
-                 { Hash{}(value) } -> std::convertible_to<std::size_t>;
-             } &&
-             requires(const T &lhs, const T &rhs) {
-                 { Eq{}(lhs, rhs) } -> std::convertible_to<bool>;
-             })
+    template<typename T, typename Hash, typename Eq, typename Mutex = std::shared_mutex> requires(
+    jh::concepts::rw_mutex_like<Mutex> && requires(const T &value) {
+        { Hash{}(value) } -> std::convertible_to<std::size_t>;
+    } && requires(const T &lhs, const T &rhs) {
+        { Eq{}(lhs, rhs) } -> std::convertible_to<bool>;
+    })
     class pointer_pool final {
     public:
         static constexpr std::size_t MIN_RESERVED_SIZE = 16;
@@ -92,7 +91,7 @@ namespace jh::conc {
 
         struct state {
             explicit state(const std::size_t reserve_size)
-                : slots(std::max(reserve_size, std::size_t{1})) {
+                    : slots(std::max(reserve_size, std::size_t{1})) {
                 free_slots.reserve(slots.size());
                 for (std::size_t index = 0; index < slots.size(); ++index)
                     free_slots.push_back(index);
@@ -119,7 +118,7 @@ namespace jh::conc {
             std::size_t position = 0;
             std::size_t inserted = 0;
             std::size_t preceding_hash = 0;
-            for (auto &old : owner->slots) {
+            for (auto &old: owner->slots) {
                 if (!old.value) continue;
                 const std::size_t target = (++inserted * capacity) / (owner->live + 1);
                 while (position < target) {
@@ -140,9 +139,9 @@ namespace jh::conc {
 
         static auto matching_range(state *owner, std::size_t hash) {
             auto first = std::lower_bound(owner->slots.begin(), owner->slots.end(), hash,
-                    [](const slot &entry, std::size_t key) { return entry.hash < key; });
+                                          [](const slot &entry, std::size_t key) { return entry.hash < key; });
             auto last = std::upper_bound(first, owner->slots.end(), hash,
-                    [](std::size_t key, const slot &entry) { return key < entry.hash; });
+                                         [](std::size_t key, const slot &entry) { return key < entry.hash; });
             return std::pair{first, last};
         }
 
@@ -163,7 +162,7 @@ namespace jh::conc {
                         if (it->value.get() == value) {
                             const std::size_t index = static_cast<std::size_t>(it - owner->slots.begin());
                             auto vacant = std::lower_bound(owner->free_slots.begin(),
-                                    owner->free_slots.end(), index);
+                                                           owner->free_slots.end(), index);
                             owner->free_slots.insert(vacant, index);
                             retired = std::move(it->value);
                             --owner->live;
@@ -195,14 +194,16 @@ namespace jh::conc {
          */
         class ptr final {
             friend class pointer_pool;
+
             state *owner_ = nullptr;
             node *value_ = nullptr;
 
-            ptr(state *owner, node *value) noexcept : owner_(owner), value_(value) {}
+            ptr(state *owner, node *value) noexcept: owner_(owner), value_(value) {}
 
         public:
             /// @brief Constructs an empty handle.
             ptr() noexcept = default;
+
             /// @brief Constructs an empty handle from nullptr.
             ptr(std::nullptr_t) noexcept {}
 
@@ -212,7 +213,7 @@ namespace jh::conc {
             }
 
             /// @brief Transfers a handle without changing its reference count.
-            ptr(ptr &&other) noexcept : owner_(other.owner_), value_(other.value_) {
+            ptr(ptr &&other) noexcept: owner_(other.owner_), value_(other.value_) {
                 other.owner_ = nullptr;
                 other.value_ = nullptr;
             }
@@ -259,10 +260,27 @@ namespace jh::conc {
 
             /// @brief Returns the owned object pointer, or nullptr.
             [[nodiscard]] T *get() const noexcept { return value_ ? &value_->value : nullptr; }
-            /// @brief Accesses the owned object.
-            [[nodiscard]] T &operator*() const noexcept { return *get(); }
-            /// @brief Accesses the owned object's members.
-            [[nodiscard]] T *operator->() const noexcept { return get(); }
+
+            /**
+             * @brief Accesses the owned object.
+             * @return Reference to the held object.
+             * @throws std::runtime_error if this handle is empty.
+             */
+            [[nodiscard]] T &operator*() const {
+                if (!value_) throw std::runtime_error("dereference of empty pointer_pool handle");
+                return value_->value;
+            }
+
+            /**
+             * @brief Accesses the owned object's members.
+             * @return Pointer to the held object.
+             * @throws std::runtime_error if this handle is empty.
+             */
+            [[nodiscard]] T *operator->() const {
+                if (!value_) throw std::runtime_error("member access through empty pointer_pool handle");
+                return &value_->value;
+            }
+
             /// @brief Reports whether this handle owns an object.
             explicit operator bool() const noexcept { return value_ != nullptr; }
 
@@ -277,6 +295,7 @@ namespace jh::conc {
             friend bool operator==(const ptr &lhs, const ptr &rhs) noexcept {
                 return lhs.value_ == rhs.value_;
             }
+
             /// @brief Compares a handle with nullptr.
             friend bool operator==(const ptr &value, std::nullptr_t) noexcept {
                 return !value;
@@ -288,13 +307,14 @@ namespace jh::conc {
          * @param reserve_size Initial slot count, clamped to at least one.
          */
         explicit pointer_pool(const std::size_t reserve_size = MIN_RESERVED_SIZE)
-            : state_(new state(reserve_size)) {}
+                : state_(new state(reserve_size)) {}
 
         /// @brief Releases the pool's index while existing handles remain valid.
         ~pointer_pool() { close(state_); }
 
         /// @brief Pool copying is disabled.
         pointer_pool(const pointer_pool &) = delete;
+
         /// @brief Pool copy assignment is disabled.
         pointer_pool &operator=(const pointer_pool &) = delete;
 
@@ -359,15 +379,15 @@ namespace jh::conc {
             }
             const std::size_t target = static_cast<std::size_t>(
                     std::upper_bound(owner->slots.begin(), owner->slots.end(), hash,
-                            [](std::size_t key, const slot &entry) { return key < entry.hash; })
+                                     [](std::size_t key, const slot &entry) { return key < entry.hash; })
                     - owner->slots.begin());
             auto right_it = std::lower_bound(owner->free_slots.begin(),
-                    owner->free_slots.end(), target);
+                                             owner->free_slots.end(), target);
             const std::size_t right = right_it == owner->free_slots.end() ? capacity : *right_it;
             const std::size_t left = right_it == owner->free_slots.begin()
-                    ? capacity : *std::prev(right_it);
+                                     ? capacity : *std::prev(right_it);
             const bool use_left = left != capacity &&
-                    (right == capacity || target - left <= right - target);
+                                  (right == capacity || target - left <= right - target);
             std::size_t destination_index;
             if (use_left) {
                 owner->free_slots.erase(std::prev(right_it));

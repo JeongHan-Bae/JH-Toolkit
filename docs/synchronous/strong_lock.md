@@ -42,3 +42,10 @@ required synchronization for every independent atomic operation. The
 is the source for the standard mutex contract and the measured Windows
 standard-library/runtime implementation gap that motivated the Windows alias
 path.
+
+The accepted mutex must obey the no-throw semantic contract for `unlock()` or
+`unlock_shared()` in `jh::concepts::basic_lockable` or
+`jh::concepts::shared_lockable`. The concepts do not require those declarations
+to spell `noexcept`, so standard mutexes from supported toolchains remain
+accepted. If an unlock operation throws during the adapter's `noexcept`
+destruction, the process terminates.

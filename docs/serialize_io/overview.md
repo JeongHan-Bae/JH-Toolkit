@@ -79,8 +79,7 @@ A mismatched or missing signature causes decompression to fail explicitly.
 ## 🧠 Design Notes
 
 * Each submodule exposes a **self-contained codec**.
-* All decoding errors are reported via exceptions.
-* Binary formats perform structural validation before decoding.
+* Validation and error behavior are defined by each codec's API.
 * No implicit format detection or fallback behavior is provided.
 
 ---

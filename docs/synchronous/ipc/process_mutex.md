@@ -152,6 +152,14 @@ This enforces:
 
 The semantic contract mirrors `std::timed_mutex`.
 
+### Timed wait bounds
+
+`try_lock_for()` performs one immediate `try_lock()` attempt for nonpositive
+durations and NaN. Positive infinity and durations beyond the platform's
+representable wait are safely capped before conversion. `try_lock_until()` also
+uses an immediate attempt for expired deadlines and NaN, and caps far-future
+deadlines before converting them to an operating-system timeout.
+
 ---
 
 ## 🧠 Semantic Model

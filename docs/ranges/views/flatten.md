@@ -75,7 +75,7 @@ inline constexpr detail::flatten_fn flatten{};
 1. **Direct call form**
 
    ```cpp
-   template <std::ranges::viewable_range R>
+   template <typename R>
    constexpr auto flatten(R&& range);
    ```
 
@@ -95,6 +95,19 @@ auto v2 = r | jh::ranges::views::flatten();
 ---
 
 ## 🔹 Description
+
+`flatten()` accepts a native `std::ranges::viewable_range` or a
+`jh::concepts::sequence` that `jh::ranges::adapt()` can convert to a viewable
+range. Direct and pipe forms use this same input rule. Adapted JH sequences are
+passed through `jh::ranges::adapt()` before the lazy projection is applied:
+
+```cpp
+auto view = jh::ranges::views::flatten(sequence);
+auto piped = sequence | jh::ranges::views::flatten();
+```
+
+A non-borrowed, non-movable temporary range cannot be owned by the returned
+view and is rejected by both forms.
 
 `flatten()` applies a lazy projection to every element in the input range:
 
@@ -201,6 +214,7 @@ because `flatten_proxy` is tuple-compatible and reentrant-safe.
 ## 🔹 Integration Notes
 
 * `flatten()` is an *observational adaptor* — it reinterprets structure, not data.
+  Source ownership and lifetime follow the native view or the range returned by `adapt()`.
 * Delegates all dispatch and consumption rules to [`transform`](transform.md).
 * Repeatable observations require a repeatable source and the observational path.
 * Included by `<jh/views>` or via `<jh/ranges/views/flatten.h>`.
@@ -211,5 +225,5 @@ because `flatten_proxy` is tuple-compatible and reentrant-safe.
 
 `jh::ranges::views::flatten` provides a **structure-aware, lazy flattening adaptor**
 that integrates tuple decomposition seamlessly into C++20 ranges.  
-It composes with `zip`, `enumerate`, and other JH view adaptors while retaining
-the source's lifetime and traversal requirements.
+It composes with `zip`, `enumerate`, and other JH view adaptors while preserving
+the source's traversal requirements and following the selected ownership or borrowing behavior.

@@ -248,7 +248,8 @@ Rules:
 * `key` may be any type accepted by `key_traits<K>`
 * missing keys return `default_value`
 * no insertion ever occurs
-* no exceptions are thrown
+* `operator[]` is `noexcept` only when canonical conversion, hash construction/invocation,
+  and key equality are all nonthrowing; otherwise exceptions from those operations propagate
 
 ### Temporary keys in constant evaluation
 

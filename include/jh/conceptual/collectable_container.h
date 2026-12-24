@@ -90,9 +90,9 @@
  *       <code>collect</code> can destructure tuple-like elements (with
  *       <code>std::tuple_size</code>, <code>std::tuple_element</code>, and ADL
  *       <code>get()</code>) and reconstruct real value objects directly in-place.</li>
- *   <li><b>Non-destructive semantics:</b>
- *       No operation may move-from or invalidate the source range; insertion is
- *       performed purely by reference traversal.</li>
+ *   <li><b>Value-category semantics:</b>
+ *       Lvalue ranges preserve their element reference category. Rvalue ranges
+ *       forward elements as rvalues and may move from them.</li>
  * </ul>
  *
  * <h3>Unpack constraints</h3>
@@ -105,6 +105,10 @@
  *   <li><code>std::tuple_element&lt;I, T&gt;</code></li>
  *   <li>ADL-visible <code>get&lt;I&gt;(T)</code></li>
  * </ul>
+ * The viability check uses the same outer range category and tuple-element
+ * categories as the insertion path. It also verifies that the target value
+ * type can be constructed from those forwarded elements, so an unconstrained
+ * insertion template cannot defer an invalid copy or move to its function body.
  * <p>
  * Arbitrary aggregates or user-defined proxies are not implicitly unpacked,
  * ensuring deterministic behavior and preserving the element's semantic identity.
@@ -146,8 +150,12 @@
 #pragma once
 
 #include <cstdint>
+#include <ranges>
+#include <type_traits>
+#include <utility>
 #include "jh/conceptual/closable_container.h"
 #include "jh/conceptual/tuple_like.h"
+#include "jh/metax/adl_apply.h"
 
 
 namespace jh::concepts::detail {
@@ -166,14 +174,33 @@ namespace jh::concepts::detail {
         emplace_unpack       ///< tuple-unpack into <code>emplace()</code>
     };
 
-    /// @brief Checks if <code>emplace_back</code> can accept tuple-like unpacked elements.
+    /// @brief Models the element category used when collecting an lvalue or rvalue range.
+    template<typename R>
+    using collect_element_reference_t = std::conditional_t<
+            std::is_lvalue_reference_v<R>,
+            std::ranges::range_reference_t<R>,
+            std::add_rvalue_reference_t<std::remove_reference_t<std::ranges::range_reference_t<R>>>>;
+
+    template<std::size_t I, typename T>
+    constexpr auto collect_tuple_get(T &&tuple)
+    noexcept(noexcept(get<I>(std::forward<T>(tuple))))
+    -> decltype(get<I>(std::forward<T>(tuple))) {
+        return get<I>(std::forward<T>(tuple));
+    }
+
     template<typename C, typename T, std::size_t... I>
     consteval bool test_emplace_back_unpackable(std::index_sequence<I...>) {
-        using Tup = std::remove_cvref_t<T>;
-        return requires {
-            std::declval<C &>().emplace_back(
-                    std::declval<std::remove_reference_t<std::tuple_element_t<I, Tup>>>()...);
-        };
+        using Cv = jh::concepts::container_value_t<C>;
+        // Some container insertion templates do not constrain value construction.
+        if constexpr (!std::is_constructible_v<
+                Cv,
+                decltype(collect_tuple_get<I>(std::declval<T>()))...>)
+            return false;
+        else
+            return requires {
+                std::declval<C &>().emplace_back(
+                        std::declval<decltype(collect_tuple_get<I>(std::declval<T>()))>()...);
+            };
     }
 
     /// @brief Detects tuple-like unpackability into <code>emplace_back()</code>.
@@ -190,14 +217,19 @@ namespace jh::concepts::detail {
     template<typename C, typename T>
     concept emplace_back_unpackable = is_emplace_back_unpackable<C, T>();
 
-    /// @brief Checks if <code>emplace</code> can accept tuple-like unpacked elements.
     template<typename C, typename T, std::size_t... I>
     consteval bool test_emplace_unpackable(std::index_sequence<I...>) {
-        using Tup = std::remove_cvref_t<T>;
-        return requires {
-            std::declval<C &>().emplace(
-                    std::declval<std::remove_reference_t<std::tuple_element_t<I, Tup>>>()...);
-        };
+        using Cv = jh::concepts::container_value_t<C>;
+        // Keep insertion viability consistent with constructing the stored value.
+        if constexpr (!std::is_constructible_v<
+                Cv,
+                decltype(collect_tuple_get<I>(std::declval<T>()))...>)
+            return false;
+        else
+            return requires {
+                std::declval<C &>().emplace(
+                        std::declval<decltype(collect_tuple_get<I>(std::declval<T>()))>()...);
+            };
     }
 
     /// @brief Detects tuple-like unpackability into <code>emplace()</code>.
@@ -238,7 +270,7 @@ namespace jh::concepts::detail {
     template<typename C, typename R>
     consteval collectable_status compute_collectable_status() {
         using Cv = jh::concepts::container_value_t<C>;
-        using Rv = std::ranges::range_reference_t<R>;
+        using Rv = collect_element_reference_t<R>;
 
         // 1. prior: closable
         if constexpr (jh::concepts::closable_container_for<C, R>)

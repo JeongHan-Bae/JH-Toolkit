@@ -76,7 +76,13 @@ namespace jh::meta {
         xxhash64 = 5  ///< constexpr xxHash64 variant (seedless)
     };
 
-    /// @brief FNV-1a 64-bit hash implementation (default choice)
+    /**
+     * @brief FNV-1a 64-bit hash implementation (default choice).
+     * @param data Pointer to the first input character; may be null when size is zero.
+     * @param size Number of input characters.
+     * @pre If size is nonzero, data points to at least size readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t fnv1a64(const Char *data, const std::size_t size) noexcept {
         std::uint64_t h = 14695981039346656037ull;
@@ -87,7 +93,13 @@ namespace jh::meta {
         return h;
     }
 
-    /// @brief FNV-1 64-bit hash (multiply before xor)
+    /**
+     * @brief FNV-1 64-bit hash (multiply before xor).
+     * @param data Pointer to the first input character; may be null when size is zero.
+     * @param size Number of input characters.
+     * @pre If size is nonzero, data points to at least size readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t fnv1_64(const Char *data, const std::size_t size) noexcept {
         std::uint64_t h = 14695981039346656037ull;
@@ -98,7 +110,13 @@ namespace jh::meta {
         return h;
     }
 
-    /// @brief DJB2 hash (hash * 33 + c)
+    /**
+     * @brief DJB2 hash (hash * 33 + c).
+     * @param str Pointer to the first input character; may be null when size is zero.
+     * @param size Number of input characters.
+     * @pre If size is nonzero, str points to at least size readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t djb2(const Char *str, const std::size_t size) noexcept {
         std::uint64_t hash = 5381;
@@ -108,7 +126,13 @@ namespace jh::meta {
         return hash;
     }
 
-    /// @brief SDBM hash (used in several DB engines)
+    /**
+     * @brief SDBM hash (used in several DB engines).
+     * @param str Pointer to the first input character; may be null when size is zero.
+     * @param size Number of input characters.
+     * @pre If size is nonzero, str points to at least size readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t sdbm(const Char *str, const std::size_t size) noexcept {
         std::uint64_t hash = 0;
@@ -118,7 +142,13 @@ namespace jh::meta {
         return hash;
     }
 
-    /// @brief constexpr MurmurHash-like 64-bit variant (seedless)
+    /**
+     * @brief constexpr MurmurHash-like 64-bit variant (seedless).
+     * @param data Pointer to the first input character; may be null when size is zero.
+     * @param size Number of input characters.
+     * @pre If size is nonzero, data points to at least size readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t murmur64(const Char *data, const std::size_t size) noexcept {
         std::uint64_t h = 0x87c37b91114253d5ull;
@@ -142,7 +172,13 @@ namespace jh::meta {
         return h;
     }
 
-    /// @brief constexpr xxHash-like 64-bit variant (seedless)
+    /**
+     * @brief constexpr xxHash-like 64-bit variant (seedless).
+     * @param data Pointer to the first input character; may be null when len is zero.
+     * @param len Number of input characters.
+     * @pre If len is nonzero, data points to at least len readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t xxhash64(const Char *data, std::size_t len) noexcept {
         constexpr std::uint64_t PRIME1 = 11400714785074694791ull;
@@ -165,7 +201,14 @@ namespace jh::meta {
         return h64;
     }
 
-    /// @brief Dispatch to selected hash algorithm based on c_hash
+    /**
+     * @brief Dispatch to the selected hash algorithm based on <code>c_hash</code>.
+     * @param algo Algorithm to run.
+     * @param data Pointer to the first input character; may be null when size is zero.
+     * @param size Number of input characters.
+     * @pre If size is nonzero, data points to at least size readable Char elements.
+     * @note A violated pointer or extent precondition is undefined behavior.
+     */
     template<any_char Char>
     constexpr std::size_t hash(const c_hash algo, const Char *data, const std::size_t size) noexcept {
         switch (algo) {

@@ -58,6 +58,9 @@
  * reconstruction step: it unpacks the tuple-like element via
  * <code>jh::meta::adl_apply</code> into <code>emplace_back()</code> or
  * <code>emplace()</code> calls.
+ * Lvalue ranges preserve element references; rvalue ranges forward elements
+ * as rvalues and may move from them. Compile-time viability checks model the
+ * same category used during insertion.
  * This mechanism is unique to <code>collect</code> &mdash; the standard
  * <code>std::ranges::to</code> does not perform such unpacking.
  * </p>
@@ -243,28 +246,34 @@ namespace jh::ranges {
             }
 
             for (auto &&e: r) {
+                auto &&element = [&]() -> decltype(auto) {
+                    if constexpr (std::is_lvalue_reference_v<R>)
+                        return std::forward<decltype(e)>(e);
+                    else
+                        return std::move(e);
+                }();
                 if constexpr (status == jh::concepts::detail::collectable_status::emplace_back_direct) {
-                    c.emplace_back(std::forward<decltype(e)>(e));
+                    c.emplace_back(std::forward<decltype(element)>(element));
                 } else if constexpr (status == jh::concepts::detail::collectable_status::push_back_direct) {
-                    c.push_back(std::forward<decltype(e)>(e));
+                    c.push_back(std::forward<decltype(element)>(element));
                 } else if constexpr (status == jh::concepts::detail::collectable_status::emplace_direct) {
-                    c.emplace(std::forward<decltype(e)>(e));
+                    c.emplace(std::forward<decltype(element)>(element));
                 } else if constexpr (status == jh::concepts::detail::collectable_status::insert_direct) {
-                    c.insert(std::forward<decltype(e)>(e));
+                    c.insert(std::forward<decltype(element)>(element));
                 } else if constexpr (status == jh::concepts::detail::collectable_status::emplace_back_unpack) {
                     // tuple-like element, unpack into emplace_back
                     jh::meta::adl_apply(
                             [&](auto &&... args) {
                                 c.emplace_back(std::forward<decltype(args)>(args)...);
                             },
-                            std::forward<decltype(e)>(e));
+                            std::forward<decltype(element)>(element));
                 } else if constexpr (status == jh::concepts::detail::collectable_status::emplace_unpack) {
                     // tuple-like element, unpack into emplace
                     jh::meta::adl_apply(
                             [&](auto &&... args) {
                                 c.emplace(std::forward<decltype(args)>(args)...);
                             },
-                            std::forward<decltype(e)>(e));
+                            std::forward<decltype(element)>(element));
                 }
             }
             return c;

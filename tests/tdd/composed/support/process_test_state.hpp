@@ -31,6 +31,7 @@ namespace test::ipc_state {
 
     using mutex_t = jh::sync::ipc::process_mutex<"jhtdd.mutex", true>;
     using mutex_total_t = jh::sync::ipc::process_counter<"jhtdd.mutex.total", true>;
+    using mutex_total_lock_t = jh::sync::ipc::process_mutex<"jhtdd.mutex.total.loc", true>;
     using mutex_active_t = jh::sync::ipc::process_counter<"jhtdd.mutex.active", true>;
     using mutex_overlap_t = jh::sync::ipc::process_counter<"jhtdd.mutex.overlap", true>;
 

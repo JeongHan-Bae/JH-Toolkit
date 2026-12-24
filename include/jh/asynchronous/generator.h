@@ -477,7 +477,10 @@ namespace jh::async {
             }
         };
 
-        std::coroutine_handle<promise_type> co_ro; ///< Handle to the coroutine.
+    private:
+        std::coroutine_handle<promise_type> co_ro; ///< Exclusively owned coroutine handle.
+
+    public:
 
         /**
          * @brief Constructs a <code>generator</code> directly from its coroutine handle.
@@ -584,7 +587,8 @@ namespace jh::async {
 
         /**
          * @brief Retrieves the currently yielded value.
-         * @return An optional containing the current value.
+         * @return An optional containing the current value, or an empty optional when the generator has no coroutine.
+         * @throw Any exception thrown while copying the stored value when its copy constructor may throw.
          *
          * @note
          * The returned value is a <strong>copy</strong> of the last yielded element.
@@ -602,13 +606,17 @@ namespace jh::async {
          * <code>T</code> to be copy-constructible for
          * <code>std::optional&lt;T&gt;</code> storage.
          */
-        std::optional<value_type> value() const noexcept {
+        std::optional<value_type> value() const
+        noexcept(noexcept(std::optional<value_type>{
+                std::declval<const std::optional<value_type> &>()})) {
+            if (!co_ro) return std::nullopt;
             return co_ro.promise().current_value;
         }
 
         /**
          * @brief Retrieves the last value sent to the generator.
-         * @return An optional containing the most recent input value transmitted via <code>send()</code> or <code>send_ite()</code>.
+         * @return The most recent input value, or an empty optional when the generator has no coroutine.
+         * @throw Any exception thrown while copying the stored input when its copy constructor may throw.
          *
          * @details
          * This accessor returns the most recent value (<code>U</code>)
@@ -630,7 +638,10 @@ namespace jh::async {
          * and always yields an empty <code>std::optional</code>.
          * </p>
          */
-        [[maybe_unused]] std::optional<send_type> last_sent_value() const noexcept {
+        [[maybe_unused]] std::optional<send_type> last_sent_value() const
+        noexcept(noexcept(std::optional<send_type>{
+                std::declval<const std::optional<send_type> &>()})) {
+            if (!co_ro) return std::nullopt;
             return co_ro.promise().last_sent_value;
         }
 
@@ -749,8 +760,9 @@ namespace jh::async {
      * @param seq The sequence-like object to convert (read-only).
      * @return A generator yielding elements from <code>seq</code>.
      */
-    template<concepts::sequence SeqType> requires (!std::ranges::range<SeqType>)
-    [[maybe_unused]] generator<concepts::sequence_value_t < SeqType> >
+    template<concepts::sequence SeqType>
+    requires (!std::ranges::range<SeqType>)
+    [[maybe_unused]] generator<concepts::sequence_value_t<SeqType> >
 
     make_generator(const SeqType &seq) {
         for (const auto &elem: seq) {
@@ -762,467 +774,473 @@ namespace jh::async {
 
     namespace detail {
         template<std::ranges::view View>
-        generator<std::ranges::range_value_t<View>> make_generator_view(View view) {
-            for (auto &&elem: view) {
-                co_yield std::forward<decltype(elem)>(elem);
-            }
-        }
-    } // namespace detail
+        generator<std::ranges::range_value_t<View>> make_generator_view(View
+        view) {
+        for (
+        auto &&elem
+        : view) {
+        co_yield
+        std::forward<decltype(elem)>(elem);
+    }
+}
+} // namespace detail
 
-    /**
-     * @brief Converts a standard <strong>range</strong> into a generator.
-     *
-     * @details
-     * This overload handles types satisfying the C++20
-     * <code>std::ranges::viewable_range</code> concept.
-     * It directly consumes the range by iteration, yielding each element via <code>co_yield</code>.
-     *
-     * <p>
-     * Lvalue ranges are borrowed; rvalue range objects are moved into a view
-     * stored in the coroutine frame. A borrowed view still requires its
-     * underlying element storage to remain alive.
-     * </p>
-     *
-     * <ul>
-     *   <li>Preserves const correctness and supports read-only iteration.</li>
-     *   <li>Moves a temporary range object into the coroutine frame before the
-     *       first suspension, preserving its lifetime through iteration.</li>
-     *   <li>Unlike the <code>sequence</code> overload, this version fully supports
-     *       <strong>forwarded rvalue ranges</strong> and <strong>lazy views</strong>.</li>
-     * </ul>
-     *
-     * @tparam R A valid <code>std::ranges::viewable_range</code> type.
-     * @param rng The range object or view to convert.
-     * @return A generator yielding elements from <code>rng</code>.
-     */
-    template<std::ranges::viewable_range R>
-    generator<std::ranges::range_value_t<R>> make_generator(R &&rng) {
-        return detail::make_generator_view(std::views::all(std::forward<R>(rng)));
+/**
+ * @brief Converts a standard <strong>range</strong> into a generator.
+ *
+ * @details
+ * This overload handles types satisfying the C++20
+ * <code>std::ranges::viewable_range</code> concept.
+ * It directly consumes the range by iteration, yielding each element via <code>co_yield</code>.
+ *
+ * <p>
+ * Lvalue ranges are borrowed; rvalue range objects are moved into a view
+ * stored in the coroutine frame. A borrowed view still requires its
+ * underlying element storage to remain alive.
+ * </p>
+ *
+ * <ul>
+ *   <li>Preserves const correctness and supports read-only iteration.</li>
+ *   <li>Moves a temporary range object into the coroutine frame before the
+ *       first suspension, preserving its lifetime through iteration.</li>
+ *   <li>Unlike the <code>sequence</code> overload, this version fully supports
+ *       <strong>forwarded rvalue ranges</strong> and <strong>lazy views</strong>.</li>
+ * </ul>
+ *
+ * @tparam R A valid <code>std::ranges::viewable_range</code> type.
+ * @param rng The range object or view to convert.
+ * @return A generator yielding elements from <code>rng</code>.
+ */
+template<std::ranges::viewable_range R>
+generator <std::ranges::range_value_t<R>> make_generator(R && rng) {
+    return detail::make_generator_view(std::views::all(std::forward<R>(rng)));
+}
+
+/**
+ * @brief Collects all yielded values from a generator into a <code>std::vector</code>.
+ *
+ * @details
+ * This overload applies to generators that produce values but do not receive input
+ * (<code>U == typed::monostate</code>).
+ * It repeatedly advances the coroutine using <code>next()</code> until completion,
+ * copying each yielded value into a contiguous <code>std::vector</code>.
+ *
+ * <ul>
+ *   <li>Intended for output-only generators.</li>
+ *   <li>Preserves iteration order and copies each yielded element.</li>
+ *   <li>Acts as the most lightweight way to "materialize" a generator sequence.</li>
+ * </ul>
+ *
+ * @tparam T The generator's <strong>yielded value type</strong>.
+ * @param gen The generator instance to collect from.
+ * @return A <code>std::vector</code> containing all yielded elements in order.
+ */
+template<typename T>
+std::vector<T> to_vector(generator <T> &gen) {
+    std::vector<T> result;
+
+    while (gen.next()) {
+        result.push_back(gen.value().value());
     }
 
-    /**
-     * @brief Collects all yielded values from a generator into a <code>std::vector</code>.
-     *
-     * @details
-     * This overload applies to generators that produce values but do not receive input
-     * (<code>U == typed::monostate</code>).
-     * It repeatedly advances the coroutine using <code>next()</code> until completion,
-     * copying each yielded value into a contiguous <code>std::vector</code>.
-     *
-     * <ul>
-     *   <li>Intended for output-only generators.</li>
-     *   <li>Preserves iteration order and copies each yielded element.</li>
-     *   <li>Acts as the most lightweight way to "materialize" a generator sequence.</li>
-     * </ul>
-     *
-     * @tparam T The generator's <strong>yielded value type</strong>.
-     * @param gen The generator instance to collect from.
-     * @return A <code>std::vector</code> containing all yielded elements in order.
-     */
-    template<typename T>
-    std::vector<T> to_vector(generator<T> &gen) {
-        std::vector<T> result;
+    return result;
+}
 
+/**
+ * @brief Collects all yielded values into a <code>std::vector</code> using a fixed input value.
+ *
+ * @details
+ * This overload supports interactive generators that expect an input type
+ * (<code>U != typed::monostate</code>).
+ * It sends the same <strong>input value</strong> at every coroutine step via <code>send()</code>,
+ * producing a deterministic output sequence.
+ *
+ * <ul>
+ *   <li>Each iteration performs <code>next()</code> then <code>send(input_value)</code>.</li>
+ *   <li>Useful for constant-parameter simulations or iterative transforms.</li>
+ *   <li>If the generator terminates early, iteration stops gracefully.</li>
+ * </ul>
+ *
+ * @tparam T The yielded value type.
+ * @tparam U The input type accepted by the generator.
+ * @param gen The generator to consume.
+ * @param input_value The fixed input sent at each step.
+ * @return A <code>std::vector</code> containing all yielded values.
+ */
+template<typename T, typename U>
+std::vector<T> to_vector(generator <T, U> &gen, U input_value) {
+    std::vector<T> result;
+    while (gen.next()) {
+        if (!gen.send(input_value)) break;
+        result.push_back(gen.value().value());
+    }
+    return result;
+}
+
+/**
+ * @brief Collects all yielded values into a <code>std::vector</code> using a sequence of input values.
+ *
+ * @details
+ * This overload supports generators that consume varying inputs.
+ * It sequentially sends each element from <code>inputs</code> to the generator
+ * via <code>send()</code> and accumulates the produced values into a vector.
+ *
+ * <ul>
+ *   <li>Synchronizes one <strong>send()</strong> call per yielded element.</li>
+ *   <li>Terminates when either the input range or generator is exhausted.</li>
+ *   <li>Ensures order-preserving correspondence between inputs and outputs.</li>
+ * </ul>
+ *
+ * <p>
+ * This function formally requires <code>inputs</code> to satisfy
+ * <code>std::ranges::range</code>.
+ * However, any <strong>duck-typed sequence</strong> that conforms to the
+ * <code>jh::sequence</code> concept can be made compatible by wrapping it with
+ * <code>jh::to_range()</code>:
+ * </p>
+ *
+ * @code
+ * auto vec = jh::async::to_vector(gen, jh::to_range(my_sequence));
+ * @endcode
+ *
+ * <p>
+ * This design ensures that legacy containers and lightweight sequence-like types
+ * remain usable in generator pipelines without requiring full <code>std::ranges</code> compliance.
+ * </p>
+ *
+ * @tparam T The generator's output type (<code>co_yield</code> value type).
+ * @tparam R A <code>std::ranges::range</code> of input values sent to the generator.
+ * @param gen The generator to consume.
+ * @param inputs The input range providing values for each step.
+ * @return A <code>std::vector</code> containing all yielded results in sequence.
+ */
+template<typename T, std::ranges::range R>
+std::vector<T> to_vector(generator <T, std::ranges::range_value_t<R>> &gen, const R &inputs) {
+    std::vector<T> result;
+    auto it = std::ranges::begin(inputs);
+    auto end = std::ranges::end(inputs);
+
+    if (it != end) {
+        if (!gen.send(*it)) return result;
         while (gen.next()) {
             result.push_back(gen.value().value());
+            if (++it == end) break;
+            if (!gen.send(*it)) break;
         }
-
-        return result;
     }
 
-    /**
-     * @brief Collects all yielded values into a <code>std::vector</code> using a fixed input value.
-     *
-     * @details
-     * This overload supports interactive generators that expect an input type
-     * (<code>U != typed::monostate</code>).
-     * It sends the same <strong>input value</strong> at every coroutine step via <code>send()</code>,
-     * producing a deterministic output sequence.
-     *
-     * <ul>
-     *   <li>Each iteration performs <code>next()</code> then <code>send(input_value)</code>.</li>
-     *   <li>Useful for constant-parameter simulations or iterative transforms.</li>
-     *   <li>If the generator terminates early, iteration stops gracefully.</li>
-     * </ul>
-     *
-     * @tparam T The yielded value type.
-     * @tparam U The input type accepted by the generator.
-     * @param gen The generator to consume.
-     * @param input_value The fixed input sent at each step.
-     * @return A <code>std::vector</code> containing all yielded values.
-     */
-    template<typename T, typename U>
-    std::vector<T> to_vector(generator<T, U> &gen, U input_value) {
-        std::vector<T> result;
-        while (gen.next()) {
-            if (!gen.send(input_value)) break;
-            result.push_back(gen.value().value());
-        }
-        return result;
+    return result;
+}
+
+/**
+ * @brief Collects all yielded values from a generator into a <code>std::deque</code>.
+ *
+ * @details
+ * This overload applies to generators that produce values but do not receive input
+ * (<code>U == typed::monostate</code>).
+ * It repeatedly advances the coroutine using <code>next()</code> until completion,
+ * appending each yielded element into a <code>std::deque</code>.
+ *
+ * <ul>
+ *   <li>Designed for output-only generators.</li>
+ *   <li>Appends values in yield order; end insertion can invalidate deque iterators.</li>
+ *   <li>Uses the fastest STL <strong>segmented linear container</strong>,
+ *       ideal for frequent <code>push_back()</code> operations.</li>
+ * </ul>
+ *
+ * @tparam T The generator's <strong>yielded value type</strong>.
+ * @param gen The generator instance to collect from.
+ * @return A <code>std::deque</code> containing all yielded elements in order.
+ */
+template<typename T>
+std::deque<T> to_deque(generator <T> &gen) {
+    std::deque<T> result;
+    while (gen.next()) {
+        result.push_back(gen.value().value());
     }
+    return result;
+}
 
-    /**
-     * @brief Collects all yielded values into a <code>std::vector</code> using a sequence of input values.
-     *
-     * @details
-     * This overload supports generators that consume varying inputs.
-     * It sequentially sends each element from <code>inputs</code> to the generator
-     * via <code>send()</code> and accumulates the produced values into a vector.
-     *
-     * <ul>
-     *   <li>Synchronizes one <strong>send()</strong> call per yielded element.</li>
-     *   <li>Terminates when either the input range or generator is exhausted.</li>
-     *   <li>Ensures order-preserving correspondence between inputs and outputs.</li>
-     * </ul>
-     *
-     * <p>
-     * This function formally requires <code>inputs</code> to satisfy
-     * <code>std::ranges::range</code>.
-     * However, any <strong>duck-typed sequence</strong> that conforms to the
-     * <code>jh::sequence</code> concept can be made compatible by wrapping it with
-     * <code>jh::to_range()</code>:
-     * </p>
-     *
-     * @code
-     * auto vec = jh::async::to_vector(gen, jh::to_range(my_sequence));
-     * @endcode
-     *
-     * <p>
-     * This design ensures that legacy containers and lightweight sequence-like types
-     * remain usable in generator pipelines without requiring full <code>std::ranges</code> compliance.
-     * </p>
-     *
-     * @tparam T The generator's output type (<code>co_yield</code> value type).
-     * @tparam R A <code>std::ranges::range</code> of input values sent to the generator.
-     * @param gen The generator to consume.
-     * @param inputs The input range providing values for each step.
-     * @return A <code>std::vector</code> containing all yielded results in sequence.
-     */
-    template<typename T, std::ranges::range R>
-    std::vector<T> to_vector(generator<T, std::ranges::range_value_t<R> > &gen, const R &inputs) {
-        std::vector<T> result;
-        auto it = std::ranges::begin(inputs);
-        auto end = std::ranges::end(inputs);
-
-        if (it != end) {
-            if (!gen.send(*it)) return result;
-            while (gen.next()) {
-                result.push_back(gen.value().value());
-                if (++it == end) break;
-                if (!gen.send(*it)) break;
-            }
-        }
-
-        return result;
+/**
+ * @brief Collects all yielded values into a <code>std::deque</code> using a fixed input value.
+ *
+ * @details
+ * This overload supports interactive generators that expect an input type
+ * (<code>U != typed::monostate</code>).
+ * It sends the same <strong>input value</strong> at every coroutine step via <code>send()</code>,
+ * pushing each yielded element into a <code>std::deque</code>.
+ *
+ * <ul>
+ *   <li>Each iteration performs <code>next()</code> then <code>send(input_value)</code>.</li>
+ *   <li>Efficient for streaming pipelines where append cost must remain amortized O(1).</li>
+ *   <li>End insertion preserves references and pointers to existing elements,
+ *       but can invalidate deque iterators.</li>
+ * </ul>
+ *
+ * @tparam T The yielded value type.
+ * @tparam U The input type accepted by the generator.
+ * @param gen The generator to consume.
+ * @param input_value The fixed input sent at each step.
+ * @return A <code>std::deque</code> containing all yielded values.
+ */
+template<typename T, typename U>
+[[maybe_unused]] std::deque<T> to_deque(generator <T, U> &gen, U input_value) {
+    std::deque<T> result;
+    while (gen.next()) {
+        if (!gen.send(input_value)) break;
+        result.push_back(gen.value().value());
     }
+    return result;
+}
 
-    /**
-     * @brief Collects all yielded values from a generator into a <code>std::deque</code>.
-     *
-     * @details
-     * This overload applies to generators that produce values but do not receive input
-     * (<code>U == typed::monostate</code>).
-     * It repeatedly advances the coroutine using <code>next()</code> until completion,
-     * appending each yielded element into a <code>std::deque</code>.
-     *
-     * <ul>
-     *   <li>Designed for output-only generators.</li>
-     *   <li>Appends values in yield order; end insertion can invalidate deque iterators.</li>
-     *   <li>Uses the fastest STL <strong>segmented linear container</strong>,
-     *       ideal for frequent <code>push_back()</code> operations.</li>
-     * </ul>
-     *
-     * @tparam T The generator's <strong>yielded value type</strong>.
-     * @param gen The generator instance to collect from.
-     * @return A <code>std::deque</code> containing all yielded elements in order.
-     */
-    template<typename T>
-    std::deque<T> to_deque(generator<T> &gen) {
-        std::deque<T> result;
+/**
+ * @brief Collects all yielded values into a <code>std::deque</code> using a sequence of input values.
+ *
+ * @details
+ * This overload supports generators that consume varying inputs.
+ * It sequentially sends each element from <code>inputs</code> to the generator
+ * via <code>send()</code> and appends the produced values into a deque.
+ *
+ * <ul>
+ *   <li>Synchronizes one <strong>send()</strong> per yielded element.</li>
+ *   <li>Terminates when either the input range or generator is exhausted.</li>
+ *   <li>Deque supports dynamic growth; end insertion can invalidate iterators.</li>
+ * </ul>
+ *
+ * <p>
+ * The <code>inputs</code> parameter must satisfy <code>std::ranges::range</code>.
+ * Nevertheless, any <strong>duck-typed sequence</strong> that conforms to
+ * <code>jh::concepts::sequence</code> can be wrapped via <code>jh::to_range()</code>:
+ * </p>
+ *
+ * @code
+ * auto dq = jh::async::to_deque(gen, jh::to_range(my_sequence));
+ * @endcode
+ *
+ * <p>
+ * This allows compatibility with user-defined containers that are not formally
+ * <code>std::ranges::range</code> but still support <code>begin()</code>/<code>end()</code>.
+ * </p>
+ *
+ * @tparam T The generator's output type (<code>co_yield</code> value type).
+ * @tparam R A <code>std::ranges::range</code> of input values sent to the generator.
+ * @param gen The generator to consume.
+ * @param inputs The input range providing values for each step.
+ * @return A <code>std::deque</code> containing all yielded results in sequence.
+ */
+template<typename T, std::ranges::range R>
+[[maybe_unused]] std::deque<T> to_deque(generator <T, std::ranges::range_value_t<R>> &gen, const R &inputs) {
+    std::deque<T> result;
+    auto it = std::ranges::begin(inputs);
+    auto end = std::ranges::end(inputs);
+
+    if (it != end) {
+        if (!gen.send(*it)) return result;
         while (gen.next()) {
             result.push_back(gen.value().value());
+            if (++it == end) break;
+            if (!gen.send(*it)) break;
         }
-        return result;
     }
 
-    /**
-     * @brief Collects all yielded values into a <code>std::deque</code> using a fixed input value.
-     *
-     * @details
-     * This overload supports interactive generators that expect an input type
-     * (<code>U != typed::monostate</code>).
-     * It sends the same <strong>input value</strong> at every coroutine step via <code>send()</code>,
-     * pushing each yielded element into a <code>std::deque</code>.
-     *
-     * <ul>
-     *   <li>Each iteration performs <code>next()</code> then <code>send(input_value)</code>.</li>
-     *   <li>Efficient for streaming pipelines where append cost must remain amortized O(1).</li>
-     *   <li>End insertion preserves references and pointers to existing elements,
-     *       but can invalidate deque iterators.</li>
-     * </ul>
-     *
-     * @tparam T The yielded value type.
-     * @tparam U The input type accepted by the generator.
-     * @param gen The generator to consume.
-     * @param input_value The fixed input sent at each step.
-     * @return A <code>std::deque</code> containing all yielded values.
-     */
-    template<typename T, typename U>
-    [[maybe_unused]] std::deque<T> to_deque(generator<T, U> &gen, U input_value) {
-        std::deque<T> result;
-        while (gen.next()) {
-            if (!gen.send(input_value)) break;
-            result.push_back(gen.value().value());
-        }
-        return result;
+    return result;
+}
+
+
+/**
+ * @brief A range-like wrapper that enables iteration over a generator factory.
+ *
+ * @details
+ * <code>generator_range&lt;T&gt;</code> provides a <b>repeatable</b> and <b>range-compatible</b>
+ * interface for coroutine-based generators.
+ * Instead of storing a single generator instance (which would be consumed after one iteration),
+ * it holds a <strong>factory function</strong> that can produce a fresh
+ * <code>jh::async::generator&lt;T&gt;</code> each time.
+ *
+ * <p>
+ * The factory must have one of the following signatures:
+ * </p>
+ * <ul>
+ *   <li><code>jh::async::generator&lt;T&gt; func()</code></li>
+ *   <li><code>[...]() -&gt; jh::async::generator&lt;T&gt; { ... }</code> (lambda expression)</li>
+ * </ul>
+ *
+ * <p>
+ * This mechanism enforces <strong><code>U == typed::monostate</code></strong>,
+ * meaning the generator cannot depend on external <code>send()</code> input values.
+ * The resulting range can thus be freely iterated and reused.
+ * </p>
+ *
+ * <h4>Key Properties</h4>
+ * <ul>
+ *   <li>Each call to <code>begin()</code> constructs a new generator instance via the stored factory.</li>
+ *   <li>Fully compatible with <code>std::ranges</code> and STL algorithms.</li>
+ *   <li>Usable in <code>for(auto v : range)</code>, <code>std::views::zip(...)</code>, and similar constructs.</li>
+ *   <li>Guarantees value-type semantics &mdash; <code>T</code> must satisfy
+ *       <code>std::copy_constructible&lt;T&gt;</code>.</li>
+ * </ul>
+ *
+ * @note The factory does <strong>not</strong> accept runtime arguments.
+ * It must capture all external state through its closure (via <code>[...]</code> capture).
+ * Passing parameterized generators must be done by creating multiple distinct factories.
+ * Postfix increment returns a detached copy of the previous value. That snapshot
+ * stays readable after the active iterator advances or reaches the end, but it
+ * cannot advance the generator independently.
+ *
+ * @tparam T The yielded value type of the underlying <code>jh::async::generator</code>.
+ *           It must support copy and move construction; assignment is not required.
+ *
+ * @see jh::to_range
+ */
+template<typename T> requires std::copy_constructible<T>
+class generator_range final : std::ranges::view_interface<generator_range<T> > {
+public:
+    using generator_factory_t = std::function<generator<T>()>;
+
+    /// @brief Stores the factory used to create a fresh generator for each traversal.
+    explicit generator_range(generator_factory_t factory)
+            : factory_(std::move(factory)) {
     }
 
-    /**
-     * @brief Collects all yielded values into a <code>std::deque</code> using a sequence of input values.
-     *
-     * @details
-     * This overload supports generators that consume varying inputs.
-     * It sequentially sends each element from <code>inputs</code> to the generator
-     * via <code>send()</code> and appends the produced values into a deque.
-     *
-     * <ul>
-     *   <li>Synchronizes one <strong>send()</strong> per yielded element.</li>
-     *   <li>Terminates when either the input range or generator is exhausted.</li>
-     *   <li>Deque supports dynamic growth; end insertion can invalidate iterators.</li>
-     * </ul>
-     *
-     * <p>
-     * The <code>inputs</code> parameter must satisfy <code>std::ranges::range</code>.
-     * Nevertheless, any <strong>duck-typed sequence</strong> that conforms to
-     * <code>jh::concepts::sequence</code> can be wrapped via <code>jh::to_range()</code>:
-     * </p>
-     *
-     * @code
-     * auto dq = jh::async::to_deque(gen, jh::to_range(my_sequence));
-     * @endcode
-     *
-     * <p>
-     * This allows compatibility with user-defined containers that are not formally
-     * <code>std::ranges::range</code> but still support <code>begin()</code>/<code>end()</code>.
-     * </p>
-     *
-     * @tparam T The generator's output type (<code>co_yield</code> value type).
-     * @tparam R A <code>std::ranges::range</code> of input values sent to the generator.
-     * @param gen The generator to consume.
-     * @param inputs The input range providing values for each step.
-     * @return A <code>std::deque</code> containing all yielded results in sequence.
-     */
-    template<typename T, std::ranges::range R>
-    [[maybe_unused]] std::deque<T> to_deque(generator<T, std::ranges::range_value_t<R> > &gen, const R &inputs) {
-        std::deque<T> result;
-        auto it = std::ranges::begin(inputs);
-        auto end = std::ranges::end(inputs);
-
-        if (it != end) {
-            if (!gen.send(*it)) return result;
-            while (gen.next()) {
-                result.push_back(gen.value().value());
-                if (++it == end) break;
-                if (!gen.send(*it)) break;
-            }
-        }
-
-        return result;
-    }
-
-
-    /**
-     * @brief A range-like wrapper that enables iteration over a generator factory.
-     *
-     * @details
-     * <code>generator_range&lt;T&gt;</code> provides a <b>repeatable</b> and <b>range-compatible</b>
-     * interface for coroutine-based generators.
-     * Instead of storing a single generator instance (which would be consumed after one iteration),
-     * it holds a <strong>factory function</strong> that can produce a fresh
-     * <code>jh::async::generator&lt;T&gt;</code> each time.
-     *
-     * <p>
-     * The factory must have one of the following signatures:
-     * </p>
-     * <ul>
-     *   <li><code>jh::async::generator&lt;T&gt; func()</code></li>
-     *   <li><code>[...]() -&gt; jh::async::generator&lt;T&gt; { ... }</code> (lambda expression)</li>
-     * </ul>
-     *
-     * <p>
-     * This mechanism enforces <strong><code>U == typed::monostate</code></strong>,
-     * meaning the generator cannot depend on external <code>send()</code> input values.
-     * The resulting range can thus be freely iterated and reused.
-     * </p>
-     *
-     * <h4>Key Properties</h4>
-     * <ul>
-     *   <li>Each call to <code>begin()</code> constructs a new generator instance via the stored factory.</li>
-     *   <li>Fully compatible with <code>std::ranges</code> and STL algorithms.</li>
-     *   <li>Usable in <code>for(auto v : range)</code>, <code>std::views::zip(...)</code>, and similar constructs.</li>
-     *   <li>Guarantees value-type semantics &mdash; <code>T</code> must satisfy
-     *       <code>std::copy_constructible&lt;T&gt;</code>.</li>
-     * </ul>
-     *
-     * @note The factory does <strong>not</strong> accept runtime arguments.
-     * It must capture all external state through its closure (via <code>[...]</code> capture).
-     * Passing parameterized generators must be done by creating multiple distinct factories.
-     * Postfix increment returns a detached copy of the previous value. That snapshot
-     * stays readable after the active iterator advances or reaches the end, but it
-     * cannot advance the generator independently.
-     *
-     * @tparam T The yielded value type of the underlying <code>jh::async::generator</code>.
-     *           It must support copy and move construction; assignment is not required.
-     *
-     * @see jh::to_range
-     */
-    template<typename T> requires std::copy_constructible<T>
-    class generator_range final : std::ranges::view_interface<generator_range<T> > {
+    /// @brief Single-pass iterator over a generator created by the range factory.
+    class iterator final {
     public:
-        using generator_factory_t = std::function<generator<T>()>;
+        using value_type = T;
+        using reference = const T &;
+        using pointer = const T *;
+        using iterator_concept = std::input_iterator_tag;
+        using iterator_category [[maybe_unused]] = iterator_concept;
+        using difference_type [[maybe_unused]] = std::ptrdiff_t;
 
-        /// @brief Stores the factory used to create a fresh generator for each traversal.
-        explicit generator_range(generator_factory_t factory)
-                : factory_(std::move(factory)) {
+        /// @brief Default-constructs an <code>iterator</code> in an inactive state.
+        iterator() = default;
+
+        /// @brief Copy construction is disabled to preserve single-pass generator semantics.
+        iterator(const iterator &) = delete;
+
+        /// @brief Copy assignment is disabled because an <code>iterator</code> cannot be duplicated safely.
+        iterator &operator=(const iterator &) = delete;
+
+        /// @brief Move-constructs an <code>iterator</code>, transferring ownership of the underlying generator.
+        iterator(iterator &&) noexcept = default;
+
+        /// @brief Move-assigns an <code>iterator</code>, transferring ownership of the underlying generator.
+        iterator &operator=(iterator &&) noexcept = default;
+
+        /// @brief Creates and primes an iterator from a generator factory.
+        explicit iterator(generator_factory_t factory)
+                : gen_(std::make_unique<generator < T> > (factory())) {
+            ++(*this); // prime
         }
 
-        /// @brief Single-pass iterator over a generator created by the range factory.
-        class iterator final {
-        public:
-            using value_type = T;
-            using reference = const T &;
-            using pointer = const T *;
-            using iterator_concept = std::input_iterator_tag;
-            using iterator_category [[maybe_unused]] = iterator_concept;
-            using difference_type [[maybe_unused]] = std::ptrdiff_t;
-
-            /// @brief Default-constructs an <code>iterator</code> in an inactive state.
-            iterator() = default;
-
-            /// @brief Copy construction is disabled to preserve single-pass generator semantics.
-            iterator(const iterator &) = delete;
-
-            /// @brief Copy assignment is disabled because an <code>iterator</code> cannot be duplicated safely.
-            iterator &operator=(const iterator &) = delete;
-
-            /// @brief Move-constructs an <code>iterator</code>, transferring ownership of the underlying generator.
-            iterator(iterator &&) noexcept = default;
-
-            /// @brief Move-assigns an <code>iterator</code>, transferring ownership of the underlying generator.
-            iterator &operator=(iterator &&) noexcept = default;
-
-            /// @brief Creates and primes an iterator from a generator factory.
-            explicit iterator(generator_factory_t factory)
-                    : gen_(std::make_unique<generator<T> >(factory())) {
-                ++(*this); // prime
-            }
-
-            /**
-             * @brief Advances to the next yielded value or marks the iterator exhausted.
-             * @throws std::logic_error if this is a detached postfix snapshot.
-             */
-            iterator &operator++() {
-                if (!gen_ && current_value_)
-                    throw std::logic_error("Cannot advance a detached generator snapshot");
-                if (gen_) {
-                    if (!gen_->next() || gen_->done()) {
-                        gen_.reset(); // Stop: no more values
+        /**
+         * @brief Advances to the next yielded value or marks the iterator exhausted.
+         * @throws std::logic_error if this is a detached postfix snapshot.
+         */
+        iterator &operator++() {
+            if (!gen_ && current_value_)
+                throw std::logic_error("Cannot advance a detached generator snapshot");
+            if (gen_) {
+                if (!gen_->next() || gen_->done()) {
+                    gen_.reset(); // Stop: no more values
+                    current_value_.reset();
+                } else {
+                    auto value = gen_->value();
+                    if (value) current_value_.emplace(*value);
+                    else {
+                        gen_.reset();
                         current_value_.reset();
-                    } else {
-                        auto value = gen_->value();
-                        if (value) current_value_.emplace(*value);
-                        else {
-                            gen_.reset();
-                            current_value_.reset();
-                        }
                     }
                 }
-                return *this;
             }
-
-            /**
-             * @brief Advances this single-pass iterator and returns its prior value.
-             * @return A detached iterator holding the previous yielded value.
-             * @note The returned iterator is readable but cannot be incremented.
-             * It remains valid independently of subsequent advances of the source iterator.
-             * @throws std::logic_error if this is already a detached postfix snapshot.
-             */
-            iterator operator++(int) {
-                iterator previous;
-                if (current_value_) previous.current_value_.emplace(*current_value_);
-                ++(*this);
-                return previous;
-            }
-
-            /// @brief Returns the current yielded value, throwing at the end.
-            value_type operator*() const {
-                if (!current_value_)
-                    throw std::runtime_error("Dereferencing end iterator");
-                return *current_value_;
-            }
-
-            /**
-             * @brief Returns a pointer to the cached current value.
-             * @return A pointer valid until the iterator advances or is destroyed.
-             * @throws std::runtime_error if the iterator is exhausted.
-             */
-            pointer operator->() const {
-                if (!current_value_)
-                    throw std::runtime_error("Dereferencing end iterator");
-                return std::addressof(*current_value_);
-            }
-
-            /**
-             * @brief Compares active generator identity and detached or exhausted states.
-             * @details An iterator equals itself. Distinct detached snapshots compare unequal,
-             * even when they store equal values. Two exhausted iterators compare equal;
-             * a readable snapshot compares unequal to an exhausted iterator.
-             */
-            friend bool operator==(const iterator &lhs, const iterator &rhs) {
-                if (std::addressof(lhs) == std::addressof(rhs)) return true;
-                if (!lhs.gen_ && !rhs.gen_)
-                    return !lhs.current_value_ && !rhs.current_value_;
-                if (!lhs.gen_ || !rhs.gen_) return false;
-                return lhs.gen_.get() == rhs.gen_.get();
-            }
-
-            /// @brief Reports whether two generator iterators differ.
-            friend bool operator!=(const iterator &lhs, const iterator &rhs) {
-                return !(lhs == rhs); // NOLINT
-            }
-
-            // Support std::default_sentinel_t as the end
-            /**
-             * @brief Checks whether this iterator has reached the default sentinel.
-             * @return True only when it owns no generator and holds no readable snapshot.
-             */
-            friend bool operator==(const iterator &it, std::default_sentinel_t) {
-                return !it.gen_ && !it.current_value_;
-            }
-
-            /// @brief Checks whether the iterator has not reached the default sentinel.
-            friend bool operator!=(const iterator &it, std::default_sentinel_t s) {
-                return !(it == s); // NOLINT
-            }
-
-        private:
-            std::unique_ptr<generator<T> > gen_;
-            std::optional<value_type> current_value_;
-        };
-
-        /// @brief Creates a fresh generator and returns its first iterator.
-        iterator begin() const {
-            return iterator{factory_};
+            return *this;
         }
 
-        /// @brief Returns the default sentinel representing the end of iteration.
-        [[nodiscard]] static std::default_sentinel_t end() noexcept {
-            return {};
+        /**
+         * @brief Advances this single-pass iterator and returns its prior value.
+         * @return A detached iterator holding the previous yielded value.
+         * @note The returned iterator is readable but cannot be incremented.
+         * It remains valid independently of subsequent advances of the source iterator.
+         * @throws std::logic_error if this is already a detached postfix snapshot.
+         */
+        iterator operator++(int) {
+            iterator previous;
+            if (current_value_) previous.current_value_.emplace(*current_value_);
+            ++(*this);
+            return previous;
+        }
+
+        /// @brief Returns the current yielded value, throwing at the end.
+        value_type operator*() const {
+            if (!current_value_)
+                throw std::runtime_error("Dereferencing end iterator");
+            return *current_value_;
+        }
+
+        /**
+         * @brief Returns a pointer to the cached current value.
+         * @return A pointer valid until the iterator advances or is destroyed.
+         * @throws std::runtime_error if the iterator is exhausted.
+         */
+        pointer operator->() const {
+            if (!current_value_)
+                throw std::runtime_error("Dereferencing end iterator");
+            return std::addressof(*current_value_);
+        }
+
+        /**
+         * @brief Compares active generator identity and detached or exhausted states.
+         * @details An iterator equals itself. Distinct detached snapshots compare unequal,
+         * even when they store equal values. Two exhausted iterators compare equal;
+         * a readable snapshot compares unequal to an exhausted iterator.
+         */
+        friend bool operator==(const iterator &lhs, const iterator &rhs) {
+            if (std::addressof(lhs) == std::addressof(rhs)) return true;
+            if (!lhs.gen_ && !rhs.gen_)
+                return !lhs.current_value_ && !rhs.current_value_;
+            if (!lhs.gen_ || !rhs.gen_) return false;
+            return lhs.gen_.get() == rhs.gen_.get();
+        }
+
+        /// @brief Reports whether two generator iterators differ.
+        friend bool operator!=(const iterator &lhs, const iterator &rhs) {
+            return !(lhs == rhs); // NOLINT
+        }
+
+        // Support std::default_sentinel_t as the end
+        /**
+         * @brief Checks whether this iterator has reached the default sentinel.
+         * @return True only when it owns no generator and holds no readable snapshot.
+         */
+        friend bool operator==(const iterator &it, std::default_sentinel_t) {
+            return !it.gen_ && !it.current_value_;
+        }
+
+        /// @brief Checks whether the iterator has not reached the default sentinel.
+        friend bool operator!=(const iterator &it, std::default_sentinel_t s) {
+            return !(it == s); // NOLINT
         }
 
     private:
-        generator_factory_t factory_;
+        std::unique_ptr<generator < T> >
+        gen_;
+        std::optional<value_type> current_value_;
     };
+
+    /// @brief Creates a fresh generator and returns its first iterator.
+    iterator begin() const {
+        return iterator{factory_};
+    }
+
+    /// @brief Returns the default sentinel representing the end of iteration.
+    [[nodiscard]] static std::default_sentinel_t end() noexcept {
+        return {};
+    }
+
+private:
+    generator_factory_t factory_;
+};
+
 } // namespace jh::async
 
 namespace jh {

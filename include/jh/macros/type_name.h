@@ -112,10 +112,16 @@ namespace jh::macro {
         }
 
         const auto from = start + key.size();
-        const auto end = func.rfind(']');
+        auto end = func.rfind(']');
         if (end == std::string_view::npos || end <= from) {
             return "unknown";
         }
+
+#if IS_GCC
+        constexpr std::string_view return_alias = "; std::string_view = ";
+        const auto alias = func.find(return_alias, from);
+        if (alias != std::string_view::npos && alias < end) end = alias;
+#endif // guard: remove GCC's appended return-type alias
 
         return func.substr(from, end - from);
 #else

@@ -23,7 +23,7 @@
  *
  * <p>
  * The <code>jh::ranges::views::flatten</code> adaptor produces a lazy view that
- * inspects each element of a range and, if it models
+ * inspects each element of a viewable range or an adaptable JH sequence and, if it models
  * <code>jh::concepts::tuple_like</code>, wraps it in a
  * <code>jh::meta::flatten_proxy</code>. Non-tuple-like elements are forwarded
  * unchanged.
@@ -53,11 +53,33 @@
 #pragma once
 
 #include <ranges>
+#include <type_traits>
+#include <utility>
+#include "jh/ranges/adapt.h"
 #include "jh/metax/flatten_proxy.h"
 #include "jh/ranges/views/transform.h"
 
 namespace jh::ranges::views {
     namespace detail {
+
+        template<typename R>
+        concept adaptable_flatten_sequence =
+                jh::concepts::sequence<std::remove_cvref_t<R>> &&
+                (std::is_lvalue_reference_v<R> ||
+                 std::is_array_v<std::remove_cvref_t<R>> ||
+                 std::is_constructible_v<
+                         std::remove_cv_t<std::remove_reference_t<R>>, R>) &&
+                (!jh::concepts::detail::is_initializer_list_v<std::remove_cvref_t<R>> ||
+                 std::is_lvalue_reference_v<R>) &&
+                requires {
+                    jh::ranges::adapt(std::declval<R>());
+                    requires std::ranges::viewable_range<
+                            decltype(jh::ranges::adapt(std::declval<R>()))>;
+                };
+
+        template<typename R>
+        concept flatten_source =
+                std::ranges::viewable_range<R> || adaptable_flatten_sequence<R>;
 
         /**
          * @brief Closure enabling pipe syntax for <code>flatten</code>.
@@ -76,11 +98,11 @@ namespace jh::ranges::views {
         struct flatten_closure final {
 
             /**
-             * @brief Applies the flatten adaptor directly to a range.
-             *
-             * @tparam R A type satisfying <code>std::ranges::range</code>.
-             * @param r  The range whose elements are to be flattened.
-             * @return   A transformation view that flattens tuple-like elements lazily.
+             * @brief Applies the flatten adaptor to a viewable range or adaptable sequence.
+             * @tparam R A viewable range or an adaptable JH sequence.
+             * @param r The source whose elements are to be flattened.
+             * @return A transformation view that flattens tuple-like elements lazily.
+             * @note JH sequences are first passed through <code>jh::ranges::adapt</code>.
              *
              * <p><b>Semantics:</b></p>
              * <ul>
@@ -89,11 +111,12 @@ namespace jh::ranges::views {
              *   <li>The adaptor invokes <code>jh::ranges::views::transform</code>,
              *       which automatically selects an appropriate internal implementation
              *       according to the projection's observational nature.</li>
-             *   <li>As <code>flatten</code> is purely observational, no ownership or
-             *       lifetime semantics are altered.</li>
+             *   <li>The projection is observational. Source ownership and lifetime
+             *       follow the native view or <code>jh::ranges::adapt</code> result.</li>
              * </ul>
              */
-            template<std::ranges::range R>
+            template<typename R>
+            requires flatten_source<R>
             constexpr auto operator()(R &&r) const {
                 auto transform_fn = [](auto &&elem) {
                     using T = std::remove_cvref_t<decltype(elem)>;
@@ -103,16 +126,18 @@ namespace jh::ranges::views {
                         return std::forward<decltype(elem)>(elem);
                 };
 
-                return jh::ranges::views::transform(
-                        std::views::all(std::forward<R>(r)),
-                        transform_fn
-                );
+                if constexpr (std::ranges::viewable_range<R>)
+                    return jh::ranges::views::transform(
+                            std::views::all(std::forward<R>(r)), transform_fn);
+                else
+                    return jh::ranges::views::transform(
+                            std::views::all(jh::ranges::adapt(std::forward<R>(r))), transform_fn);
             }
 
             /**
              * @brief Enables pipe syntax for <code>flatten</code>.
              *
-             * @tparam R A type satisfying <code>std::ranges::range</code>.
+             * @tparam R A viewable range or an adaptable JH sequence.
              * @param lhs The range on the left-hand side of the pipe.
              * @param rhs The closure instance representing <code>flatten</code>.
              * @return   The flattened transformation view.
@@ -128,7 +153,8 @@ namespace jh::ranges::views {
              * auto v = jh::ranges::views::flatten(some_range);
              * @endcode
              */
-            template<std::ranges::range R>
+            template<typename R>
+            requires flatten_source<R>
             friend constexpr auto operator|(R &&lhs, const flatten_closure &rhs) {
                 return rhs(std::forward<R>(lhs));
             }
@@ -150,9 +176,9 @@ namespace jh::ranges::views {
          */
         struct flatten_fn final {
             /**
-             * @brief Applies <code>flatten</code> directly to a range.
+             * @brief Applies <code>flatten</code> directly to a viewable range or adaptable sequence.
              *
-             * @tparam R Any <code>std::ranges::viewable_range</code>.
+             * @tparam R A viewable range or a sequence whose adapted result is viewable.
              * @param r  The range to flatten.
              * @return   A lazy transformation view flattening tuple-like elements.
              *
@@ -165,7 +191,8 @@ namespace jh::ranges::views {
              * ensuring correct propagation of the input's reentrancy.
              * </p>
              */
-            template<std::ranges::viewable_range R>
+            template<typename R>
+            requires flatten_source<R>
             constexpr auto operator()(R &&r) const {
                 return flatten_closure{}(std::forward<R>(r));
             }
@@ -216,7 +243,8 @@ namespace jh::ranges::views {
      *       Repeatable results require a repeatable source under the
      *       observational contract; single-pass sources remain single-pass.
      *   </li>
-     *   <li>No ownership or lifetime semantics are altered.</li>
+     *   <li>Source ownership and lifetime follow the native view or
+     *       <code>jh::ranges::adapt</code> result.</li>
      * </ul>
      *
      * @note

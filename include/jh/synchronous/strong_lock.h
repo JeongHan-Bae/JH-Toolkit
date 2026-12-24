@@ -55,6 +55,9 @@ namespace jh::sync {
      * Requires only exclusive locking capability.
      * A sequentially-consistent fence is inserted
      * after acquisition and before release.
+     * The mutex's <code>unlock()</code> must not throw semantically, as required by
+     * <code>jh::concepts::basic_lockable</code>. Its declaration need not use
+     * <code>noexcept</code>; if it throws during destruction, the process terminates.
      */
     template<jh::concepts::basic_lockable Mutex>
     class strong_unique_lock final {
@@ -89,6 +92,9 @@ namespace jh::sync {
      * Requires shared locking capability.
      * A sequentially-consistent fence is inserted
      * after acquisition and before release.
+     * The mutex's <code>unlock_shared()</code> must not throw semantically, as required by
+     * <code>jh::concepts::shared_lockable</code>. Its declaration need not use
+     * <code>noexcept</code>; if it throws during destruction, the process terminates.
      */
     template<jh::concepts::shared_lockable Mutex>
     class strong_shared_lock final {

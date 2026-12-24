@@ -135,7 +135,8 @@ namespace jh::ranges {
 
             /// @brief Creates an iterator bound to this view and a base iterator.
             constexpr iterator(const vis_transform_view *p, base_iterator it)
-                    : current_(it), parent_(p) {}
+            noexcept(std::is_nothrow_move_constructible_v<base_iterator>)
+                    : current_(std::move(it)), parent_(p) {}
 
             /**
              * @brief Apply the transformation function on dereference.
@@ -151,12 +152,25 @@ namespace jh::ranges {
                 return *this;
             }
 
-            /// @brief Advances the underlying iterator and returns the prior iterator.
+            /// @brief Advances the underlying copyable iterator and returns its prior wrapper state.
             constexpr iterator operator++(int)
-            noexcept(noexcept(std::declval<base_iterator &>()++)) requires requires(base_iterator it) { it++; } {
+            noexcept(std::is_nothrow_copy_constructible_v<base_iterator> &&
+                     noexcept(++std::declval<base_iterator &>()))
+            requires std::copy_constructible<base_iterator> &&
+                     requires(base_iterator it) { it++; } {
                 auto tmp = *this;
                 ++current_;
                 return tmp;
+            }
+
+            /// @brief Moves the base postfix result into the prior wrapper state.
+            constexpr iterator operator++(int)
+            noexcept(noexcept(base_iterator(std::declval<base_iterator &>()++)) &&
+                     std::is_nothrow_move_constructible_v<base_iterator>)
+            requires (!std::copy_constructible<base_iterator> &&
+                      requires(base_iterator it) { { it++ } -> std::convertible_to<base_iterator>; }) {
+                base_iterator previous = current_++;
+                return iterator(parent_, std::move(previous));
             }
 
             /// @brief Compares underlying iterator positions for equality.

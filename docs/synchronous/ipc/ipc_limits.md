@@ -116,7 +116,8 @@ Compile-time validation for POSIX-style **relative** paths.
 
 * Length must be in range **[1, 128]**
 * Absolute paths are forbidden (no leading `'/'`)
-* `"./"` segments are forbidden
+* The exact path `"."` is allowed to represent the current directory.
+* Every other path is forbidden from containing a segment equal to `"."`; examples include `"./worker"`, `"a/./worker"`, and `"a/."`.
 * `".."` segments:
 
     * When `JH_INTERPROCESS_ALLOW_PARENT_PATH == 0` (default): **forbidden**

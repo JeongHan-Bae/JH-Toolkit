@@ -96,6 +96,12 @@ The evaluation process follows a **priority chain** — each later step applies 
 In the insertion branch, `collect` calls `reserve()` before inserting when the
 container supports it and the range models `sized_range`.
 
+The insertion path preserves the element category of an lvalue range. For an
+rvalue range, elements are forwarded as rvalues and may be moved from. Tuple
+unpacking viability is checked using the same category as execution: a
+move-only tuple element in an lvalue range is rejected, while an rvalue range
+can move it into the destination.
+
 ---
 
 ## Example

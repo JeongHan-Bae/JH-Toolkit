@@ -86,6 +86,10 @@ If the concept holds:
 * `collect` can materialize `C` directly from `R`.
 * If `C` is closable, construction is handled by `to_adaptor`;
   otherwise, elements are inserted through `collect_adaptor`.
+* Incremental insertion preserves element categories for lvalue ranges and
+  forwards elements of rvalue ranges as rvalues. Tuple-unpack viability follows
+  the same category, so move-only elements are accepted from rvalue ranges and
+  rejected from lvalue ranges when copying is unavailable.
 
 ---
 

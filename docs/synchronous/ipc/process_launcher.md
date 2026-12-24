@@ -206,23 +206,28 @@ Therefore:
 
 ---
 
-## 🔒 Static Security Binding
+## Compile-time Path and Handle Binding
 
 Each `process_launcher<Path, IsBinary>` defines its **own handle type**.
 
 This has important consequences:
 
-* A handle is statically bound to its executable
+* The `Path` template argument and path syntax are fixed and checked at compile time
 * Handles cannot be mixed, reused, or forged
-* Runtime path substitution is impossible
+* `start()` accepts no runtime executable path, so launch arguments cannot select a different path
 
 ### Rationale
 
 This design:
 
-* Preserves compile-time validation guarantees
-* Prevents runtime path injection
-* Eliminates an entire class of security vulnerabilities
+* Preserves compile-time path syntax validation
+* Associates distinct handle types with distinct launcher template arguments
+* Keeps executable path selection out of `start()`'s runtime arguments
+
+The launcher resolves its relative path against the runtime working directory.
+The compile-time template argument does not bind the executable file's identity
+or contents and does not protect against external changes to the working directory
+or filesystem.
 
 A generic, runtime-configurable launcher was **explicitly rejected**.
 
@@ -232,7 +237,7 @@ A generic, runtime-configurable launcher was **explicitly rejected**.
 
 * Launching is **explicit**
 * Lifetime is **strictly owned**
-* Identity is **compile-time**
+* Path syntax is checked at compile time; filesystem resolution happens at runtime
 * No implicit cleanup
 * No runtime polymorphism
 

@@ -58,7 +58,11 @@ namespace jh::concepts {
      * @brief Concept for basic lockable objects.
      *
      * <p>
-     * Requires only <code>lock()</code> and <code>unlock()</code>.
+     * Requires <code>lock()</code> and <code>unlock()</code>. Lock acquisition may throw;
+     * if it throws, no lock is acquired. Unlock must not throw.
+     * The concept does not require the <code>unlock()</code> declaration itself to be
+     * marked <code>noexcept</code>, preserving compatibility with GCC 15's
+     * <code>std::mutex</code> declaration.
      * Equivalent to the minimal requirement of <code>std::mutex</code>.
      * </p>
      *
@@ -130,6 +134,11 @@ namespace jh::concepts {
      * <p>
      * Requires shared locking interface &mdash; <code>lock_shared()</code>,
      * <code>unlock_shared()</code>, and <code>try_lock_shared()</code>.
+     * Lock acquisition may throw; if it throws, no shared lock is acquired.
+     * <code>unlock_shared()</code> must not throw.
+     * The concept does not require the <code>unlock_shared()</code> declaration itself
+     * to be marked <code>noexcept</code>, preserving compatibility with GCC 15's
+     * <code>std::shared_mutex</code> declaration.
      * </p>
      *
      * <b>Examples:</b>

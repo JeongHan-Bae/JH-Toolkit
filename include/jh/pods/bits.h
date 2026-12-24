@@ -39,7 +39,11 @@
 
 #pragma once
 
+#include "jh/detail/checked_arithmetic.h"
+
 #include <cstdint>
+#include <cstddef>
+#include <limits>
 #include <type_traits>
 #include "jh/pods/array.h"
 #include "jh/macros/platform.h"
@@ -133,7 +137,11 @@ namespace jh::pod {
      * @return Corresponding unsigned integer of size N * 8.
      */
     template<std::uint16_t N>
-    requires(is_native_bitflags<N * 8>)
+    requires(jh::detail::multiplication_le(
+                     static_cast<std::size_t>(N), std::size_t{8},
+                     std::numeric_limits<std::size_t>::max(),
+                     static_cast<std::size_t>(std::numeric_limits<std::uint16_t>::max())) &&
+             is_native_bitflags<N * 8>)
     [[nodiscard]] constexpr auto bytes_to_uint(const array<std::uint8_t, N> &arr) noexcept {
         if constexpr (N == 1) {
             return static_cast<std::uint8_t>(arr[0]);
@@ -187,7 +195,8 @@ namespace jh::pod {
         struct bitflags_uint {
             T bits;
 
-            static constexpr std::uint16_t size() noexcept {
+            /// @brief Returns the number of bits represented by this native storage.
+            static constexpr std::size_t size() noexcept {
                 if constexpr (std::is_same_v<T, std::uint8_t>) return 8;
                 if constexpr (std::is_same_v<T, std::uint16_t>) return 16;
                 if constexpr (std::is_same_v<T, std::uint32_t>) return 32;
@@ -262,10 +271,17 @@ namespace jh::pod {
         };
 
         template<std::uint16_t NUM_BYTES>
+        requires(jh::detail::multiplication_le(
+                static_cast<std::size_t>(NUM_BYTES), std::size_t{8},
+                std::numeric_limits<std::size_t>::max(),
+                std::numeric_limits<std::size_t>::max()))
         struct bitflags_bytes {
             std::uint8_t data[NUM_BYTES];
 
-            static constexpr std::uint16_t size() noexcept { return NUM_BYTES * 8; }
+            /// @brief Returns the number of bits represented by this byte storage.
+            static constexpr std::size_t size() noexcept {
+                return static_cast<std::size_t>(NUM_BYTES) * std::size_t{8};
+            }
 
             constexpr void clear() noexcept {
                 *this = bitflags_bytes{}; // better than resetting with a for-loop
@@ -394,7 +410,7 @@ namespace jh::pod {
      *
      * @warning This structure is low-level. All operations assume caller correctness.
      */
-    template<std::uint16_t N> requires (N % 8 == 0 && N <= 8 * max_pod_bitflags_bytes)
+    template<std::uint16_t N> requires (N > 0 && N % 8 == 0 && N <= 8 * max_pod_bitflags_bytes)
     struct bitflags final : detail::bitflags_bytes<N / 8> {
     }; ///< @brief Generic fallback specialization for non-native sizes (e.g. 24, 120 bits, etc).
 

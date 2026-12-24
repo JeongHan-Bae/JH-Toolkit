@@ -129,10 +129,13 @@
 #endif // guard: default process-mutex sharing policy
 
 #include "jh/metax/t_str.h"
+#include "jh/detail/checked_arithmetic.h"
 #include "jh/macros/platform.h"
 #include "jh/synchronous/ipc/ipc_limits.h"
 
 #include <algorithm>  // for std::min
+#include <cmath>
+#include <limits>
 #include <string>
 #include <stdexcept>
 #include <chrono>
@@ -324,6 +327,9 @@ namespace jh::sync::ipc {
          * On pure POSIX systems without the extension (e.g. Darwin, BSD), timed waiting is emulated with
          * <strong>sem_trywait + exponential backoff sleep</strong>, which approximates the same semantics
          * while avoiding busy spinning.
+         * Nonpositive durations and NaN make one immediate <code>try_lock()</code> attempt.
+         * Positive durations that exceed the platform's representable wait are capped before conversion;
+         * this includes positive infinity.
          *
          * @tparam Rep Representation type of duration.
          * @tparam Period Period type of duration.
@@ -335,17 +341,91 @@ namespace jh::sync::ipc {
          */
         template<typename Rep, typename Period>
         bool try_lock_for(const std::chrono::duration<Rep, Period> &d) {
-            if (d <= d.zero()) return try_lock();
+            const long double requested_seconds = std::chrono::duration<long double>{d}.count();
+            if (!(requested_seconds > 0.0L)) return try_lock();
 #if IS_WINDOWS
-            constexpr auto max_ms = std::chrono::milliseconds{0xFFFFFFFEu};
-            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(d);
-            if (ms > max_ms) ms = max_ms;
-            DWORD r = WaitForSingleObject(handle_, static_cast<DWORD>(ms.count()));
+            constexpr DWORD max_timeout_ms = 0xFFFFFFFEu;
+            constexpr long double max_timeout_seconds =
+                    static_cast<long double>(max_timeout_ms) / 1000.0L;
+            const bool representable = jh::detail::addition_le(
+                    0.0L, requested_seconds, std::numeric_limits<long double>::max(),
+                    max_timeout_seconds);
+            DWORD timeout_ms = max_timeout_ms;
+            if (representable) {
+                const long double rounded_ms = std::ceil(requested_seconds * 1000.0L);
+                if (rounded_ms < static_cast<long double>(max_timeout_ms))
+                    timeout_ms = static_cast<DWORD>(std::max(1.0L, rounded_ms));
+            }
+            DWORD r = WaitForSingleObject(handle_, timeout_ms);
             if (r == WAIT_OBJECT_0) return true;
             if (r == WAIT_TIMEOUT)  return false;
             throw std::runtime_error("WaitForSingleObject(ms) failed for " + std::string{name()});
+#elif HAS_POSIX_1B
+            using system_clock = std::chrono::system_clock;
+            const long double now_seconds =
+                    std::chrono::duration<long double>{system_clock::now().time_since_epoch()}.count();
+            const long double system_max_seconds =
+                    std::chrono::duration<long double>{system_clock::time_point::max().time_since_epoch()}.count();
+            const long double time_t_max_seconds =
+                    static_cast<long double>(std::numeric_limits<time_t>::max());
+            const long double max_deadline_seconds = std::min(system_max_seconds, time_t_max_seconds);
+            if (!(max_deadline_seconds > now_seconds)) return try_lock();
+
+            const bool representable = jh::detail::addition_le(
+                    now_seconds, requested_seconds, std::numeric_limits<long double>::max(),
+                    max_deadline_seconds);
+            const long double deadline_seconds = representable
+                    ? now_seconds + requested_seconds
+                    : max_deadline_seconds;
+
+            timespec ts{};
+            const long double whole_seconds = std::floor(deadline_seconds);
+            const long double time_t_min_seconds =
+                    static_cast<long double>(std::numeric_limits<time_t>::lowest());
+            if (whole_seconds < time_t_min_seconds) {
+                ts.tv_sec = std::numeric_limits<time_t>::lowest();
+            } else if (whole_seconds >= time_t_max_seconds) {
+                ts.tv_sec = std::numeric_limits<time_t>::max();
+            } else {
+                ts.tv_sec = static_cast<time_t>(whole_seconds);
+                long double nanoseconds = std::ceil((deadline_seconds - whole_seconds) * 1'000'000'000.0L);
+                if (nanoseconds >= 1'000'000'000.0L) {
+                    if (ts.tv_sec < std::numeric_limits<time_t>::max()) {
+                        ++ts.tv_sec;
+                        nanoseconds = 0.0L;
+                    } else {
+                        nanoseconds = 999'999'999.0L;
+                    }
+                }
+                ts.tv_nsec = static_cast<long>(nanoseconds);
+            }
+
+            if (sem_timedwait(sem_, &ts) == 0) return true;
+            if (errno == ETIMEDOUT) return false;
+            throw std::runtime_error("sem_timedwait failed for " + std::string{name()});
 #else
-            return try_lock_until(std::chrono::system_clock::now() + d);
+            using clock = std::chrono::steady_clock;
+            const long double now_seconds =
+                    std::chrono::duration<long double>{clock::now().time_since_epoch()}.count();
+            const long double clock_max_seconds =
+                    std::chrono::duration<long double>{clock::time_point::max().time_since_epoch()}.count();
+            if (!(clock_max_seconds > now_seconds)) return try_lock();
+            const bool representable = jh::detail::addition_le(
+                    now_seconds, requested_seconds, std::numeric_limits<long double>::max(),
+                    clock_max_seconds);
+            const long double deadline_seconds = representable
+                    ? now_seconds + requested_seconds
+                    : clock_max_seconds;
+            auto backoff = std::chrono::microseconds(100);
+            while (std::chrono::duration<long double>{clock::now().time_since_epoch()}.count() < deadline_seconds) {
+                if (sem_trywait(sem_) == 0) return true;
+                if (errno != EAGAIN)
+                    throw std::runtime_error("sem_trywait failed for " + std::string{name()});
+                std::this_thread::sleep_for(backoff);
+                backoff = std::min(backoff * 2,
+                        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::milliseconds(5)));
+            }
+            return false;
 #endif // branches: Windows and POSIX semaphore implementations
         }
 
@@ -359,6 +439,8 @@ namespace jh::sync::ipc {
          * Pure POSIX systems without the extension (e.g. Darwin, BSD) emulate timed waiting
          * via <strong>sem_trywait + exponential backoff sleep</strong>, preserving observable
          * semantics (success/timeout) without excessive CPU usage.
+         * Expired deadlines and NaN time points make one immediate <code>try_lock()</code> attempt.
+         * Far-future deadlines are capped to the platform's representable wait before conversion.
          *
          * @tparam Clock Clock type.
          * @tparam Duration Duration type.
@@ -370,37 +452,12 @@ namespace jh::sync::ipc {
          */
         template<typename Clock, typename Duration>
         bool try_lock_until(const std::chrono::time_point<Clock, Duration> &tp) {
-            if (tp <= Clock::now()) return try_lock();
-#if IS_WINDOWS
-            auto rel = tp - Clock::now();
-            return try_lock_for(rel);
-#elif HAS_POSIX_1B
-            auto sys_tp = time_point_cast<std::chrono::system_clock::duration>(
-                tp - Clock::now() + std::chrono::system_clock::now()
-            );
-            auto secs = time_point_cast<std::chrono::seconds>(sys_tp);
-            auto nsec = std::chrono::duration_cast<std::chrono::nanoseconds>(sys_tp - secs);
-
-            timespec ts{};
-            ts.tv_sec  = static_cast<time_t>(secs.time_since_epoch().count());
-            ts.tv_nsec = static_cast<long>(nsec.count());
-
-            if (sem_timedwait(sem_, &ts) == 0) return true;
-            if (errno == ETIMEDOUT) return false;
-            throw std::runtime_error("sem_timedwait failed for " + std::string{name()});
-#else
-            auto backoff = std::chrono::microseconds(100);;
-            while (Clock::now() < tp) {
-                if (sem_trywait(sem_) == 0) return true;
-                if (errno != EAGAIN) {
-                    throw std::runtime_error("sem_trywait failed for " + std::string{name()});
-                }
-                std::this_thread::sleep_for(backoff);
-                backoff = std::min(backoff * 2,
-                                   std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::milliseconds(5)));
-            }
-            return false;
-#endif // branches: Windows timed wait, POSIX timed wait, and polling fallback
+            const long double deadline_seconds =
+                    std::chrono::duration<long double>{tp.time_since_epoch()}.count();
+            const long double now_seconds =
+                    std::chrono::duration<long double>{Clock::now().time_since_epoch()}.count();
+            if (!(deadline_seconds > now_seconds)) return try_lock();
+            return try_lock_for(std::chrono::duration<long double>{deadline_seconds - now_seconds});
         }
 
         /**

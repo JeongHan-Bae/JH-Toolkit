@@ -139,6 +139,11 @@ This enforces:
 | `void notify_all()`           | Broadcast approximation (Windows).                          |
 | `static void unlink()`        | Removes backing resources (POSIX only, `HighPriv == true`). |
 
+Windows deadlines longer than one Win32 timeout are handled in successive wait
+chunks; a chunk timeout does not end the absolute wait while its deadline remains
+in the future. POSIX deadline conversion is bounded to the representable
+`system_clock` and `time_t` range.
+
 The semantic contract mirrors `std::condition_variable`, adjusted for IPC constraints.
 Use a predicate wait when a notification means that shared state may have
 changed. On POSIX, the predicate is checked under the condition mutex and the

@@ -128,6 +128,9 @@ namespace jh::serio {
          * @note
          * <ul>
          *   <li>The returned view is <strong>non-owning</strong> and bound to <code>output_buffer</code>.</li>
+         *   <li>It remains valid only while <code>output_buffer</code> lives and its storage is not invalidated.
+         *       Moving or destroying the buffer invalidates the view; storage-reallocating or replacing operations
+         *       may invalidate it as well.</li>
          *   <li>The view represents a contiguous, POD-safe region of memory and provides
          *       access utilities for direct reinterpretation, inspection, and hashing.</li>
          *   <li><strong>Available operations in <code>bytes_view</code>:</strong></li>
@@ -157,6 +160,9 @@ namespace jh::serio {
          * @note
          * <ul>
          *   <li>The returned view is <strong>non-owning</strong> and bound to <code>output_buffer</code>.</li>
+         *   <li>It remains valid only while <code>output_buffer</code> lives and its storage is not invalidated.
+         *       Moving or destroying the buffer invalidates the view; storage-reallocating or replacing operations
+         *       may invalidate it as well.</li>
          *   <li>The view represents a lightweight, read-only window over the decoded text.</li>
          *   <li><strong>Available operations in <code>string_view</code>:</strong></li>
          *   <ul>
@@ -233,6 +239,9 @@ namespace jh::serio {
          * @note
          * <ul>
          *   <li>The returned view is <strong>non-owning</strong> and bound to <code>output_buffer</code>.</li>
+         *   <li>It remains valid only while <code>output_buffer</code> lives and its storage is not invalidated.
+         *       Moving or destroying the buffer invalidates the view; storage-reallocating or replacing operations
+         *       may invalidate it as well.</li>
          *   <li>The view represents a contiguous, POD-safe region of memory and provides
          *       access utilities for direct reinterpretation, inspection, and hashing.</li>
          *   <li><strong>Available operations in <code>bytes_view</code>:</strong></li>
@@ -262,6 +271,9 @@ namespace jh::serio {
          * @note
          * <ul>
          *   <li>The returned view is <strong>non-owning</strong> and bound to <code>output_buffer</code>.</li>
+         *   <li>It remains valid only while <code>output_buffer</code> lives and its storage is not invalidated.
+         *       Moving or destroying the buffer invalidates the view; storage-reallocating or replacing operations
+         *       may invalidate it as well.</li>
          *   <li>The view represents a lightweight, read-only window over the decoded text.</li>
          *   <li><strong>Available operations in <code>string_view</code>:</strong></li>
          *   <ul>

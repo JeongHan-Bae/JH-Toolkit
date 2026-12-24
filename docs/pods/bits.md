@@ -31,13 +31,13 @@ with constexpr-friendly operations and explicit byte conversion helpers.
 
 ```cpp
 template<std::uint16_t N>
-requires (N % 8 == 0 && N <= 8 * 4096)
+requires (N > 0 && N % 8 == 0 && N <= 8 * 4096)
 struct bitflags;
 ```
 
 | Parameter | Description                                                       |
 |-----------|-------------------------------------------------------------------|
-| `N`       | Number of bits. Must be a multiple of 8 and ≤ 32,768 bits (4 KB). |
+| `N`       | Number of bits. Must be positive, a multiple of 8, and ≤ 32,768 bits (4 KB). |
 
 ### Internal storage model
 

@@ -86,6 +86,7 @@
 #include <memory>
 #include <vector>
 #include <type_traits>
+#include <utility>
 #include "jh/conceptual/container_traits.h"
 
 /**
@@ -102,6 +103,13 @@
 
 
 namespace jh::sync {
+    namespace detail {
+        template<typename Allocator, typename T>
+        concept nothrow_allocator_default_constructible = requires(Allocator &alloc, T *object) {
+            { std::allocator_traits<Allocator>::construct(alloc, object) } noexcept;
+        };
+    } // namespace detail
+
     /**
      * @brief Growable, block-allocated container for control-only types (e.g., mutexes, atomics).
      * @tparam T Type to store (must be default-constructible and non-reallocable).
@@ -130,15 +138,23 @@ namespace jh::sync {
 
     private:
         using traits = std::allocator_traits<allocator_type>;
+        static constexpr bool nothrow_block_construction =
+                detail::nothrow_allocator_default_constructible<allocator_type, T>;
 
         /// @brief Custom deleter that destroys and deallocates entire blocks.
         struct block_deleter final {
             mutable allocator_type alloc;
+            std::size_t constructed = 0;
 
             void operator()(T *p) const noexcept {
                 if (p) {
-                    for (size_t i = 0; i < BLOCK_SIZE; ++i)
-                        traits::destroy(alloc, p + i);
+                    if constexpr (nothrow_block_construction) {
+                        for (std::size_t i = 0; i < BLOCK_SIZE; ++i)
+                            traits::destroy(alloc, p + i);
+                    } else {
+                        for (std::size_t i = 0; i < constructed; ++i)
+                            traits::destroy(alloc, p + i);
+                    }
                     traits::deallocate(alloc, p, BLOCK_SIZE);
                 }
             }
@@ -146,6 +162,15 @@ namespace jh::sync {
 
         /// @brief Unique pointer to a block of T with bound deleter.
         using block_ptr = std::unique_ptr<T[], block_deleter>;
+
+        static void construct_block(block_ptr &block) noexcept(nothrow_block_construction) {
+            auto &deleter = block.get_deleter();
+            for (std::size_t i = 0; i < BLOCK_SIZE; ++i) {
+                traits::construct(deleter.alloc, block.get() + i);
+                if constexpr (!nothrow_block_construction)
+                    ++deleter.constructed;
+            }
+        }
 
         allocator_type alloc;
         std::vector<block_ptr> blocks;
@@ -331,6 +356,8 @@ namespace jh::sync {
          * @details
          * This method constructs a new element in-place at the logical end of the buffer.
          * If the current block is full, a new block is allocated and all its elements are default-constructed.
+         * If allocation or construction of a new block throws, the exception propagates and any
+         * elements already constructed in that block are destroyed.
          * <ul>
          *   <li>Elements are constructed using <code>allocator_traits::construct</code>.</li>
          *   <li>New memory is allocated in chunks of <code>BLOCK_SIZE</code> elements.</li>
@@ -354,14 +381,18 @@ namespace jh::sync {
          * @note This function always performs default-construction only.
          *       Argument forwarding is not supported.
          */
-        T &emplace_back() {
+        T &emplace_back() noexcept(
+                nothrow_block_construction
+                && noexcept(traits::allocate(std::declval<allocator_type &>(), BLOCK_SIZE))
+                && noexcept(block_ptr(
+                        std::declval<T *>(), block_deleter{std::declval<allocator_type &>()}))
+                && noexcept(std::declval<std::vector<block_ptr> &>().emplace_back(std::declval<block_ptr>()))) {
             std::size_t offset = total % BLOCK_SIZE;
 
             if (offset == 0) {
                 T *raw = traits::allocate(alloc, BLOCK_SIZE);
                 block_ptr blk(raw, block_deleter{alloc});
-                for (size_t i = 0; i < BLOCK_SIZE; ++i)
-                    traits::construct(alloc, raw + i);
+                construct_block(blk);
                 blocks.emplace_back(std::move(blk));
             }
 
@@ -579,7 +610,7 @@ namespace jh::sync {
          */
         void construct_n(std::size_t n) {
             reserve(n);
-            for (; total < n; ++total) {
+            while (total < n) {
                 emplace_back();
             }
         }

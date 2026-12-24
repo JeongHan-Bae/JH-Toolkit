@@ -136,18 +136,19 @@ namespace jh::serio::uri {
      * </p>
      *
      * <p>
-     * The input is validated to ensure that all percent-encoded
-     * sequences are syntactically correct and unescaped bytes are permitted
-     * URI characters. Percent-encoded bytes may decode to arbitrary values,
-     * including control bytes and non-UTF-8 data.
+     * The input is validated to ensure that all percent-encoded sequences are
+     * syntactically correct. Raw bytes may be RFC 3986 unreserved or reserved
+     * ASCII characters; raw spaces, controls, and non-ASCII bytes are rejected.
+     * Percent-encoded bytes may decode to arbitrary values, including control
+     * bytes and non-UTF-8 data.
      * </p>
      *
      * @param input Percent-encoded URI string.
      * @return Decoded URI string.
      *
      * @throw std::runtime_error
-     * Thrown if the input contains malformed percent-encoding or a forbidden
-     * unescaped byte.
+     * Thrown if the input contains malformed percent-encoding or a raw byte
+     * outside the RFC 3986 URI component character sets.
      */
     [[nodiscard]] std::string decode(const std::string_view &input);
 

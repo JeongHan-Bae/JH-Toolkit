@@ -18,6 +18,11 @@
 
 `jh::conc::occ_box<T>` is a **single-value container implementing Optimistic Concurrency Control (OCC)**.
 
+```cpp
+template<typename T, bool MultiCommit = JH_OCC_ENABLE_MULTI_COMMIT>
+class occ_box;
+```
+
 It provides:
 
 * **atomic snapshot-based reads**
@@ -346,8 +351,13 @@ These constraints are **not cosmetic** — they encode the OCC model directly in
 
 ## 🔁 Multi-box Transactions — `apply_to`
 
-When `JH_OCC_ENABLE_MULTI_COMMIT == 1` (default),
-`occ_box` supports **atomic multi-box updates** via:
+`occ_box<T>` defaults to `occ_box<T, JH_OCC_ENABLE_MULTI_COMMIT>`. The macro
+selects the default template argument in each translation unit; the class
+template definition itself is independent of the macro. Explicit
+`occ_box<T, true>` and `occ_box<T, false>` specializations can coexist.
+
+`apply_to` supports **atomic multi-box updates** when every box has
+`MultiCommit == true`:
 
 ```cpp
 bool apply_to(
@@ -358,15 +368,21 @@ bool apply_to(
 
 > **Note**
 >
-> `JH_OCC_ENABLE_MULTI_COMMIT` is a **compile-time configuration macro**.
+> `JH_OCC_ENABLE_MULTI_COMMIT` selects the default `MultiCommit` template
+> argument. It is a compile-time configuration macro.
 >
 > It can be overridden by:
 >
 > * defining it **before including** `<jh/concurrent/occ_box.h>`, or
-> * passing `-DJH_OCC_ENABLE_MULTI_COMMIT=0` to the compiler
+> * passing `-DJH_OCC_ENABLE_MULTI_COMMIT=0` to a translation unit's compiler command
 >
-> When set to `0`, **multi-box transactions are completely disabled** and
-> `apply_to` is not available.
+> When set to `0`, `occ_box<T>` means `occ_box<T, false>` and `apply_to` is
+> unavailable for that specialization. Explicit `occ_box<T, true>` remains
+> available in the same translation unit.
+
+Boxes with different `MultiCommit` values cannot be mixed in an `apply_to`
+call. All boxes in one call must use `MultiCommit == true`. The value-based and
+`shared_ptr`-based operation styles also cannot be mixed in one call.
 
 ### Signature Constraints (Strict)
 

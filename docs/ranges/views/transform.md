@@ -52,7 +52,7 @@ inline constexpr detail::transform_fn transform{};
 1. **Direct form**
 
    ```cpp
-   template <std::ranges::range R, typename F>
+   template <typename R, typename F>
    constexpr auto transform(R&& range, F&& func);
    ```
 
@@ -75,7 +75,13 @@ auto v2 = r | jh::ranges::views::transform(f);
 ## 🔹 Description
 
 `transform()` applies a callable `f` to each element of range `r`
-and returns a view determined by semantic dispatch:
+and returns a view determined by semantic dispatch. It accepts a native
+`std::ranges::viewable_range` or a JH sequence that
+`jh::ranges::adapt()` can convert to a viewable range; direct and pipe forms
+use the same boundary. An input that cannot safely be adapted to a viewable
+range is rejected by the call constraints.
+
+The source is normalized to a view before semantic dispatch:
 
 * If `vis_function_for<F, R>` is satisfied, it delegates to
   [`jh::ranges::views::vis_transform`](vis_transform.md).

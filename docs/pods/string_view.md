@@ -395,6 +395,7 @@ Behavior:
 * always null-terminates
 * returns `invalid_buffer` if the output pointer is null or capacity is zero
 * returns `null_data` for a non-empty view with a null source pointer
+* for a non-empty view, the source bytes must not overlap the output bytes written, including the null terminator; overlap is undefined behavior and is not checked
 
 ⚠️ Intended only for debug or legacy interop.
 

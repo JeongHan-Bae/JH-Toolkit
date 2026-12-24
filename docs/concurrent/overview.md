@@ -21,7 +21,7 @@ callers think in terms of resources (objects, keys, handles) rather than mutexes
 
 | Helper                                                | Role                                                                                            |
 |-------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| `occ_box<T>`                                          | OCC-wrapped mutable state with atomic snapshot readers and copy-and-replace commits.           |
+| `occ_box<T, MultiCommit>`                             | OCC-wrapped mutable state with atomic snapshot readers and copy-and-replace commits.           |
 | `flat_pool<Key, Value>` / `resource_pool<Key, Value>` | Contiguous key-driven pool for copyable/movable entries, exposing reference-counted handles.    |
 | `pointer_pool<T>` / `observe_pool<T>`                 | Pools with their own handles for pointer-stable, immutable data; the latter auto-selects hash/equality. |
 
@@ -34,7 +34,7 @@ pools, include `<jh/pool>` so that `jh::observe_pool`/`jh::resource_pool` sit di
 
 | Component                                              | Header                            | Status   | Description                                                                                          |
 |--------------------------------------------------------|-----------------------------------|----------|------------------------------------------------------------------------------------------------------|
-| [`occ_box<T>`](occ_box.md)                             | `<jh/concurrent/occ_box.h>`       | ✅ Stable | OCC container with optimistic reads, copy-on-write writes, and optional multi-box transactions.      |
+| [`occ_box<T, MultiCommit>`](occ_box.md)                | `<jh/concurrent/occ_box.h>`       | ✅ Stable | OCC container with optimistic reads, copy-on-write writes, and policy-selected multi-box transactions. |
 | [`flat_pool<Key, Value>`](flat_pool.md)                | `<jh/concurrent/flat_pool.h>`     | ✅ Stable | Key-based, contiguous pool exposing reference-counted handles, validator guards, and health metrics. A final template parameter selects the RW mutex. |
 | [`pointer_pool<T, Hash, Eq>`](pointer_pool.md)         | `<jh/concurrent/pointer_pool.h>`  | ✅ Stable | Sorted, reusable hash slots for immovable heap objects; its handle and index use the selected RW mutex. |
 | [`observe_pool<T>`](observe_pool.md)                   | `<jh/concurrent/observe_pool.h>`  | ✅ Stable | Duck-typed alias of `pointer_pool` with an optional RW mutex parameter. |
@@ -51,7 +51,8 @@ pools, include `<jh/pool>` so that `jh::observe_pool`/`jh::resource_pool` sit di
 * **Caveat:** when `jh::hash<T>` cannot be deduced (e.g., types inside `std` such as `std::variant` that forbid
   registering `std::hash`, ADL `hash`, or member `hash()`), instantiate the raw `jh::conc::*_pool` template with
   explicit `Hash`/`Eq` functors, because the auto-deduction path has no hook into closed namespaces.
-* **Multi-commit:** `occ_box` optionally enables multi-box transactions via `JH_OCC_ENABLE_MULTI_COMMIT` (default `1`);
+* **Multi-commit:** `occ_box<T, bool MultiCommit>` selects multi-box transactions per specialization;
+  `JH_OCC_ENABLE_MULTI_COMMIT` supplies the default template argument (`1` by default);
   participating boxes reserve commit gates while the transaction validates and publishes its states.
 
 ---

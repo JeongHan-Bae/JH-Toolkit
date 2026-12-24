@@ -123,6 +123,9 @@ current step text. Copy it into `std::string` for use after the feature run.
 Within one `StepDefinition`, each `StepKind` and expression pair must be unique; a duplicate fails compilation. A
 DataTable binding takes `const DataTable&`, optionally followed by `StepContext&`. A table mismatch records a step
 failure in `RunResult` before callable invocation. Each `StepDefinition` is checked for the feature run that uses it.
+`DataTableRow::at()` returns a borrowed `string_view`; `cells()`, `keys()`, and `rows()` return borrowed spans.
+Use them during the step call. They become invalid when their row/table owner is destroyed or moved, or when the
+backing storage is invalidated; copy values that must outlive that owner.
 
 Calls to `run<Definition>(feature)` and `run_file<Definition>(path)` default-construct each scenario's step object. Here
 is a basic definition for the user feature:

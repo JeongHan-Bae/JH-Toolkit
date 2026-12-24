@@ -71,10 +71,10 @@ seq | jh::ranges::views::enumerate(5)
 `enumerate()` constructs a **lazy zipped range** by pairing
 an arithmetic index view with the given sequence.
 
-Internally, it combines:
+Internally, it combines a checked index view:
 
 ```cpp
-std::views::iota(static_cast<diff_t>(start))
+static_cast<diff_t>(start) + offset
 ```
 
 with the input range using `jh::ranges::views::zip`.  
@@ -85,7 +85,10 @@ jh::concepts::sequence_difference_t<std::remove_cvref_t<Seq>>
 ```
 
 The function supports any `start` value that can be `static_cast`
-to `diff_t`. Invalid casts result in ill-formed code at compile time.
+to `diff_t`. Invalid casts result in ill-formed code at compile time. The maximum
+`diff_t` index is valid. If iteration requests another element after that index,
+dereferencing that element throws `std::overflow_error` before an overflowing
+addition is evaluated.
 
 ---
 
@@ -93,7 +96,7 @@ to `diff_t`. Invalid casts result in ill-formed code at compile time.
 
 | Aspect                  | Description                                                               |
 |-------------------------|---------------------------------------------------------------------------|
-| **Index generation**    | Uses `std::views::iota(start)` to generate an index sequence.             |
+| **Index generation**    | Generates checked indices; requesting an index beyond `diff_t` maximum throws `std::overflow_error`. |
 | **Type deduction**      | Index type deduced via `jh::concepts::sequence_difference_t<Seq>`.        |
 | **Input handling**      | Lvalue inputs are borrowed and rvalue inputs are owned through `zip`.     |
 | **Element access**      | Yields an index value and source element access through Zip's proxy.     |

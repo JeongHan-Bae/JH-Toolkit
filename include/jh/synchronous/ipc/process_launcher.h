@@ -160,23 +160,24 @@
  *     </ul>
  *   </li>
  *   <li>Each <code>process_launcher&lt;Path, IsBinary&gt;</code> has its own
- *       nested handle type, <strong>bound to its executable at compile time</strong>.</li>
- *   <li>This binding is a deliberate design for both type safety and security:
+ *       nested handle type associated with that launcher specialization.</li>
+ *   <li>The launcher path is a compile-time template argument and <code>start()</code>
+ *       accepts no runtime executable path. This prevents callers from selecting a
+ *       different path through the launch call and keeps path syntax validation static.</li>
+ *   <li>The path is still resolved relative to the runtime working directory. This
+ *       API does not bind filesystem identity or protect against external file replacement.</li>
+ *   <li>This type-level binding provides:
  *     <ul>
- *       <li>Prevents handle reuse or hijacking across launchers.</li>
- *       <li>Disallows runtime path injection or substitution attacks.</li>
- *       <li>Guarantees the executable path is compile-time verified.</li>
+ *       <li>Distinct handle types for distinct launcher template arguments.</li>
+ *       <li>Compile-time validation of the path's syntax and configured policy.</li>
  *     </ul>
  *   </li>
  *   <li>A unified generic handle is intentionally avoided because it would:
  *     <ul>
  *       <li>Break compile-time validation guarantees,</li>
- *       <li>Enable runtime path injection,</li>
- *       <li>And expand the attack surface for untrusted binaries.</li>
+ *       <li>Allow the executable path to be selected dynamically through the API.</li>
  *     </ul>
  *   </li>
- *   <li>By keeping the handle type bound to its launcher, the system enforces
- *       a static trust boundary: only pre-validated, known executables can run.</li>
  * </ul>
  */
 
@@ -205,6 +206,7 @@
 #if IS_WINDOWS
 #include <windows.h>  // STARTUPINFO, PROCESS_INFORMATION, CreateProcess, WaitForSingleObject, CloseHandle
 #elif IS_POSIX
+
 #include <csignal>
 #include <fcntl.h>    // fcntl, FD_CLOEXEC
 #include <unistd.h>   // close, fork, execl, read, write, _exit
@@ -217,6 +219,28 @@ namespace jh::sync::ipc {
 
 #if IS_POSIX
     namespace detail {
+        class scoped_fd final {
+            int fd_;
+
+        public:
+            explicit scoped_fd(const int fd) noexcept: fd_(fd) {}
+
+            scoped_fd(const scoped_fd &) = delete;
+
+            scoped_fd &operator=(const scoped_fd &) = delete;
+
+            ~scoped_fd() noexcept { close(); }
+
+            [[nodiscard]] int get() const noexcept { return fd_; }
+
+            void close() noexcept {
+                if (fd_ < 0) return;
+                const int owned_fd = fd_;
+                fd_ = -1;
+                ::close(owned_fd);
+            }
+        };
+
         template<typename Fork>
         [[nodiscard]] pid_t fork_or_throw(Fork &&fork_operation) {
             const pid_t pid = fork_operation();
@@ -370,7 +394,7 @@ namespace jh::sync::ipc {
      *         <code>process_exit_is_signal(error)</code> is true.
      */
     [[nodiscard]] inline constexpr std::uint32_t process_exit_signal_number(
-        const process_exit_error error
+            const process_exit_error error
     ) noexcept {
         return static_cast<std::uint32_t>(error) & ~process_exit_core_dump_mask;
     }
@@ -384,6 +408,7 @@ namespace jh::sync::ipc {
         return process_exit_is_signal(error) &&
                (static_cast<std::uint32_t>(error) & process_exit_core_dump_mask) != 0;
     }
+
 #endif // guard: POSIX child-process and signal handling
 
     /**
@@ -465,68 +490,71 @@ namespace jh::sync::ipc {
      * </ul>
      *
      * <p>
-     * Each instantiation corresponds to a specific executable determined
-     * at <strong>compile time</strong>. The type is unique per string literal
-     * and parameter combination.
+     * Each instantiation fixes a path template argument and has a unique type
+     * for that string literal and parameter combination. The path syntax is
+     * validated at compile time, while the filesystem resolves the relative
+     * path against the runtime working directory. This type binding prevents
+     * changing the executable path through <code>start()</code> arguments; it
+     * does not bind the file's identity or prevent external replacement.
      * </p>
      */
     template<jh::meta::TStr Path, bool IsBinary = true> requires (limits::valid_relative_path<Path>())
     class process_launcher final {
 #if IS_WINDOWS
-    private:
-        static consteval bool has_command_script_suffix() noexcept {
-            if constexpr (Path.size() < 4) {
-                return false;
-            } else {
-                constexpr auto suffix = Path.to_lower().template sub<Path.size() - 4>();
-                return suffix == jh::meta::TStr{".bat"} || suffix == jh::meta::TStr{".cmd"};
-            }
-        }
-
-        static_assert(IsBinary || has_command_script_suffix(),
-                      "Windows script path must end in .bat or .cmd");
-
-        static void append_windows_argument(std::string &line, const std::string_view argument) {
-            line.push_back('"');
-            std::size_t backslashes = 0;
-            for (const char ch : argument) {
-                if (ch == '\\') {
-                    ++backslashes;
-                } else if (ch == '"') {
-                    line.append(backslashes * 2 + 1, '\\');
-                    line.push_back('"');
-                    backslashes = 0;
+        private:
+            static consteval bool has_command_script_suffix() noexcept {
+                if constexpr (Path.size() < 4) {
+                    return false;
                 } else {
-                    line.append(backslashes, '\\');
-                    line.push_back(ch);
-                    backslashes = 0;
+                    constexpr auto suffix = Path.to_lower().template sub<Path.size() - 4>();
+                    return suffix == jh::meta::TStr{".bat"} || suffix == jh::meta::TStr{".cmd"};
                 }
             }
-            line.append(backslashes * 2, '\\');
-            line.push_back('"');
-        }
 
-        static void validate_command_argument(const std::string_view argument) {
-            if (argument.find_first_of("\"%!^&|<>()\r\n") != std::string_view::npos) {
-                throw std::invalid_argument("process_launcher command script argument contains a shell control character");
-            }
-        }
+            static_assert(IsBinary || has_command_script_suffix(),
+                          "Windows script path must end in .bat or .cmd");
 
-        static constexpr bool is_abnormal_exit_code(const DWORD code) noexcept {
-            switch (code) {
-                case EXCEPTION_ACCESS_VIOLATION:
-                case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
-                case EXCEPTION_ILLEGAL_INSTRUCTION:
-                case EXCEPTION_INT_DIVIDE_BY_ZERO:
-                case EXCEPTION_NONCONTINUABLE_EXCEPTION:
-                case EXCEPTION_PRIV_INSTRUCTION:
-                case EXCEPTION_STACK_OVERFLOW:
-                case 0xC000013Au:
-                    return true;
-                default:
-                    return false;
+            static void append_windows_argument(std::string &line, const std::string_view argument) {
+                line.push_back('"');
+                std::size_t backslashes = 0;
+                for (const char ch : argument) {
+                    if (ch == '\\') {
+                        ++backslashes;
+                    } else if (ch == '"') {
+                        line.append(backslashes * 2 + 1, '\\');
+                        line.push_back('"');
+                        backslashes = 0;
+                    } else {
+                        line.append(backslashes, '\\');
+                        line.push_back(ch);
+                        backslashes = 0;
+                    }
+                }
+                line.append(backslashes * 2, '\\');
+                line.push_back('"');
             }
-        }
+
+            static void validate_command_argument(const std::string_view argument) {
+                if (argument.find_first_of("\"%!^&|<>()\r\n") != std::string_view::npos) {
+                    throw std::invalid_argument("process_launcher command script argument contains a shell control character");
+                }
+            }
+
+            static constexpr bool is_abnormal_exit_code(const DWORD code) noexcept {
+                switch (code) {
+                    case EXCEPTION_ACCESS_VIOLATION:
+                    case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
+                    case EXCEPTION_ILLEGAL_INSTRUCTION:
+                    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+                    case EXCEPTION_NONCONTINUABLE_EXCEPTION:
+                    case EXCEPTION_PRIV_INSTRUCTION:
+                    case EXCEPTION_STACK_OVERFLOW:
+                    case 0xC000013Au:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
 #endif // guard: Windows process API handling
 
     public:
@@ -551,14 +579,16 @@ namespace jh::sync::ipc {
          *       safe, deterministic process lifetime management.</li>
          * </ul>
          *
-         * <h4>Security binding</h4>
+         * <h4>Compile-time path and handle binding</h4>
          * <ul>
-         *   <li>This handle type is <strong>tightly bound</strong> to its
+         *   <li>This handle type is associated with its
          *       <code>process_launcher&lt;Path, IsBinary&gt;</code> template.</li>
-         *   <li>Each launcher produces a unique handle type tied to a specific
-         *       compile-time verified executable path.</li>
-         *   <li>This prevents handle hijacking, cross-launcher misuse, and
-         *       runtime path injection attacks.</li>
+         *   <li>Each launcher produces a unique handle type; <code>start()</code>
+         *       accepts no runtime executable path, so its caller cannot select
+         *       another path through launch arguments.</li>
+         *   <li>The path syntax is checked at compile time, but its relative
+         *       filesystem target is resolved from the runtime working directory.
+         *       File identity and external replacement are outside this guarantee.</li>
          * </ul>
          */
         struct handle final {
@@ -828,7 +858,7 @@ namespace jh::sync::ipc {
             std::string executable{exe.val()};
             std::vector<std::string> argument_storage;
             argument_storage.reserve(args.size());
-            for (auto arg : args) {
+            for (auto arg: args) {
                 if (arg.find('\0') != std::string_view::npos) {
                     throw std::invalid_argument("process_launcher argument contains an embedded NUL");
                 }
@@ -838,7 +868,7 @@ namespace jh::sync::ipc {
             std::vector<char *> argv;
             argv.reserve(argument_storage.size() + 2);
             argv.push_back(executable.data());
-            for (auto &arg : argument_storage) argv.push_back(arg.data());
+            for (auto &arg: argument_storage) argv.push_back(arg.data());
             argv.push_back(nullptr);
 
             int exec_pipe[2]{};
@@ -846,14 +876,14 @@ namespace jh::sync::ipc {
                 const int error = errno;
                 throw std::system_error(error, std::generic_category(), "pipe");
             }
+            detail::scoped_fd read_end{exec_pipe[0]};
+            detail::scoped_fd write_end{exec_pipe[1]};
 
-            for (const int fd : exec_pipe) {
+            for (const int fd: exec_pipe) {
                 const int descriptor_flags = ::fcntl(fd, F_GETFD);
                 if (descriptor_flags == -1 ||
                     ::fcntl(fd, F_SETFD, descriptor_flags | FD_CLOEXEC) == -1) {
                     const int error = errno;
-                    ::close(exec_pipe[0]);
-                    ::close(exec_pipe[1]);
                     throw std::system_error(error, std::generic_category(), "fcntl(FD_CLOEXEC)");
                 }
             }
@@ -861,14 +891,14 @@ namespace jh::sync::ipc {
             pid_t pid = detail::fork_or_throw([] { return fork(); });
 
             if (pid == 0) {
-                ::close(exec_pipe[0]);
+                read_end.close();
                 ::execv(executable.c_str(), argv.data());
 
                 const int error = errno;
                 const auto *error_bytes = reinterpret_cast<const char *>(&error);
                 std::size_t bytes_remaining = sizeof(error);
                 while (bytes_remaining > 0) {
-                    const ssize_t bytes_written = ::write(exec_pipe[1], error_bytes, bytes_remaining);
+                    const ssize_t bytes_written = ::write(write_end.get(), error_bytes, bytes_remaining);
                     if (bytes_written == -1 && errno == EINTR) continue;
                     if (bytes_written <= 0) break;
                     error_bytes += bytes_written;
@@ -877,7 +907,7 @@ namespace jh::sync::ipc {
                 _exit(1);
             }
 
-            ::close(exec_pipe[1]);
+            write_end.close();
 
             int exec_error{};
             auto *error_bytes = reinterpret_cast<char *>(&exec_error);
@@ -885,7 +915,7 @@ namespace jh::sync::ipc {
             int read_error{};
             while (bytes_read < sizeof(exec_error)) {
                 const ssize_t count = ::read(
-                    exec_pipe[0], error_bytes + bytes_read, sizeof(exec_error) - bytes_read);
+                        read_end.get(), error_bytes + bytes_read, sizeof(exec_error) - bytes_read);
                 if (count == -1 && errno == EINTR) continue;
                 if (count == -1) {
                     read_error = errno;
@@ -894,7 +924,7 @@ namespace jh::sync::ipc {
                 if (count == 0) break;
                 bytes_read += static_cast<std::size_t>(count);
             }
-            ::close(exec_pipe[0]);
+            read_end.close();
 
             const auto reap_child = [pid](const bool terminate) noexcept {
                 if (terminate) static_cast<void>(::kill(pid, SIGKILL));

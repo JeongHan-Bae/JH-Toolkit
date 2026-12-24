@@ -9,6 +9,7 @@ namespace test::tiny_test {
 #include <string>
 #include <string_view>
 #include <sstream>
+#include <stdexcept>
 #include <type_traits>
 
 #include "jh/metax/lookup_map.h"
@@ -25,6 +26,45 @@ struct brute_hash {
     constexpr size_t operator()(const T &t) const noexcept {
         auto bytes = std::bit_cast<std::array<uint8_t, sizeof(T)>>(t);
         return jh::meta::hash(Algo, bytes.data(), bytes.size());
+    }
+};
+
+struct throwing_lookup_key {
+    inline static bool throw_on_copy = false;
+    inline static bool throw_on_equal = false;
+    int value;
+
+    throwing_lookup_key() noexcept : value(0) {}
+    explicit throwing_lookup_key(const int current) noexcept : value(current) {}
+    throwing_lookup_key(const throwing_lookup_key &other) : value(other.value) {
+        if (throw_on_copy) throw std::runtime_error("lookup key copy failed");
+    }
+    throwing_lookup_key &operator=(const throwing_lookup_key &other) {
+        if (throw_on_copy) throw std::runtime_error("lookup key assignment failed");
+        value = other.value;
+        return *this;
+    }
+    friend bool operator==(const throwing_lookup_key &lhs, const throwing_lookup_key &rhs) {
+        if (throw_on_equal) throw std::runtime_error("lookup key comparison failed");
+        return lhs.value == rhs.value;
+    }
+};
+
+struct int_hash_nothrow {
+    std::size_t operator()(const int value) const noexcept { return static_cast<std::size_t>(value); }
+};
+
+struct int_hash_throwing {
+    inline static bool throw_on_hash = false;
+    std::size_t operator()(const int value) const {
+        if (throw_on_hash) throw std::runtime_error("lookup hash failed");
+        return static_cast<std::size_t>(value);
+    }
+};
+
+struct key_hash_nothrow {
+    std::size_t operator()(const throwing_lookup_key &key) const noexcept {
+        return static_cast<std::size_t>(key.value);
     }
 };
 
@@ -259,5 +299,58 @@ struct jh::test::tiny_test::session<"test module test_lookup_map case 6">
       > {};
 namespace test {
     [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 6"> registration_6{};
+} // namespace test
+
+static_assert(noexcept(std::declval<const jh::meta::lookup_map<int, int, 1, int_hash_nothrow> &>()[1]));
+static_assert(!noexcept(std::declval<const jh::meta::lookup_map<int, int, 1, int_hash_throwing> &>()[1]));
+static_assert(!noexcept(std::declval<const jh::meta::lookup_map<
+        throwing_lookup_key, int, 1, key_hash_nothrow> &>()[std::declval<const throwing_lookup_key &>()]));
+
+namespace test {
+    void lookup_map_propagates_conditional_lookup_exceptions() {
+        using hash_map = jh::meta::lookup_map<int, int, 1, int_hash_throwing>;
+        const std::array hash_entries{std::pair{1, 10}};
+        const hash_map hashed{hash_entries, -1, int_hash_throwing{}};
+        int_hash_throwing::throw_on_hash = true;
+        jh::test::tiny_test::expect_throw<std::runtime_error>(
+                [&] { static_cast<void>(hashed[1]); },
+                "throwing hash exception propagates from lookup");
+        int_hash_throwing::throw_on_hash = false;
+
+        using key_map = jh::meta::lookup_map<throwing_lookup_key, int, 1, key_hash_nothrow>;
+        const std::array key_entries{std::pair{throwing_lookup_key{2}, 20}};
+        const key_map keyed{key_entries, -1, key_hash_nothrow{}};
+        const throwing_lookup_key query{2};
+
+        throwing_lookup_key::throw_on_copy = true;
+        jh::test::tiny_test::expect_throw<std::runtime_error>(
+                [&] { static_cast<void>(keyed[query]); },
+                "throwing canonical conversion copy propagates from lookup");
+        throwing_lookup_key::throw_on_copy = false;
+
+        throwing_lookup_key::throw_on_equal = true;
+        jh::test::tiny_test::expect_throw<std::runtime_error>(
+                [&] { static_cast<void>(keyed[query]); },
+                "throwing equality exception propagates from lookup");
+        throwing_lookup_key::throw_on_equal = false;
+
+        const jh::meta::lookup_map<int, int, 1, int_hash_nothrow> nothrow_map{
+                std::array{std::pair{3, 30}}, -1, int_hash_nothrow{}};
+        jh::test::tiny_test::expect(nothrow_map[3] == 30,
+                                    "nothrow lookup remains usable");
+    }
+} // namespace test
+template<>
+struct jh::test::tiny_test::test<"lookup_map propagates conditional operation exceptions">
+    : jh::test::tiny_test::test_definition<
+          "lookup_map propagates conditional operation exceptions",
+          &::test::lookup_map_propagates_conditional_lookup_exceptions> {};
+template<>
+struct jh::test::tiny_test::session<"test module test_lookup_map case 7">
+    : jh::test::tiny_test::session_definition<
+          "test module test_lookup_map case 7",
+          jh::test::tiny_test::test<"lookup_map propagates conditional operation exceptions">> {};
+namespace test {
+    [[maybe_unused]] const tiny_test::session<"test module test_lookup_map case 7"> registration_7{};
 } // namespace test
 

@@ -389,6 +389,7 @@ namespace jh::async {
             return !co_ro.done();
         }
 
-        std::coroutine_handle<promise_type> co_ro; ///< Handle to the coroutine.
+    private:
+        std::coroutine_handle<promise_type> co_ro; ///< Exclusively owned coroutine handle.
     };
 } // namespace jh::async
