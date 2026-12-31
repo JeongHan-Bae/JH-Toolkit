@@ -46,7 +46,7 @@
  *   <li>Two atomic loads of <code>shared_ptr&lt;state&gt;</code> (before/after validation).</li>
  *   <li>Two pointer dereferences (state &rarr; data &rarr; object).</li>
  *   <li>One function invocation (the user lambda).</li>
- *   <li>By default (<code>MultiCommit == true</code>),
+ *   <li>By default (<code>MultiOperation == true</code>),
  *       one extra atomic load of the commit gate is performed during validation.</li>
  * </ul>
  * Reads obtain atomic snapshots, never block writes at the OCC protocol level, and retry if a concurrent commit
@@ -55,7 +55,7 @@
  * <h3>Write semantics</h3>
  * <ul>
  *   <li><code>write()</code> always creates a fresh copy of the object,
- *       applies the user lambda, and commits with a single CAS.</li>
+ *       applies the user lambda, and conditionally replaces the State.</li>
  *   <li><code>write_ptr()</code> allows the caller to supply a new
  *       <code>shared_ptr&lt;T&gt;</code>, avoiding deep copy overhead
  *       for large or expensive-to-copy objects.</li>
@@ -65,35 +65,33 @@
  *
  * <h3>try_* methods and retries</h3>
  * <ul>
- *   <li>All <code>try_*()</code> methods perform the first attempt outside of the loop.</li>
- *   <li>This ensures that <code>retries == 1</code> executes exactly once with no loop overhead.</li>
  *   <li><code>retries == 0</code> is equivalent to <code>1</code> (a single attempt).</li>
- *   <li>For <code>retries > 1</code>, the loop covers the remaining <code>retries - 1</code> attempts.</li>
+ *   <li>Bounded methods make no more than the requested number of formal attempts.</li>
  *   <li>The callback may run more than once when an attempt conflicts, so it must
  *       not rely on externally visible side effects occurring exactly once.</li>
  * </ul>
  *
  * <h3>Atomicity and contention</h3>
  * <ul>
- *   <li><strong>Strong atomicity</strong>: a single-box write replaces its
- *       state (data + version) with CAS; multi-box publication uses commit gates.</li>
+ *   <li><strong>Strong atomicity</strong>: a single-box write conditionally replaces its
+ *       state (data + version); multi-box publication uses commit gates.</li>
  *   <li>Readers are always safe: they either succeed with a consistent snapshot
  *       or retry internally.</li>
  *   <li>Writers never expose intermediate states.</li>
  *   <li>High-frequency writes may increase retries, but safety is never compromised.</li>
  * </ul>
- * <h4>Multi-commit policy</h4>
+ * <h4>Multi-operation policy</h4>
  * <ul>
- *   <li>If <code>MultiCommit</code> is <strong>true</strong> (default):
+ *   <li>If <code>MultiOperation</code> is <strong>true</strong> (default):
  *     <ul>
- *       <li><code>occ_box</code> supports <code>apply_to()</code> for atomic multi-box transactions.</li>
+ *       <li><code>occ_box</code> supports consistent multi-box read, write, and read-write transactions.</li>
  *       <li>Each box carries an atomic commit gate for single and multi-box writers.</li>
  *       <li>Conflicting writers retry or return failure; readers retry while a multi-box commit is active.</li>
  *     </ul>
  *   </li>
- *   <li>If <code>MultiCommit</code> is <strong>false</strong>:
+ *   <li>If <code>MultiOperation</code> is <strong>false</strong>:
  *     <ul>
- *       <li><code>apply_to()</code> is disabled.</li>
+ *       <li>MultiOperation transaction functions are disabled for the specialization.</li>
  *       <li><code>occ_box</code> omits its commit gate, reducing object size.</li>
  *       <li>Single-box OCC still works, with lighter <code>read()</code> cost.</li>
  *     </ul>
@@ -102,8 +100,8 @@
  *
  * <h3>Design intent</h3>
  * <ul>
- *   <li>Correctness and composability over raw microsecond performance.</li>
- *   <li>Best suited for application-level concurrency where retries are acceptable.</li>
+ *   <li>Versioned immutable snapshots and atomic replacement for single- and multi-box operations.</li>
+ *   <li>Explicit retry results and caller-defined contention handling.</li>
  * </ul>
  *
  * @version <pre>1.4.x</pre>
@@ -113,7 +111,7 @@
 #pragma once
 
 /**
- * @brief Select the default <code>MultiCommit</code> template argument for <code>occ_box</code>.
+ * @brief Select the default <code>MultiOperation</code> template argument for <code>occ_box</code>.
  *
  * <p><b>Default:</b> 1 (enabled)</p>
  *
@@ -121,7 +119,7 @@
  * If not defined manually, it defaults to:
  * </p>
  * <pre>
- * #define JH_OCC_ENABLE_MULTI_COMMIT 1
+ * #define JH_OCC_ENABLE_MULTI_OPERATION 1
  * </pre>
  *
  * <p>
@@ -132,7 +130,7 @@
  * <code>occ_box&lt;T, false&gt;</code> at each use of <code>occ_box&lt;T&gt;</code>.
  * Different values in different translation units therefore select different
  * template specializations. Objects of those specializations are different
- * types and cannot be mixed in an <code>apply_to()</code> call.
+ * types and disabled specializations cannot join a MultiOperation transaction.
  * </p>
  *
  * <p><b>Configuration methods:</b></p>
@@ -140,48 +138,48 @@
  *   <li>
  *     Source-level (before any include of the library header):
  *     <pre>
- *     #define JH_OCC_ENABLE_MULTI_COMMIT 0
+ *     #define JH_OCC_ENABLE_MULTI_OPERATION 0
  *     </pre>
  *   </li>
  *   <li>
  *     CMake:
  *     <pre>
  *     add_library(project_config INTERFACE)
- *     target_compile_definitions(project_config INTERFACE JH_OCC_ENABLE_MULTI_COMMIT=0)
+ *     target_compile_definitions(project_config INTERFACE JH_OCC_ENABLE_MULTI_OPERATION=0)
  *     target_link_libraries(each_consumer PRIVATE project_config)
  *     </pre>
  *   </li>
  *   <li>
  *     Compiler flag:
  *     <pre>
- *     -DJH_OCC_ENABLE_MULTI_COMMIT=0
+ *     -DJH_OCC_ENABLE_MULTI_OPERATION=0
  *     </pre>
  *   </li>
  * </ul>
  *
  * <p><b>When set to 1:</b></p>
  * <ul>
- *   <li>Enables <code>apply_to()</code> transactional operations.</li>
+ *   <li>Enables multi-box read, write, and read-write transactions.</li>
  *   <li>Allows multiple <code>occ_box</code> instances to commit atomically
- *       as a single transaction (multi-commit).</li>
+ *       as a single transaction (multi-operation).</li>
  *   <li>Single-box logic and correctness guarantees remain unchanged.</li>
  *   <li>Adds a small additional read-path overhead (one extra atomic load).</li>
  * </ul>
  *
  * <p><b>When set to 0:</b></p>
  * <ul>
- *   <li><code>occ_box&lt;T, false&gt;</code> does not provide an applicable
- *       <code>apply_to()</code> transaction.</li>
+ *   <li><code>occ_box&lt;T, false&gt;</code> cannot participate in MultiOperation transactions.</li>
  *   <li>The default <code>occ_box&lt;T&gt;</code> provides single-box OCC;
  *       explicit <code>occ_box&lt;T, true&gt;</code> remains available.</li>
  *   <li>No transactional coordination overhead is introduced.</li>
  * </ul>
  */
-#ifndef JH_OCC_ENABLE_MULTI_COMMIT
-#define JH_OCC_ENABLE_MULTI_COMMIT 1
-#endif // guard: default multi-commit feature setting
+#ifndef JH_OCC_ENABLE_MULTI_OPERATION
+#define JH_OCC_ENABLE_MULTI_OPERATION 1
+#endif // guard: default multi-operation feature setting
 
 #include "jh/atomic/shared_ptr.h"
+#include "jh/metax/adl_apply.h"
 
 #include <memory>
 #include <atomic>
@@ -191,12 +189,50 @@
 #include <functional>
 #include <type_traits>
 #include <optional>
+#include <thread>
+#include <stdexcept>
+#include <tuple>
+#include <utility>
+#include <exception>
+#include <algorithm>
+#include <cstddef>
 
 namespace jh::conc {
     namespace detail {
+
         enum class commit_gate : unsigned char {
             idle, single, multi
         };
+
+        enum class commit_result : unsigned char {
+            success, gate_busy, stale_snapshot
+        };
+
+        template<typename H>
+        concept valid_retry_hook =
+            std::same_as<std::remove_cvref_t<H>, std::nullptr_t> ||
+            (std::invocable<H &> && std::same_as<std::invoke_result_t<H &>, void>);
+
+        template<typename H>
+        [[nodiscard]] constexpr bool has_retry_hook(const H &hook) noexcept {
+            using type = std::remove_cvref_t<H>;
+            if constexpr (std::same_as<type, std::nullptr_t>) return false;
+            else if constexpr (std::is_pointer_v<type>) return hook != nullptr;
+            else if constexpr (std::same_as<type, std::function<void()>>) return static_cast<bool>(hook);
+            else return true;
+        }
+
+        template<typename H, typename Cleanup>
+        bool run_retry_hook(H &hook, Cleanup &&cleanup) {
+            if constexpr (!std::same_as<std::remove_cvref_t<H>, std::nullptr_t>) {
+                if (has_retry_hook(hook)) {
+                    std::invoke(std::forward<Cleanup>(cleanup));
+                    std::invoke(hook);
+                    return true;
+                }
+            }
+            return false;
+        }
 
         template<bool Enabled>
         struct commit_gate_storage final {
@@ -204,21 +240,24 @@ namespace jh::conc {
 
         template<>
         struct commit_gate_storage<true> final {
-            std::atomic<commit_gate> flag{commit_gate::idle};
+            mutable std::atomic<commit_gate> flag{commit_gate::idle};
+            std::atomic<std::uint64_t> publication_epoch{0};
         };
 
+        struct transaction_access;
+
         template<std::size_t N>
-        class multi_commit_guard final {
+        class multi_operation_guard final {
             std::array<std::atomic<commit_gate> *, N> gates_;
             std::size_t acquired_ = 0;
 
         public:
-            explicit multi_commit_guard(std::array<std::atomic<commit_gate> *, N> gates) noexcept
+            explicit multi_operation_guard(std::array<std::atomic<commit_gate> *, N> gates) noexcept
                     : gates_(gates) {}
 
-            multi_commit_guard(const multi_commit_guard &) = delete;
+            multi_operation_guard(const multi_operation_guard &) = delete;
 
-            multi_commit_guard &operator=(const multi_commit_guard &) = delete;
+            multi_operation_guard &operator=(const multi_operation_guard &) = delete;
 
             bool acquire() noexcept {
                 for (; acquired_ < N; ++acquired_) {
@@ -231,38 +270,26 @@ namespace jh::conc {
                 return true;
             }
 
-            ~multi_commit_guard() {
+            void release() noexcept {
                 for (std::size_t i = 0; i < acquired_; ++i) {
                     gates_[i]->store(commit_gate::idle, std::memory_order_release);
                 }
+                acquired_ = 0;
             }
+
+            ~multi_operation_guard() { release(); }
         };
 
-        template<typename... BoxTypes, typename... Funcs, std::size_t... I>
-        bool apply_to_impl(std::tuple<BoxTypes &...>,
-                           std::tuple<Funcs...> &&,
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        bool apply_to_impl(WriteSet &&,
+                           Operations &&,
                            std::index_sequence<I...>);
 
-        template<typename... BoxTypes, typename... Funcs, std::size_t... I>
-        bool apply_to_ptr_impl(std::tuple<BoxTypes &...>,
-                               std::tuple<Funcs...> &&,
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        bool apply_to_ptr_impl(WriteSet &&,
+                               Operations &&,
                                std::index_sequence<I...>);
 
-        template<bool... Modes>
-        struct same_multi_commit_mode : std::true_type {
-        };
-
-        template<bool First, bool... Rest>
-        struct same_multi_commit_mode<First, Rest...>
-                : std::bool_constant<((First == Rest) && ...)> {
-        };
-
-        template<typename... Boxes>
-        concept apply_to_box_modes =
-        (sizeof...(Boxes) > 0) &&
-        same_multi_commit_mode<
-                std::remove_cvref_t<Boxes>::multi_commit_enabled...>::value &&
-        (std::remove_cvref_t<Boxes>::multi_commit_enabled && ...);
     } // namespace detail
 
     /**
@@ -272,26 +299,31 @@ namespace jh::conc {
      *
      * <h4>Semantics</h4>
      * <ul>
-     *   <li>Encapsulates a value of type <code>T</code> with atomic versioned state.</li>
+     *   <li>Encapsulates an immutable published value of type <code>T</code> with atomic versioned state.</li>
      *   <li>Reads use atomic snapshots and may retry; the underlying atomic smart pointer is not guaranteed lock-free.</li>
-     *   <li>Writes are commit-replace: each update creates a fresh state and replaces atomically via CAS.</li>
+     *   <li>Writes are commit-replace: each update creates a fresh state and conditionally replaces it.</li>
      *   <li>No reader ever observes a partially written value.</li>
      * </ul>
      *
      * <h4>Retry model</h4>
      * <ul>
-     *   <li>All <code>try_*()</code> APIs attempt once outside the loop, then retry up to N-1 times.</li>
+     *   <li>Bounded <code>try_*()</code> APIs make at most N formal attempts; Gate contention may reuse a write candidate.</li>
      *   <li><code>retries == 0</code> is equivalent to one attempt.</li>
      *   <li>Backoff and jitter strategies can be layered on top (see examples).</li>
      * </ul>
+     * @note A nonempty Retry Hook runs only between failed formal attempts when another
+     *       attempt remains. It runs without a Gate, after the failed candidate and
+     *       snapshot are released, and before the next stable snapshot is captured.
+     *       Hook exceptions propagate. An absent or empty Hook preserves Gate Busy
+     *       candidate reuse. A Hook requires a new candidate on the next attempt.
      *
-     * @tparam MultiCommit Whether this specialization supports multi-box commits.
-     *         Its default is selected by <code>JH_OCC_ENABLE_MULTI_COMMIT</code>.
-     * @note When <code>MultiCommit</code> is <code>true</code> (default),
+     * @tparam MultiOperation Whether this specialization supports multi-box commits.
+     *         Its default is selected by <code>JH_OCC_ENABLE_MULTI_OPERATION</code>.
+     * @note When <code>MultiOperation</code> is <code>true</code> (default),
      *       single and multi-box commits reserve a gate before changing state.
      *       A conflicting operation retries or reports failure.
      */
-    template<typename T, bool MultiCommit = JH_OCC_ENABLE_MULTI_COMMIT> requires (std::is_copy_constructible_v<T> &&
+    template<typename T, bool MultiOperation = JH_OCC_ENABLE_MULTI_OPERATION> requires (std::is_copy_constructible_v<T> &&
                                                                                   std::is_move_constructible_v<T>)
     class occ_box final {
         /**
@@ -301,90 +333,133 @@ namespace jh::conc {
          */
         struct state final {
             std::uint64_t version;       ///< Monotonic version number, increments on each commit.
-            std::shared_ptr<T> data;     ///< Pointer to the stored value of type <code>T</code>.
+            std::shared_ptr<const T> data; ///< Published immutable snapshot.
         };
 
         /// Current atomic state (shared and versioned).
         jh::atomic::shared_ptr<state> state_;
-        [[no_unique_address]] detail::commit_gate_storage<MultiCommit> gate_;
+        [[no_unique_address]] detail::commit_gate_storage<MultiOperation> gate_;
 
-        bool try_commit_state(std::shared_ptr<state> &expected,
-                              std::shared_ptr<state> desired) noexcept {
-            if constexpr (MultiCommit) {
-                auto idle = detail::commit_gate::idle;
-                if (!gate_.flag.compare_exchange_strong(idle, detail::commit_gate::single,
-                                                        std::memory_order_acq_rel)) {
-                    return false;
-                }
-                const bool committed = state_.compare_exchange_strong(
-                        expected, std::move(desired),
-                        std::memory_order_acq_rel, std::memory_order_acquire);
-                gate_.flag.store(detail::commit_gate::idle, std::memory_order_release);
-                return committed;
+        struct stable_snapshot {
+            std::shared_ptr<state> value;
+            std::uint64_t epoch;
+        };
+
+        [[nodiscard]] std::optional<stable_snapshot> try_load_stable_state() const noexcept {
+            if constexpr (!MultiOperation) {
+                return stable_snapshot{state_.load(std::memory_order_acquire), 0};
             } else {
-                return state_.compare_exchange_strong(
-                        expected, std::move(desired),
-                        std::memory_order_acq_rel, std::memory_order_acquire);
+                const auto before = gate_.publication_epoch.load(std::memory_order_seq_cst);
+                if (before & 1U) return std::nullopt;
+                auto value = state_.load(std::memory_order_seq_cst);
+                const auto after = gate_.publication_epoch.load(std::memory_order_seq_cst);
+                if (before != after) return std::nullopt;
+                return stable_snapshot{std::move(value), after};
             }
         }
 
-        void publish_state(std::shared_ptr<state> desired) noexcept {
-            if constexpr (MultiCommit) {
-                for (;;) {
-                    auto idle = detail::commit_gate::idle;
-                    if (gate_.flag.compare_exchange_weak(idle, detail::commit_gate::single,
-                                                         std::memory_order_acq_rel))
-                        break;
+        [[nodiscard]] stable_snapshot load_stable_state() const noexcept {
+            for (;;) {
+                auto snapshot = try_load_stable_state();
+                if (snapshot) return std::move(*snapshot);
+                std::this_thread::yield();
+            }
+        }
+
+        [[nodiscard]] bool still_valid(const stable_snapshot &snapshot) const noexcept {
+            if constexpr (!MultiOperation)
+                return state_.load(std::memory_order_acquire) == snapshot.value;
+            else
+                return state_.load(std::memory_order_seq_cst) == snapshot.value &&
+                       gate_.publication_epoch.load(std::memory_order_seq_cst) == snapshot.epoch;
+        }
+
+        detail::commit_result try_commit_state(std::shared_ptr<state> &expected,
+                                               std::shared_ptr<state> desired) noexcept {
+            if constexpr (MultiOperation) {
+                auto idle = detail::commit_gate::idle;
+                if (!gate_.flag.compare_exchange_strong(idle, detail::commit_gate::single,
+                                                        std::memory_order_acq_rel)) {
+                    return detail::commit_result::gate_busy;
                 }
-                state_.store(std::move(desired), std::memory_order_release);
+                const bool committed = state_.compare_exchange_strong(
+                        expected, std::move(desired),
+                        std::memory_order_seq_cst, std::memory_order_seq_cst);
                 gate_.flag.store(detail::commit_gate::idle, std::memory_order_release);
+                return committed ? detail::commit_result::success : detail::commit_result::stale_snapshot;
             } else {
-                state_.store(std::move(desired), std::memory_order_release);
+                const bool committed = state_.compare_exchange_strong(
+                        expected, std::move(desired),
+                        std::memory_order_acq_rel, std::memory_order_acquire);
+                return committed ? detail::commit_result::success : detail::commit_result::stale_snapshot;
+            }
+        }
+
+        void assign_snapshot(const std::shared_ptr<state> &source) {
+            for (;;) {
+                auto old = load_stable_state().value;
+                auto desired = std::make_shared<state>(state{old->version + 1, source->data});
+                for (;;) {
+                    auto expected = old;
+                    switch (try_commit_state(expected, desired)) {
+                        case detail::commit_result::success: return;
+                        case detail::commit_result::stale_snapshot: break;
+                        case detail::commit_result::gate_busy:
+                            if (state_.load(std::memory_order_acquire) == old) {
+                                std::this_thread::yield();
+                                continue;
+                            }
+                            break;
+                    }
+                    break;
+                }
             }
         }
 
         /// @brief Grant internal helpers access to <code>state_</code> for multi-box atomic commit.
-        template<typename... BoxTypes, typename... Funcs, std::size_t... I>
-        friend bool detail::apply_to_impl(std::tuple<BoxTypes &...>,
-                                          std::tuple<Funcs...> &&,
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        friend bool detail::apply_to_impl(WriteSet &&,
+                                          Operations &&,
                                           std::index_sequence<I...>);
 
         /// @brief Same as <code>detail::apply_to_impl</code>, but for pointer-based updates (<code>apply_to_ptr_impl</code>).
-        template<typename... BoxTypes, typename... Funcs, std::size_t... I>
-        friend bool detail::apply_to_ptr_impl(std::tuple<BoxTypes &...>,
-                                              std::tuple<Funcs...> &&,
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        friend bool detail::apply_to_ptr_impl(WriteSet &&,
+                                              Operations &&,
                                               std::index_sequence<I...>);
+
+        friend struct detail::transaction_access;
 
     public:
         /// @brief Reports whether this specialization includes multi-box commit support.
-        static constexpr bool multi_commit_enabled = MultiCommit;
+        static constexpr bool multi_operation_enabled = MultiOperation;
 
         /// @brief Copy constructor: loads the source snapshot into a new box.
         occ_box(const occ_box &other) noexcept {
-            auto st = other.state_.load(std::memory_order_acquire);
+            auto st = other.load_stable_state().value;
             state_.store(st, std::memory_order_release);
         }
 
-        /// @brief Copy assignment: publishes the source snapshot.
-        occ_box &operator=(const occ_box &other) noexcept {
+        /// @brief Assigns one stable source snapshot through a fresh target State and advances the target version.
+        occ_box &operator=(const occ_box &other) {
             if (this != &other) {
-                auto st = other.state_.load(std::memory_order_acquire);
-                publish_state(std::move(st));
+                auto st = other.load_stable_state().value;
+                assign_snapshot(st);
             }
             return *this;
         }
 
         /// @brief Move constructor: publishes the source snapshot without clearing it.
         occ_box(occ_box &&other) noexcept {
-            auto st = other.state_.load(std::memory_order_acquire);
+            auto st = other.load_stable_state().value;
             state_.store(st, std::memory_order_release);
         }
 
-        /// @brief Move assignment: publishes the source snapshot without clearing it.
-        occ_box &operator=(occ_box &&other) noexcept {
+        /// @brief Assigns one stable source snapshot without clearing the source or reusing its State wrapper.
+        occ_box &operator=(occ_box &&other) {
             if (this != &other) {
-                auto st = other.state_.load(std::memory_order_acquire);
-                publish_state(std::move(st));
+                auto st = other.load_stable_state().value;
+                assign_snapshot(st);
             }
             return *this;
         }
@@ -394,16 +469,25 @@ namespace jh::conc {
         /**
          * @brief Construct a new occ_box from an existing shared_ptr<T>.
          *
-         * @param ptr Shared pointer to an already-constructed T.
+         * @param ptr Non-null shared pointer to an already-constructed T. Mutable aliases must stop modifying it after publication.
          *
          * Takes ownership by wrapping it into the initial state
          * with version = 0.
+         * @throws std::invalid_argument If <code>ptr</code> is null.
          */
         explicit occ_box(std::shared_ptr<T> ptr) {
+            if (!ptr) throw std::invalid_argument("occ_box: null initial pointer");
             state_.store(
                     std::make_shared<state>(state{0, std::move(ptr)}),
                     std::memory_order_release
             );
+        }
+
+        /// @brief Constructs a box from a non-null immutable snapshot.
+        explicit occ_box(std::shared_ptr<const T> ptr) {
+            if (!ptr) throw std::invalid_argument("occ_box: null initial pointer");
+            state_.store(std::make_shared<state>(state{0, std::move(ptr)}),
+                         std::memory_order_release);
         }
 
         /**
@@ -428,10 +512,12 @@ namespace jh::conc {
          * @brief Blocking read with optimistic validation.
          *
          * @tparam F Callable type, must accept <code>const T&</code> and optional extra args.
+         * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
          * @tparam Args Additional argument types.
          *
          * @param f User-provided callable, invoked with the current value.
-         * @param args Optional extra arguments forwarded to the callable.
+         * @param retry_hook Optional retry callback; null or empty callbacks are skipped.
+         * @param args Optional extra arguments invoked as stable lvalues on each callback execution.
          *
          * @return <code>R</code>, the value returned by the callable, provided the read
          *         passes optimistic validation (snapshot is consistent).
@@ -464,32 +550,33 @@ namespace jh::conc {
          * instead of directly printing inside <code>read()</code>.
          * </p>
          */
-        template<typename F, typename... Args>
-        requires std::invocable<F, const T &, Args...> &&
-                 (!std::same_as<std::invoke_result_t<F, const T &, Args...>, void>)
-        [[nodiscard]] auto read(F &&f, Args &&... args) const {
+        template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
+        requires detail::valid_retry_hook<RetryHook> &&
+                 std::invocable<F &, const T &, Args &...> &&
+                 (!std::same_as<std::invoke_result_t<F &, const T &, Args &...>, void>)
+        [[nodiscard]] auto read(F &&f, RetryHook &&retry_hook = nullptr, Args &&... args) const {
             while (true) {
-                auto st1 = state_.load(std::memory_order_acquire);
-                auto result = std::invoke(f, *st1->data, std::forward<Args>(args)...);
-                auto st2 = state_.load(std::memory_order_acquire);
-                if constexpr (MultiCommit) {
-                    if (gate_.flag.load(std::memory_order_acquire) == detail::commit_gate::multi) {
-                        continue;
-                    }
+                {
+                    auto snapshot = load_stable_state();
+                    auto result = std::invoke(f, *snapshot.value->data, args...);
+                    if (still_valid(snapshot)) return result;
                 }
-                if (st1 == st2) return result;
+                if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>)
+                    detail::run_retry_hook(retry_hook, [] {});
             }
         }
 
         /**
-         * @brief Non-blocking read with limited retries.
+         * @brief Read with a bounded number of optimistic attempts.
          *
          * @tparam F Callable type, must accept <code>const T&</code> and optional extra args.
+         * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
          * @tparam Args Additional argument types.
          *
          * @param f User-provided callable, invoked with the current value.
          * @param retries Maximum number of attempts (0 treated as 1).
-         * @param args Optional extra arguments forwarded to the callable.
+         * @param retry_hook Optional retry callback; null or empty callbacks are skipped.
+         * @param args Optional extra arguments invoked as stable lvalues on each callback execution.
          *
          * @return <code>std::optional&lt;R&gt;</code>, where <code>R</code> is the callable's return type.
          *         Returns <code>std::nullopt</code> if all retries fail validation.
@@ -515,37 +602,26 @@ namespace jh::conc {
          *
          * @see read()
          */
-        template<typename F, typename... Args>
-        requires std::invocable<F, const T &, Args...> &&
-                 (!std::same_as<std::invoke_result_t<F, const T &, Args...>, void>)
+        template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
+        requires detail::valid_retry_hook<RetryHook> &&
+                 std::invocable<F &, const T &, Args &...> &&
+                 (!std::same_as<std::invoke_result_t<F &, const T &, Args &...>, void>)
         [[nodiscard]] auto try_read(
-                F &&f, std::uint16_t retries = 1, Args &&... args) const
-        -> std::optional<std::invoke_result_t<F, const T &, Args...>> {
-            using R = std::invoke_result_t<F, const T &, Args...>;
-
-            { // first attempt
-                auto st1 = state_.load(std::memory_order_acquire);
-                R result = std::invoke(std::forward<F>(f), *st1->data, std::forward<Args>(args)...);
-                auto st2 = state_.load(std::memory_order_acquire);
-                if constexpr (MultiCommit) {
-                    if (gate_.flag.load(std::memory_order_acquire) != detail::commit_gate::multi && (st1 == st2)) {
-                        return result;
-                    }
-                } else if (st1 == st2) {
-                    return result;
-                }
-            }
-
-            for (std::uint32_t i = 1; i < static_cast<std::uint32_t>(retries); ++i) {
-                auto st1 = state_.load(std::memory_order_acquire);
-                R result = std::invoke(std::forward<F>(f), *st1->data, std::forward<Args>(args)...);
-                auto st2 = state_.load(std::memory_order_acquire);
-                if constexpr (MultiCommit) {
-                    if (gate_.flag.load(std::memory_order_acquire) == detail::commit_gate::multi) {
-                        continue;
+                F &&f, std::uint16_t retries = 1,
+                RetryHook &&retry_hook = nullptr, Args &&... args) const
+        -> std::optional<std::invoke_result_t<F &, const T &, Args &...>> {
+            using R = std::invoke_result_t<F &, const T &, Args &...>;
+            const auto attempts = retries == 0 ? 1U : static_cast<unsigned int>(retries);
+            for (unsigned int i = 0; i < attempts; ++i) {
+                {
+                    auto snapshot = try_load_stable_state();
+                    if (snapshot) {
+                        R result = std::invoke(f, *snapshot->value->data, args...);
+                        if (still_valid(*snapshot)) return result;
                     }
                 }
-                if (st1 == st2) return result;
+                if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>)
+                    if (i + 1 < attempts) detail::run_retry_hook(retry_hook, [] {});
             }
             return std::nullopt;
         }
@@ -554,10 +630,12 @@ namespace jh::conc {
          * @brief Blocking write with optimistic commit-replace semantics.
          *
          * @tparam F Callable type, must accept <code>T&</code> and optional extra args.
+         * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
          * @tparam Args Additional argument types.
          *
          * @param f User-provided callable, applied to a fresh copy of the object.
-         * @param args Optional extra arguments forwarded to the callable.
+         * @param retry_hook Optional retry callback; null or empty callbacks are skipped.
+         * @param args Optional extra arguments invoked as stable lvalues on each callback execution.
          *
          * @return void
          *
@@ -596,41 +674,67 @@ namespace jh::conc {
          *
          * @see write_ptr()
          */
-        template<typename F, typename... Args>
-        requires std::invocable<F, T &, Args...> &&
-                 std::same_as<std::invoke_result_t<F, T &, Args...>, void>
-        void write(F &&f, Args &&... args) {
+        template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
+        requires detail::valid_retry_hook<RetryHook> &&
+                 std::invocable<F &, T &, Args &...> &&
+                 std::same_as<std::invoke_result_t<F &, T &, Args &...>, void>
+        void write(F &&f, RetryHook &&retry_hook = nullptr, Args &&... args) {
             while (true) {
-                auto old = state_.load(std::memory_order_acquire);
+                auto old = load_stable_state().value;
                 auto new_data = std::make_shared<T>(*old->data);
-                std::invoke(std::forward<F>(f), *new_data, std::forward<Args>(args)...);
+                std::invoke(f, *new_data, args...);
 
                 auto new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
-
-                auto expected = old;
-                if (try_commit_state(expected, new_state)) {
-                    return;
+                bool call_hook = false;
+                for (;;) {
+                    auto expected = old;
+                    const auto result = try_commit_state(expected, new_state);
+                    if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                        if (result != detail::commit_result::success && detail::has_retry_hook(retry_hook)) {
+                            call_hook = true;
+                            break;
+                        }
+                    }
+                    switch (result) {
+                        case detail::commit_result::success: return;
+                        case detail::commit_result::stale_snapshot: break;
+                        case detail::commit_result::gate_busy:
+                            if (state_.load(std::memory_order_acquire) == old) {
+                                std::this_thread::yield();
+                                continue;
+                            }
+                            break;
+                    }
+                    break;
+                }
+                if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                    if (call_hook) detail::run_retry_hook(retry_hook, [&] {
+                        new_state.reset();
+                        old.reset();
+                    });
                 }
             }
         }
 
         /**
-         * @brief Non-blocking write with limited retries.
+         * @brief Write with a bounded number of optimistic attempts.
          *
          * @tparam F Callable type, must accept <code>T&</code> and optional extra args.
+         * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
          * @tparam Args Additional argument types.
          *
          * @param f User-provided callable, applied to a freshly copied value.
          * @param retries Maximum number of attempts (0 treated as 1).
-         * @param args Optional extra arguments forwarded to the callable.
+         * @param retry_hook Optional retry callback; null or empty callbacks are skipped.
+         * @param args Optional extra arguments invoked as stable lvalues on each callback execution.
          *
          * @return <code>true</code> if the update is committed successfully,
          *         <code>false</code> if all attempts fail due to contention.
          *
          * <h4>Semantics</h4>
          * <ul>
-         *   <li>Each attempt loads the current state, copies the value,
-         *       applies the user function, and tries to commit via CAS.</li>
+         *   <li>A stale State requires a new copy and callback; a busy Gate can reuse
+         *       the existing candidate while its source State remains current.</li>
          *   <li>Fails if another writer replaces the state before CAS succeeds.</li>
          *   <li>Unlike <code>write()</code>, this method does not spin indefinitely:
          *       it retries at most <code>retries</code> times.</li>
@@ -638,7 +742,7 @@ namespace jh::conc {
          *
          * <h4>Copy semantics</h4>
          * <p>
-         * Each attempt deep-copies the underlying value.
+         * Each newly prepared candidate deep-copies the underlying value.
          * If deep copies are undesirable, consider
          * <code>try_write_ptr()</code> to construct and install a new
          * object directly.
@@ -658,32 +762,46 @@ namespace jh::conc {
          *
          * @see write()
          */
-        template<typename F, typename... Args>
-        requires std::invocable<F, T &, Args...> &&
-                 std::same_as<std::invoke_result_t<F, T &, Args...>, void>
-        [[nodiscard]] bool try_write(F &&f, std::uint16_t retries = 1, Args &&... args) {
-            { // first attempt
-                auto old = state_.load(std::memory_order_acquire);
-                auto new_data = std::make_shared<T>(*old->data);
-                std::invoke(std::forward<F>(f), *new_data, std::forward<Args>(args)...);
-
-                auto new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
-                auto expected = old;
-                if (try_commit_state(expected, new_state)) {
-                    return true;
+        template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
+        requires detail::valid_retry_hook<RetryHook> &&
+                 std::invocable<F &, T &, Args &...> &&
+                 std::same_as<std::invoke_result_t<F &, T &, Args &...>, void>
+        [[nodiscard]] bool try_write(F &&f, std::uint16_t retries = 1,
+                                     RetryHook &&retry_hook = nullptr, Args &&... args) {
+            std::shared_ptr<state> old, new_state;
+            const auto attempts = retries == 0 ? 1U : static_cast<unsigned int>(retries);
+            for (unsigned int i = 0; i < attempts; ++i) {
+                if (!new_state) {
+                    auto captured = try_load_stable_state();
+                    if (!captured) {
+                        if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                            if (i + 1 < attempts) detail::run_retry_hook(retry_hook, [&] {
+                                old.reset();
+                                new_state.reset();
+                            });
+                        }
+                        continue;
+                    }
+                    old = std::move(captured->value);
+                    auto new_data = std::make_shared<T>(*old->data);
+                    std::invoke(f, *new_data, args...);
+                    new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
                 }
-
-            }
-            for (std::uint32_t i = 1; i < static_cast<std::uint32_t>(retries); ++i) {
-                auto old = state_.load(std::memory_order_acquire);
-                auto new_data = std::make_shared<T>(*old->data);
-                std::invoke(std::forward<F>(f), *new_data, std::forward<Args>(args)...);
-
-                auto new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
-                auto expected = old;
-                if (try_commit_state(expected, new_state)) {
-                    return true;
+                detail::commit_result result;
+                {
+                    auto expected = old;
+                    result = try_commit_state(expected, new_state);
                 }
+                if (result == detail::commit_result::success) return true;
+                if (i + 1 == attempts) return false;
+                if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                    if (detail::run_retry_hook(retry_hook, [&] {
+                        new_state.reset();
+                        old.reset();
+                    })) continue;
+                }
+                if (result == detail::commit_result::stale_snapshot ||
+                    state_.load(std::memory_order_acquire) != old) new_state.reset();
             }
             return false;
         }
@@ -691,20 +809,22 @@ namespace jh::conc {
         /**
          * @brief Blocking write using pointer replacement.
          *
-         * @tparam F Callable type, must accept <code>const std::shared_ptr&lt;T&gt;&</code>
-         *           and optional extra args, and return a new <code>std::shared_ptr&lt;T&gt;</code>.
+         * @tparam F Callable type, must accept <code>const std::shared_ptr&lt;const T&gt;&</code>
+         *           and optional extra args, and return a non-null pointer convertible to <code>std::shared_ptr&lt;const T&gt;</code>.
+         * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
          * @tparam Args Additional argument types.
          *
          * @param f User-provided callable, invoked with the old shared_ptr.
          *          Must return a new <code>shared_ptr</code> holding the replacement object.
-         * @param args Optional extra arguments forwarded to the callable.
+         * @param retry_hook Optional retry callback; null or empty callbacks are skipped.
+         * @param args Optional extra arguments invoked as stable lvalues on each callback execution.
          *
          * @return void
          *
          * <h4>Semantics</h4>
          * <ul>
          *   <li>Mechanism is the same as <code>write()</code>, but avoids deep copies.</li>
-         *   <li>Each attempt invokes the user function to construct a brand-new object
+         *   <li>Each newly prepared candidate invokes the user function to construct a brand-new object
          *       and commits it atomically via CAS.</li>
          *   <li>Retries indefinitely until success.</li>
          * </ul>
@@ -720,33 +840,60 @@ namespace jh::conc {
          *
          * @see write(), try_write_ptr()
          */
-        template<typename F, typename... Args>
-        requires std::invocable<F, const std::shared_ptr<T> &, Args...> &&
-                 std::same_as<std::invoke_result_t<F, const std::shared_ptr<T> &, Args...>, std::shared_ptr<T>>
-        void write_ptr(F &&f, Args &&... args) {
+        template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
+        requires detail::valid_retry_hook<RetryHook> &&
+                 std::invocable<F &, const std::shared_ptr<const T> &, Args &...> &&
+                 std::convertible_to<std::invoke_result_t<F &, const std::shared_ptr<const T> &, Args &...>, std::shared_ptr<const T>>
+        void write_ptr(F &&f, RetryHook &&retry_hook = nullptr, Args &&... args) {
             while (true) {
-                auto old = state_.load(std::memory_order_acquire);
-                auto new_data = std::invoke(std::forward<F>(f), old->data, std::forward<Args>(args)...);
+                auto old = load_stable_state().value;
+                std::shared_ptr<const T> new_data = std::invoke(f, old->data, args...);
+                if (!new_data) throw std::invalid_argument("occ_box: null candidate pointer");
                 auto new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
-
-                auto expected = old;
-                if (try_commit_state(expected, new_state)) {
-                    return;
+                bool call_hook = false;
+                for (;;) {
+                    auto expected = old;
+                    const auto result = try_commit_state(expected, new_state);
+                    if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                        if (result != detail::commit_result::success && detail::has_retry_hook(retry_hook)) {
+                            call_hook = true;
+                            break;
+                        }
+                    }
+                    switch (result) {
+                        case detail::commit_result::success: return;
+                        case detail::commit_result::stale_snapshot: break;
+                        case detail::commit_result::gate_busy:
+                            if (state_.load(std::memory_order_acquire) == old) {
+                                std::this_thread::yield();
+                                continue;
+                            }
+                            break;
+                    }
+                    break;
+                }
+                if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                    if (call_hook) detail::run_retry_hook(retry_hook, [&] {
+                        new_state.reset();
+                        old.reset();
+                    });
                 }
             }
         }
 
         /**
-         * @brief Non-blocking pointer-based write with limited retries.
+         * @brief Pointer-based write with a bounded number of optimistic attempts.
          *
-         * @tparam F Callable type, must accept <code>const std::shared_ptr&lt;T&gt;&</code>
-         *           and optional extra args, and return a new <code>std::shared_ptr&lt;T&gt;</code>.
+         * @tparam F Callable type, must accept <code>const std::shared_ptr&lt;const T&gt;&</code>
+         *           and optional extra args, and return a non-null pointer convertible to <code>std::shared_ptr&lt;const T&gt;</code>.
+         * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
          * @tparam Args Additional argument types.
          *
          * @param f User-provided callable, invoked with the old shared_ptr.
          *          Must return a new <code>shared_ptr</code> holding the replacement object.
          * @param retries Maximum number of attempts (0 treated as 1).
-         * @param args Optional extra arguments forwarded to the callable.
+         * @param retry_hook Optional retry callback; null or empty callbacks are skipped.
+         * @param args Optional extra arguments invoked as stable lvalues on each callback execution.
          *
          * @return <code>true</code> if the update is committed successfully,
          *         <code>false</code> if all attempts fail due to contention.
@@ -754,7 +901,7 @@ namespace jh::conc {
          * <h4>Semantics</h4>
          * <ul>
          *   <li>Similar to <code>try_write()</code>, but avoids copying the old object.</li>
-         *   <li>Each attempt calls the user function to produce a fresh object
+         *   <li>Each newly prepared candidate calls the user function to produce a fresh object
          *       and tries to commit it with CAS.</li>
          *   <li>Stops after at most <code>retries</code> attempts.</li>
          * </ul>
@@ -772,29 +919,46 @@ namespace jh::conc {
          *
          * @see try_write(), write_ptr()
          */
-        template<typename F, typename... Args>
-        requires std::invocable<F, const std::shared_ptr<T> &, Args...> &&
-                 std::same_as<std::invoke_result_t<F, const std::shared_ptr<T> &, Args...>, std::shared_ptr<T>>
-        [[nodiscard]] bool try_write_ptr(F &&f, std::uint16_t retries = 1, Args &&... args) {
-            { // first attempt
-                auto old = state_.load(std::memory_order_acquire);
-                auto new_data = std::invoke(std::forward<F>(f), old->data, std::forward<Args>(args)...);
-                auto new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
-
-                auto expected = old;
-                if (try_commit_state(expected, new_state)) {
-                    return true;
+        template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
+        requires detail::valid_retry_hook<RetryHook> &&
+                 std::invocable<F &, const std::shared_ptr<const T> &, Args &...> &&
+                 std::convertible_to<std::invoke_result_t<F &, const std::shared_ptr<const T> &, Args &...>, std::shared_ptr<const T>>
+        [[nodiscard]] bool try_write_ptr(F &&f, std::uint16_t retries = 1,
+                                         RetryHook &&retry_hook = nullptr, Args &&... args) {
+            std::shared_ptr<state> old, new_state;
+            const auto attempts = retries == 0 ? 1U : static_cast<unsigned int>(retries);
+            for (unsigned int i = 0; i < attempts; ++i) {
+                if (!new_state) {
+                    auto captured = try_load_stable_state();
+                    if (!captured) {
+                        if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                            if (i + 1 < attempts) detail::run_retry_hook(retry_hook, [&] {
+                                old.reset();
+                                new_state.reset();
+                            });
+                        }
+                        continue;
+                    }
+                    old = std::move(captured->value);
+                    std::shared_ptr<const T> new_data = std::invoke(f, old->data, args...);
+                    if (!new_data) throw std::invalid_argument("occ_box: null candidate pointer");
+                    new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
                 }
-            }
-            for (std::uint32_t i = 1; i < static_cast<std::uint32_t>(retries); ++i) {
-                auto old = state_.load(std::memory_order_acquire);
-                auto new_data = std::invoke(std::forward<F>(f), old->data, std::forward<Args>(args)...);
-                auto new_state = std::make_shared<state>(state{old->version + 1, std::move(new_data)});
-
-                auto expected = old;
-                if (try_commit_state(expected, new_state)) {
-                    return true;
+                detail::commit_result result;
+                {
+                    auto expected = old;
+                    result = try_commit_state(expected, new_state);
                 }
+                if (result == detail::commit_result::success) return true;
+                if (i + 1 == attempts) return false;
+                if constexpr (!std::same_as<std::remove_cvref_t<RetryHook>, std::nullptr_t>) {
+                    if (detail::run_retry_hook(retry_hook, [&] {
+                        new_state.reset();
+                        old.reset();
+                    })) continue;
+                }
+                if (result == detail::commit_result::stale_snapshot ||
+                    state_.load(std::memory_order_acquire) != old) new_state.reset();
             }
             return false;
         }
@@ -816,72 +980,238 @@ namespace jh::conc {
          * </ul>
          */
         [[nodiscard]] std::uint64_t get_version() const noexcept {
-            return state_.load(std::memory_order_acquire)->version;
+            return load_stable_state().value->version;
         }
     };
 
     namespace detail {
 
+        struct transaction_access final {
+            template<typename Box>
+            static auto gate(Box &box) noexcept -> std::atomic<commit_gate> * {
+                return &box.gate_.flag;
+            }
+
+            template<typename Box>
+            static std::shared_ptr<void> snapshot(const Box &box) noexcept {
+                return box.state_.load(std::memory_order_seq_cst);
+            }
+
+            template<typename Box>
+            static const auto &data(const std::shared_ptr<void> &snapshot) noexcept {
+                using state_type = typename std::remove_cvref_t<Box>::state;
+                return *static_cast<const state_type *>(snapshot.get())->data;
+            }
+
+            template<typename Box, typename Data>
+            static std::shared_ptr<void> make_state(const std::shared_ptr<void> &old, Data &&data) {
+                using state_type = typename std::remove_cvref_t<Box>::state;
+                const auto version = static_cast<const state_type *>(old.get())->version + 1;
+                return std::make_shared<state_type>(state_type{version, std::forward<Data>(data)});
+            }
+
+            template<typename Box>
+            static bool validate(const Box &box, const std::shared_ptr<void> &old) noexcept {
+                return box.state_.load(std::memory_order_seq_cst).get() == old.get();
+            }
+
+            template<typename Box>
+            static void epoch_add(Box &box) noexcept {
+                box.gate_.publication_epoch.fetch_add(1, std::memory_order_seq_cst);
+            }
+
+            template<typename Box>
+            static void store(Box &box, std::shared_ptr<void> next) noexcept {
+                using state_type = typename std::remove_cvref_t<Box>::state;
+                box.state_.store(std::static_pointer_cast<state_type>(std::move(next)),
+                                 std::memory_order_seq_cst);
+            }
+
+            template<typename Box>
+            static bool cas(Box &box, const std::shared_ptr<void> &old,
+                            const std::shared_ptr<void> &next) noexcept {
+                using state_type = typename std::remove_cvref_t<Box>::state;
+                auto expected = std::static_pointer_cast<state_type>(old);
+                return box.state_.compare_exchange_strong(
+                        expected, std::static_pointer_cast<state_type>(next),
+                        std::memory_order_seq_cst, std::memory_order_seq_cst);
+            }
+        };
+
+        template<typename>
+        struct is_occ_box : std::false_type {};
+
+        template<typename T, bool Enabled>
+        struct is_occ_box<occ_box<T, Enabled>> : std::true_type {};
+
+        template<typename T>
+        inline constexpr bool is_occ_box_v = is_occ_box<std::remove_cvref_t<T>>::value;
+
+        template<typename>
+        struct is_reference_wrapper : std::false_type {};
+
+        template<typename T>
+        struct is_reference_wrapper<std::reference_wrapper<T>> : std::true_type {};
+
+        template<typename T>
+        inline constexpr bool is_reference_wrapper_v = is_reference_wrapper<std::remove_cvref_t<T>>::value;
+
+        template<typename Element>
+        constexpr decltype(auto) box_ref(Element &&element) noexcept {
+            if constexpr (is_reference_wrapper_v<Element>) return element.get();
+            else return std::forward<Element>(element);
+        }
+
+        template<typename S, std::size_t I>
+        using box_at_t = decltype(box_ref(get<I>(std::declval<S>())));
+
+        template<typename S, std::size_t I, bool Writable>
+        concept valid_box_at = requires(S &&set) {
+            { box_ref(get<I>(std::forward<S>(set))) };
+            requires std::is_lvalue_reference_v<std::tuple_element_t<I, std::remove_cvref_t<S>>> ||
+                     is_reference_wrapper_v<std::tuple_element_t<I, std::remove_cvref_t<S>>>;
+            requires std::is_lvalue_reference_v<box_at_t<S, I>>;
+            requires is_occ_box_v<box_at_t<S, I>>;
+            requires !Writable || !std::is_const_v<std::remove_reference_t<box_at_t<S, I>>>;
+            requires std::remove_cvref_t<box_at_t<S, I>>::multi_operation_enabled;
+        };
+
+        template<typename S, bool Writable>
+        consteval bool valid_box_set() {
+            if constexpr (!jh::concepts::tuple_like<S>) return false;
+            else if constexpr (std::tuple_size_v<std::remove_cvref_t<S>> == 0) return false;
+            else return []<std::size_t... I>(std::index_sequence<I...>) {
+                return (valid_box_at<S, I, Writable> && ...);
+            }(std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<S>>>{});
+        }
+
+        template<std::size_t I, typename S>
+        constexpr decltype(auto) get_box(S &&set)
+        noexcept(noexcept(box_ref(get<I>(std::forward<S>(set))))) {
+            return box_ref(get<I>(std::forward<S>(set)));
+        }
+
+        template<typename Set, std::size_t... I>
+        bool distinct_boxes(Set &&set, std::index_sequence<I...>) {
+            std::array<const void *, sizeof...(I)> addresses{
+                    static_cast<const void *>(&get_box<I>(std::forward<Set>(set)))...};
+            std::sort(addresses.begin(), addresses.end(), std::less<const void *>{});
+            for (std::size_t i = 1; i < addresses.size(); ++i)
+                if (addresses[i - 1] == addresses[i]) return false;
+            return true;
+        }
+
+        template<std::size_t Capacity>
+        class transaction_gate_guard final {
+            std::array<std::atomic<commit_gate> *, Capacity> gates_;
+            std::size_t unique_;
+            std::size_t acquired_ = 0;
+
+        public:
+            explicit transaction_gate_guard(std::array<std::atomic<commit_gate> *, Capacity> gates) noexcept
+                    : gates_(std::move(gates)), unique_(Capacity) {
+                std::sort(gates_.begin(), gates_.end(), std::less<std::atomic<commit_gate> *>{});
+                unique_ = static_cast<std::size_t>(std::unique(gates_.begin(), gates_.end()) - gates_.begin());
+            }
+
+            transaction_gate_guard(const transaction_gate_guard &) = delete;
+            transaction_gate_guard &operator=(const transaction_gate_guard &) = delete;
+
+            bool acquire() noexcept {
+                for (; acquired_ < unique_; ++acquired_) {
+                    auto expected = commit_gate::idle;
+                    if (!gates_[acquired_]->compare_exchange_strong(
+                            expected, commit_gate::multi, std::memory_order_acq_rel)) return false;
+                }
+                return true;
+            }
+
+            std::size_t index(std::atomic<commit_gate> *gate) const noexcept {
+                return static_cast<std::size_t>(std::lower_bound(
+                        gates_.begin(), gates_.begin() + unique_, gate,
+                        std::less<std::atomic<commit_gate> *>{}) - gates_.begin());
+            }
+
+            void release() noexcept {
+                for (std::size_t i = 0; i < acquired_; ++i)
+                    gates_[i]->store(commit_gate::idle, std::memory_order_release);
+                acquired_ = 0;
+            }
+
+            ~transaction_gate_guard() { release(); }
+        };
+
+        template<typename Set, std::size_t... I>
+        auto box_gates(Set &&set, std::index_sequence<I...>) {
+            return jh::meta::adl_apply([](auto &&... elements) {
+                return std::array<std::atomic<commit_gate> *, sizeof...(I)>{
+                        transaction_access::gate(box_ref(std::forward<decltype(elements)>(elements)))...};
+            }, std::forward<Set>(set));
+        }
+
+        template<typename Guard, typename Set, std::size_t Capacity, std::size_t... I>
+        void capture_set(const Guard &guard, Set &&set,
+                         std::array<std::shared_ptr<void>, Capacity> &snapshots,
+                         std::index_sequence<I...>) {
+            jh::meta::adl_apply([&](auto &&... elements) {
+                (([&] {
+                    auto &box = box_ref(std::forward<decltype(elements)>(elements));
+                    auto &slot = snapshots[guard.index(transaction_access::gate(box))];
+                    if (!slot) slot = transaction_access::snapshot(box);
+                }()), ...);
+            }, std::forward<Set>(set));
+        }
+
+        template<typename Guard, typename Box, std::size_t Capacity>
+        const std::shared_ptr<void> &old_state(const Guard &guard, Box &box,
+                                                const std::array<std::shared_ptr<void>, Capacity> &snapshots) noexcept {
+            return snapshots[guard.index(transaction_access::gate(box))];
+        }
         /**
          * @brief Internal helper for multi-box apply (by copy semantics).
          *
          * Captures current states, makes deep copies, applies user functions,
-         * validates consistency, and commits via CAS.
+         * validates consistency, and publishes the prepared states after validation.
          *
          * @return true if commit succeeds, false otherwise.
          *
          * @note Intended for internal use only. Users should call
          *       <code>apply_to()</code> instead.
          */
-        template<typename... BoxTypes, typename... Funcs, std::size_t... I>
-        bool apply_to_impl(std::tuple<BoxTypes &...> boxes_tuple,
-                           std::tuple<Funcs...> &&funcs,
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        bool apply_to_impl(WriteSet &&boxes_tuple,
+                           Operations &&funcs,
                            std::index_sequence<I...>) {
-            // Hold only the flags acquired by this transaction on every exit path.
-            multi_commit_guard<sizeof...(I)> guard(
+            multi_operation_guard<sizeof...(I)> guard(
                     std::array<std::atomic<commit_gate> *, sizeof...(I)>{
-                            &std::get<I>(boxes_tuple).gate_.flag...});
+                            &get_box<I>(std::forward<WriteSet>(boxes_tuple)).gate_.flag...});
             if (!guard.acquire()) return false;
 
-            // Step 1. Capture old states
             auto old_states = std::tuple{
-                    std::get<I>(boxes_tuple).state_.load(std::memory_order_acquire)...
-            };
-
-            // Step 2. Create deep copies of the underlying values
+                    get_box<I>(std::forward<WriteSet>(boxes_tuple)).state_.load(std::memory_order_acquire)...};
             auto new_data = std::tuple{
-                    std::make_shared<typename std::remove_reference_t<BoxTypes>::value_type>(
-                            *std::get<I>(old_states)->data
-                    )...
-            };
-
-            // Step 3. Apply user functions to the copies
-            (std::get<I>(std::move(funcs))(*std::get<I>(new_data)), ...);
-
-            // Step 4. Construct new states with incremented version
+                    std::make_shared<typename std::remove_cvref_t<box_at_t<WriteSet, I>>::value_type>(
+                            *get<I>(old_states)->data)...};
+            (get<I>(std::forward<Operations>(funcs))(*get<I>(new_data)), ...);
             auto new_states = std::tuple{
-                    std::make_shared<typename std::remove_reference_t<BoxTypes>::state>(
-                            typename std::remove_reference_t<BoxTypes>::state{
-                                    std::get<I>(old_states)->version + 1,
-                                    std::move(std::get<I>(new_data))
-                            }
-                    )...
-            };
+                    std::make_shared<typename std::remove_cvref_t<box_at_t<WriteSet, I>>::state>(
+                            typename std::remove_cvref_t<box_at_t<WriteSet, I>>::state{
+                                    get<I>(old_states)->version + 1,
+                                    std::move(get<I>(new_data))})...};
 
-            // Step 5. Validate that states were not concurrently modified
-            bool ok = ((std::get<I>(boxes_tuple).state_.load(std::memory_order_acquire)
-                        == std::get<I>(old_states)) && ...);
-            if (!ok) return false;
+            const bool valid = ((get_box<I>(std::forward<WriteSet>(boxes_tuple)).state_.load(
+                    std::memory_order_seq_cst) == get<I>(old_states)) && ...);
+            if (!valid)
+                throw std::logic_error("occ_box: State changed while transaction Gates are held");
 
-            // Step 6. Commit all new states with CAS
-            bool cas_ok = true;
-            ((cas_ok &= std::get<I>(boxes_tuple).state_.compare_exchange_strong(std::get<I>(old_states),
-                                                                                std::get<I>(new_states),
-                                                                                std::memory_order_acq_rel,
-                                                                                std::memory_order_acquire
-            )), ...);
-
-            return cas_ok;
+            (get_box<I>(std::forward<WriteSet>(boxes_tuple)).gate_.publication_epoch.fetch_add(
+                    1, std::memory_order_seq_cst), ...);
+            (get_box<I>(std::forward<WriteSet>(boxes_tuple)).state_.store(
+                    std::move(get<I>(new_states)), std::memory_order_seq_cst), ...);
+            (get_box<I>(std::forward<WriteSet>(boxes_tuple)).gate_.publication_epoch.fetch_add(
+                    1, std::memory_order_seq_cst), ...);
+            guard.release();
+            return true;
         }
 
         /**
@@ -896,85 +1226,84 @@ namespace jh::conc {
          * @note Intended for internal use only. Users should call
          *       <code>apply_to()</code> instead.
          */
-        template<typename... BoxTypes, typename... Funcs, std::size_t... I>
-        bool apply_to_ptr_impl(std::tuple<BoxTypes &...> boxes_tuple,
-                               std::tuple<Funcs...> &&funcs,
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        bool apply_to_ptr_impl(WriteSet &&boxes_tuple,
+                               Operations &&funcs,
                                std::index_sequence<I...>) {
-            // Hold only the flags acquired by this transaction on every exit path.
-            multi_commit_guard<sizeof...(I)> guard(
+            multi_operation_guard<sizeof...(I)> guard(
                     std::array<std::atomic<commit_gate> *, sizeof...(I)>{
-                            &std::get<I>(boxes_tuple).gate_.flag...});
+                            &get_box<I>(std::forward<WriteSet>(boxes_tuple)).gate_.flag...});
             if (!guard.acquire()) return false;
 
-            // Step 1. Capture old states
             auto old_states = std::tuple{
-                    std::get<I>(boxes_tuple).state_.load(std::memory_order_acquire)...
-            };
-
-            // Step 2. Invoke user functions to generate new shared_ptr<T>
+                    get_box<I>(std::forward<WriteSet>(boxes_tuple)).state_.load(std::memory_order_acquire)...};
             auto new_data = std::tuple{
-                    std::get<I>(std::move(funcs))(std::get<I>(old_states)->data)...
-            };
+                    std::shared_ptr<const typename std::remove_cvref_t<box_at_t<WriteSet, I>>::value_type>(
+                            get<I>(std::forward<Operations>(funcs))(get<I>(old_states)->data))...};
+            if (!(static_cast<bool>(get<I>(new_data)) && ...))
+                throw std::invalid_argument("occ_box: null transaction candidate");
 
-            // Step 3. Construct new states with incremented version
             auto new_states = std::tuple{
-                    std::make_shared<typename std::remove_reference_t<BoxTypes>::state>(
-                            typename std::remove_reference_t<BoxTypes>::state{
-                                    std::get<I>(old_states)->version + 1,
-                                    std::move(std::get<I>(new_data))
-                            }
-                    )...
-            };
+                    std::make_shared<typename std::remove_cvref_t<box_at_t<WriteSet, I>>::state>(
+                            typename std::remove_cvref_t<box_at_t<WriteSet, I>>::state{
+                                    get<I>(old_states)->version + 1,
+                                    std::move(get<I>(new_data))})...};
+            const bool valid = ((get_box<I>(std::forward<WriteSet>(boxes_tuple)).state_.load(
+                    std::memory_order_seq_cst) == get<I>(old_states)) && ...);
+            if (!valid)
+                throw std::logic_error("occ_box: State changed while transaction Gates are held");
 
-            // Step 4. Validate that states were not concurrently modified
-            bool ok = ((std::get<I>(boxes_tuple).state_.load(std::memory_order_acquire)
-                        == std::get<I>(old_states)) && ...);
-            if (!ok) return false;
-
-            // Step 5. Commit all new states with CAS
-            bool cas_ok = true;
-            ((cas_ok &= std::get<I>(boxes_tuple).state_.compare_exchange_strong(std::get<I>(old_states),
-                                                                                std::get<I>(new_states),
-                                                                                std::memory_order_acq_rel,
-                                                                                std::memory_order_acquire
-            )), ...);
-
-            return cas_ok;
+            (get_box<I>(std::forward<WriteSet>(boxes_tuple)).gate_.publication_epoch.fetch_add(
+                    1, std::memory_order_seq_cst), ...);
+            (([&] {
+                auto expected = get<I>(old_states);
+                if (!get_box<I>(std::forward<WriteSet>(boxes_tuple)).state_.compare_exchange_strong(
+                        expected, get<I>(new_states),
+                        std::memory_order_seq_cst, std::memory_order_seq_cst)) std::terminate();
+            }()), ...);
+            (get_box<I>(std::forward<WriteSet>(boxes_tuple)).gate_.publication_epoch.fetch_add(
+                    1, std::memory_order_seq_cst), ...);
+            return true;
         }
 
         /// @brief Concept: callable taking <code>T&</code> and returning <code>void</code>.
         template<typename F, typename T>
-        concept single_arg_void_func =
-        std::invocable<F, T &> &&
-        std::same_as<std::invoke_result_t<F, T &>, void>;
+        concept single_arg_void_func = requires(F &&function, T &value) {
+            { std::forward<F>(function)(value) } -> std::same_as<void>;
+        };
 
-        /// @brief Concept: callable taking <code>const std::shared_ptr<T>&</code> and returning <code>std::shared_ptr<T></code>.
+        /// @brief Concept: callable taking an immutable shared snapshot and returning a convertible non-null shared pointer.
         template<typename F, typename T>
-        concept ptr_func =
-        std::invocable<F, const std::shared_ptr<T> &> &&
-        std::same_as<std::invoke_result_t<F, const std::shared_ptr<T> &>, std::shared_ptr<T>>;
+        concept ptr_func = requires(F &&function, const std::shared_ptr<const T> &snapshot) {
+            { std::forward<F>(function)(snapshot) } -> std::convertible_to<std::shared_ptr<const T>>;
+        };
 
-        /// @brief Checks if a tuple of functions matches boxes by value (<code>copy</code> semantics).
-        template<typename BoxesTuple, typename FuncsTuple, std::size_t... I>
-        constexpr bool funcs_match_boxes(std::index_sequence<I...>) {
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        consteval bool value_operations(std::index_sequence<I...>) {
             return (single_arg_void_func<
-                    std::tuple_element_t<I, FuncsTuple>,
-                    typename std::remove_reference_t<
-                            std::tuple_element_t<I, BoxesTuple>
-                    >::value_type
-            > && ...);
+                    decltype(get<I>(std::declval<Operations>())),
+                    typename std::remove_cvref_t<box_at_t<WriteSet, I>>::value_type> && ...);
         }
 
-        /// @brief Checks if a tuple of functions matches boxes by pointer (<code>shared_ptr</code> semantics).
-        template<typename BoxesTuple, typename FuncsTuple, std::size_t... I>
-        constexpr bool funcs_match_boxes_t_ptrs(std::index_sequence<I...>) {
+        template<typename WriteSet, typename Operations, std::size_t... I>
+        consteval bool pointer_operations(std::index_sequence<I...>) {
             return (ptr_func<
-                    std::tuple_element_t<I, FuncsTuple>,
-                    typename std::remove_reference_t<
-                            std::tuple_element_t<I, BoxesTuple>
-                    >::value_type
-            > && ...);
+                    decltype(get<I>(std::declval<Operations>())),
+                    typename std::remove_cvref_t<box_at_t<WriteSet, I>>::value_type> && ...);
         }
+
+        template<typename WriteSet, typename Operations>
+        consteval bool valid_apply_to() {
+            if constexpr (!valid_box_set<WriteSet, true>() || !jh::concepts::tuple_like<Operations>) return false;
+            else if constexpr (std::tuple_size_v<std::remove_cvref_t<WriteSet>> !=
+                               std::tuple_size_v<std::remove_cvref_t<Operations>>) return false;
+            else {
+                using indices = std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<WriteSet>>>;
+                return value_operations<WriteSet, Operations>(indices{}) ||
+                       pointer_operations<WriteSet, Operations>(indices{});
+            }
+        }
+
     } // namespace detail
 
     /**
@@ -994,13 +1323,13 @@ namespace jh::conc {
      *
      *   <li><strong>Shared_ptr-based</strong>
      *     <ul>
-     *       <li>The function constructs a new <code>shared_ptr&lt;T&gt;</code>
+     *       <li>The function constructs a new pointer convertible to <code>shared_ptr&lt;const T&gt;</code>
      *           instead of copying the old object.</li>
      *       <li>Best for large or complex types where deep copies are expensive.</li>
      *       <li>When mixing small and large objects in one transaction,
      *           prefer the shared_ptr-based version for consistency and speed.</li>
      *       <li>Functions must be of type
-     *           <code>std::shared_ptr&lt;T&gt;(const std::shared_ptr&lt;T&gt;&)</code>.</li>
+     *           <code>std::shared_ptr&lt;const T&gt;(const std::shared_ptr&lt;const T&gt;&)</code>.</li>
      *     </ul>
      *   </li>
      * </ul>
@@ -1010,33 +1339,338 @@ namespace jh::conc {
      * Attempting to mix them will fail at compile time.
      * </p>
      *
-     * @tparam Boxes   The set of occ_box types
-     * @tparam Funcs   The set of functions (one per box)
+     * @tparam WriteSet Nonempty tuple-like collection of mutable MultiOperation Boxes.
+     * @tparam Operations Tuple-like collection of matching functions (one per Box).
      *
-     * @param boxes    Tuple of references to occ_boxes
-     * @param funcs    Tuple of functions to apply
+     * @param writes   Box references or reference wrappers; duplicate Box identities are rejected.
+     * @param funcs    Functions accessed only after all Gates are acquired.
      *
      * @return <code>true</code> if commit succeeds, <code>false</code> otherwise.
-     * @note Every box must have <code>MultiCommit == true</code>. Boxes with
+     * @throws std::invalid_argument If the same Box occurs more than once or a pointer callback returns null.
+     * @throws std::logic_error If State changes while all transaction Gates are held.
+     * @note All participating Gates are held during callback preparation. All publication Epochs
+     *       become odd before any State publication and return even after every State publishes.
+     * @note Every box must have <code>MultiOperation == true</code>. Boxes with
      *       different policy values and mixed value/pointer operation styles
      *       are rejected by the constraints.
+     * @note Every tuple-like <code>get&lt;I&gt;</code> used by this API must not throw;
+     *       throwing violates the API contract and has undefined behavior.
+     * @note Repeated <code>get&lt;I&gt;</code> calls on the write set must identify the same Box
+     *       throughout an attempt; changing its identity has undefined behavior.
      */
-    template<typename... Boxes, typename... Funcs>
-    requires (detail::apply_to_box_modes<Boxes...> &&
-              (sizeof...(Boxes) == sizeof...(Funcs)) &&
-              (detail::funcs_match_boxes<std::tuple<Boxes...>, std::tuple<Funcs...>>(
-                      std::index_sequence_for<Boxes...>{}) ||
-               detail::funcs_match_boxes_t_ptrs<std::tuple<Boxes...>, std::tuple<Funcs...>>(
-                       std::index_sequence_for<Boxes...>{})))
-    bool apply_to(std::tuple<Boxes &...> boxes, std::tuple<Funcs...> &&funcs) {
-        if constexpr (detail::funcs_match_boxes<std::tuple<Boxes...>, std::tuple<Funcs...>>(
-                std::index_sequence_for<Boxes...>{})) {
-            // Copy-based
-            return detail::apply_to_impl(boxes, std::move(funcs), std::index_sequence_for<Boxes...>{});
-        } else {
-            // Shared_ptr-based
-            return detail::apply_to_ptr_impl(boxes, std::move(funcs), std::index_sequence_for<Boxes...>{});
+    template<typename WriteSet, typename Operations>
+    requires (detail::valid_apply_to<WriteSet, Operations>())
+    bool apply_to(WriteSet &&writes, Operations &&funcs) {
+        using indices = std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<WriteSet>>>;
+        if (!detail::distinct_boxes(std::forward<WriteSet>(writes), indices{}))
+            throw std::invalid_argument("occ_box: duplicate transaction participant");
+        if constexpr (detail::value_operations<WriteSet, Operations>(indices{}))
+            return detail::apply_to_impl(std::forward<WriteSet>(writes),
+                    std::forward<Operations>(funcs), indices{});
+        else
+            return detail::apply_to_ptr_impl(std::forward<WriteSet>(writes),
+                    std::forward<Operations>(funcs), indices{});
+    }
+
+    /**
+     * @brief Attempt a multi-Box write transaction a bounded number of times.
+     * @tparam WriteSet Nonempty tuple-like collection of mutable MultiOperation Box references.
+     * @tparam Operations Tuple-like collection of matching value or pointer callbacks.
+     * @tparam RetryHook Optional no-argument, void-returning callback.
+     * @param writes Write participants; duplicate Box identities throw before Gate acquisition.
+     * @param funcs Business callbacks, accessed only after all Gates are acquired.
+     * @param retries Maximum attempts; zero is treated as one.
+     * @param retry_hook Callback run between failed Gate attempts without holding any Gate.
+     * @return <code>true</code> on commit, <code>false</code> when every attempt meets a busy Gate.
+     * @throws std::invalid_argument For duplicate write targets or a null pointer candidate.
+     * @throws std::logic_error If State changes while all transaction Gates are held.
+     * @note A failed Gate attempt does not consume any business Callable. A Callable may be
+     *       invoked once only after all Gates are acquired; its exception propagates.
+     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Each write-set index must identify the same Box throughout an attempt;
+     *       changing its identity has undefined behavior.
+     */
+    template<typename WriteSet, typename Operations, typename RetryHook = std::nullptr_t>
+    requires (detail::valid_apply_to<WriteSet, Operations>()) && detail::valid_retry_hook<RetryHook>
+    bool try_apply_to(WriteSet &&writes, Operations &&funcs, std::uint16_t retries,
+                      RetryHook &&retry_hook = nullptr) {
+        const auto attempts = retries == 0 ? 1U : static_cast<unsigned int>(retries);
+        for (unsigned int i = 0; i < attempts; ++i) {
+            if (apply_to(std::forward<WriteSet>(writes), std::forward<Operations>(funcs))) return true;
+            if (i + 1 < attempts) detail::run_retry_hook(retry_hook, [] {});
         }
+        return false;
+    }
+
+    namespace detail {
+        template<typename ReadSet, typename F, std::size_t... I>
+        consteval bool valid_read_result(std::index_sequence<I...>) {
+            if constexpr (!(valid_box_at<ReadSet, I, false> && ...)) return false;
+            else if constexpr (!std::is_invocable_v<
+                    F, const typename std::remove_cvref_t<box_at_t<ReadSet, I>>::value_type &...>) return false;
+            else {
+                using result_type = std::invoke_result_t<
+                        F, const typename std::remove_cvref_t<box_at_t<ReadSet, I>>::value_type &...>;
+                return std::is_object_v<result_type> &&
+                       !std::is_array_v<result_type> &&
+                       !std::same_as<std::remove_cv_t<result_type>, std::in_place_t> &&
+                       !std::same_as<std::remove_cv_t<result_type>, std::nullopt_t> &&
+                       std::is_move_constructible_v<result_type> &&
+                       std::is_destructible_v<result_type>;
+            }
+        }
+
+        template<typename ReadSet, typename F>
+        consteval bool readable_transaction() {
+            if constexpr (!valid_box_set<ReadSet, false>()) return false;
+            else return valid_read_result<ReadSet, F>(
+                    std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<ReadSet>>>{});
+        }
+
+        template<typename ReadSet, typename F, std::size_t... I>
+        auto read_from_once(ReadSet &&reads, F &&operation, std::index_sequence<I...>) {
+            using result_type = std::invoke_result_t<
+                    F, const typename std::remove_cvref_t<box_at_t<ReadSet, I>>::value_type &...>;
+            transaction_gate_guard<sizeof...(I)> guard(
+                    box_gates(std::forward<ReadSet>(reads), std::index_sequence<I...>{}));
+            if (!guard.acquire()) return std::optional<result_type>{};
+            std::array<std::shared_ptr<void>, sizeof...(I)> snapshots{};
+            capture_set(guard, std::forward<ReadSet>(reads), snapshots, std::index_sequence<I...>{});
+            std::optional<result_type> result(std::in_place, std::invoke(
+                    std::forward<F>(operation),
+                    transaction_access::data<box_at_t<ReadSet, I>>(
+                            old_state(guard, get_box<I>(std::forward<ReadSet>(reads)), snapshots))...));
+            guard.release();
+            return result;
+        }
+
+        template<typename Result, typename Box, std::size_t I>
+        consteval int output_mode() {
+            using result_object = std::remove_cvref_t<Result>;
+            if constexpr (!requires { typename std::tuple_element_t<I, result_object>; }) return 0;
+            else if constexpr (!requires { get<I>(std::declval<Result>()); }) return 0;
+            else {
+                using element = std::tuple_element_t<I, result_object>;
+                using value = typename std::remove_cvref_t<Box>::value_type;
+                using expression = decltype(get<I>(std::declval<Result>()));
+                if constexpr (std::is_reference_v<element>) return 0;
+                else if constexpr (std::same_as<std::remove_cvref_t<element>, value>) return 1;
+                else if constexpr (is_reference_wrapper_v<element>) return 0;
+                else if constexpr (std::convertible_to<expression, std::shared_ptr<const value>>) return 2;
+                else if constexpr (std::constructible_from<value, expression>) return 1;
+                else return 0;
+            }
+        }
+
+        template<typename Result, typename WriteSet, std::size_t... I>
+        consteval int result_mode(std::index_sequence<I...>) {
+            if constexpr (((output_mode<Result, box_at_t<WriteSet, I>, I>() == 1) && ...)) return 1;
+            else if constexpr (((output_mode<Result, box_at_t<WriteSet, I>, I>() == 2) && ...)) return 2;
+            else return 0;
+        }
+
+        template<typename ReadSet, typename WriteSet, typename F,
+                 std::size_t... R, std::size_t... W>
+        consteval bool valid_from_to_indices(std::index_sequence<R...>, std::index_sequence<W...>) {
+            if constexpr (!(valid_box_at<ReadSet, R, false> && ...) ||
+                          !(valid_box_at<WriteSet, W, true> && ...)) return false;
+            else if constexpr (!std::is_invocable_v<
+                    F, const typename std::remove_cvref_t<box_at_t<ReadSet, R>>::value_type &...>) return false;
+            else {
+                using result = std::invoke_result_t<
+                        F, const typename std::remove_cvref_t<box_at_t<ReadSet, R>>::value_type &...>;
+                if constexpr (std::is_reference_v<result> || !jh::concepts::tuple_like<result> ||
+                              !std::is_move_constructible_v<result> ||
+                              !std::is_nothrow_destructible_v<result>) return false;
+                else if constexpr (std::tuple_size_v<std::remove_cvref_t<result>> != sizeof...(W)) return false;
+                else return result_mode<result, WriteSet>(std::index_sequence<W...>{}) != 0;
+            }
+        }
+
+        template<typename ReadSet, typename WriteSet, typename F>
+        consteval bool valid_from_to() {
+            if constexpr (!valid_box_set<ReadSet, false>() || !valid_box_set<WriteSet, true>()) return false;
+            else return valid_from_to_indices<ReadSet, WriteSet, F>(
+                    std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<ReadSet>>>{},
+                    std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<WriteSet>>>{});
+        }
+
+        template<bool PointerMode, typename Box, typename Element>
+        std::shared_ptr<void> prepared_state(const std::shared_ptr<void> &old, Element &&element) {
+            using value = typename std::remove_cvref_t<Box>::value_type;
+            if constexpr (PointerMode) {
+                std::shared_ptr<const value> data = std::forward<Element>(element);
+                if (!data) throw std::invalid_argument("occ_box: null transaction candidate");
+                return transaction_access::make_state<Box>(old, std::move(data));
+            } else {
+                auto data = std::make_shared<value>(std::forward<Element>(element));
+                return transaction_access::make_state<Box>(
+                        old, std::shared_ptr<const value>(std::move(data)));
+            }
+        }
+
+        template<typename ReadSet, typename WriteSet, typename F,
+                 std::size_t... R, std::size_t... W>
+        bool apply_from_to_once(ReadSet &&reads, WriteSet &&writes, F &&operation,
+                                std::index_sequence<R...>, std::index_sequence<W...>) {
+            constexpr auto capacity = sizeof...(R) + sizeof...(W);
+            transaction_gate_guard<capacity> guard(
+                    std::array<std::atomic<commit_gate> *, capacity>{
+                            transaction_access::gate(get_box<R>(std::forward<ReadSet>(reads)))...,
+                            transaction_access::gate(get_box<W>(std::forward<WriteSet>(writes)))...});
+            if (!guard.acquire()) return false;
+
+            std::array<std::shared_ptr<void>, capacity> snapshots{};
+            capture_set(guard, std::forward<ReadSet>(reads), snapshots, std::index_sequence<R...>{});
+            capture_set(guard, std::forward<WriteSet>(writes), snapshots, std::index_sequence<W...>{});
+
+            auto result = std::invoke(std::forward<F>(operation),
+                    transaction_access::data<box_at_t<ReadSet, R>>(
+                            old_state(guard, get_box<R>(std::forward<ReadSet>(reads)), snapshots))...);
+            using result_type = decltype(result);
+            constexpr bool pointer_mode = result_mode<result_type, WriteSet>(std::index_sequence<W...>{}) == 2;
+            std::array<std::shared_ptr<void>, sizeof...(W)> next{};
+            ((next[W] = prepared_state<pointer_mode, box_at_t<WriteSet, W>>(
+                    old_state(guard, get_box<W>(std::forward<WriteSet>(writes)), snapshots),
+                    get<W>(std::move(result)))), ...);
+
+            const bool valid = (transaction_access::validate(
+                    get_box<W>(std::forward<WriteSet>(writes)),
+                    old_state(guard, get_box<W>(std::forward<WriteSet>(writes)), snapshots)) && ...);
+            if (!valid) throw std::logic_error("occ_box: State changed while transaction Gates are held");
+
+            (transaction_access::epoch_add(get_box<W>(std::forward<WriteSet>(writes))), ...);
+            if constexpr (pointer_mode) {
+                (([&] {
+                    if (!transaction_access::cas(get_box<W>(std::forward<WriteSet>(writes)),
+                            old_state(guard, get_box<W>(std::forward<WriteSet>(writes)), snapshots),
+                            next[W])) std::terminate();
+                }()), ...);
+            } else {
+                (transaction_access::store(get_box<W>(std::forward<WriteSet>(writes)),
+                                           std::move(next[W])), ...);
+            }
+            (transaction_access::epoch_add(get_box<W>(std::forward<WriteSet>(writes))), ...);
+            if constexpr (!pointer_mode) guard.release();
+            return true;
+        }
+    } // namespace detail
+
+    /**
+     * @brief Read one consistent snapshot across a nonempty tuple-like collection of MultiOperation boxes.
+     * @tparam ReadSet Tuple-like collection of Box references or reference wrappers; const Boxes are accepted.
+     * @tparam F Callable accepting the Box values as const references and returning an optional-storable object.
+     * @param reads Read participants; repeated Box identities are allowed and share one snapshot.
+     * @param operation Business computation invoked once only after all Gates are acquired.
+     * @return The computed value, or <code>std::nullopt</code> if a Gate is busy.
+     * @note Returned non-owning views may become invalid after the transaction releases its Gates.
+     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Each read-set index must identify the same Box throughout an attempt;
+     *       changing its identity has undefined behavior.
+     */
+    template<typename ReadSet, typename F>
+    requires (detail::readable_transaction<ReadSet, F>())
+    auto read_from(ReadSet &&reads, F &&operation) {
+        return detail::read_from_once(std::forward<ReadSet>(reads), std::forward<F>(operation),
+                std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<ReadSet>>>{});
+    }
+
+    /**
+     * @brief Retry a consistent multi-Box read a bounded number of times.
+     * @tparam ReadSet Tuple-like collection of readable MultiOperation Boxes.
+     * @tparam F Callable invoked at most once, after all Gates are acquired.
+     * @tparam RetryHook Optional no-argument, void-returning callback invoked between failed attempts.
+     * @param reads Read participants.
+     * @param operation Business computation.
+     * @param retries Maximum attempts; zero is treated as one.
+     * @param retry_hook Optional callback invoked with no Gate held, never after the final attempt.
+     * @return The computed value, or <code>std::nullopt</code> when every attempt meets a busy Gate.
+     * @note The result must be an optional-storable non-reference object. Non-owning results
+     *       do not keep the captured State alive after the transaction ends.
+     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Each read-set index must identify the same Box throughout an attempt;
+     *       changing its identity has undefined behavior.
+     */
+    template<typename ReadSet, typename F, typename RetryHook = std::nullptr_t>
+    requires (detail::readable_transaction<ReadSet, F>()) && detail::valid_retry_hook<RetryHook>
+    auto try_read_from(ReadSet &&reads, F &&operation, std::uint16_t retries,
+                       RetryHook &&retry_hook = nullptr) {
+        const auto attempts = retries == 0 ? 1U : static_cast<unsigned int>(retries);
+        for (unsigned int i = 0; i < attempts; ++i) {
+            auto result = detail::read_from_once(std::forward<ReadSet>(reads), std::forward<F>(operation),
+                    std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<ReadSet>>>{});
+            if (result || i + 1 == attempts) return result;
+            detail::run_retry_hook(retry_hook, [] {});
+        }
+        using result_type = decltype(detail::read_from_once(std::forward<ReadSet>(reads),
+                std::forward<F>(operation),
+                std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<ReadSet>>>{}));
+        return result_type{};
+    }
+
+    /**
+     * @brief Apply one consistent read-write transaction across nonempty tuple-like Box sets.
+     * @tparam ReadSet Read participants; const Boxes and repeated Box identities are accepted.
+     * @tparam WriteSet Mutable write participants; duplicate Box identities are rejected.
+     * @tparam F One callable accepting the read values as const references and returning one
+     *         non-reference tuple-like output element per write Box. Its result destructor
+     *         must be non-throwing.
+     * @param reads Read participants in callable argument order.
+     * @param writes Write participants in result element order.
+     * @param operation Business computation invoked once after every unique Gate is acquired.
+     * @return <code>true</code> after all writes publish, <code>false</code> if a Gate is busy.
+     * @throws std::invalid_argument For duplicate write targets or a null pointer output.
+     * @throws std::logic_error If State changes while all transaction Gates are held.
+     * @note Read and write sets may overlap; the shared Box uses one Gate and one old State.
+     *       Outputs are wholly prepared before any publication Epoch becomes odd.
+     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Each read-set and write-set index must identify the same Box throughout an
+     *       attempt; changing its identity has undefined behavior.
+     */
+    template<typename ReadSet, typename WriteSet, typename F>
+    requires (detail::valid_from_to<ReadSet, WriteSet, F>())
+    bool apply_from_to(ReadSet &&reads, WriteSet &&writes, F &&operation) {
+        using read_indices = std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<ReadSet>>>;
+        using write_indices = std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<WriteSet>>>;
+        if (!detail::distinct_boxes(std::forward<WriteSet>(writes), write_indices{}))
+            throw std::invalid_argument("occ_box: duplicate transaction write target");
+        return detail::apply_from_to_once(std::forward<ReadSet>(reads),
+                std::forward<WriteSet>(writes), std::forward<F>(operation),
+                read_indices{}, write_indices{});
+    }
+
+    /**
+     * @brief Retry a consistent multi-Box read-write transaction a bounded number of times.
+     * @tparam ReadSet Nonempty tuple-like collection of readable MultiOperation Boxes.
+     * @tparam WriteSet Nonempty tuple-like collection of mutable MultiOperation Boxes.
+     * @tparam F One callable invoked at most once, after all Gates are acquired.
+     *         Its tuple-like result must have a non-throwing destructor.
+     * @tparam RetryHook Optional no-argument, void-returning callback.
+     * @param reads Read participants.
+     * @param writes Write participants.
+     * @param operation Business computation.
+     * @param retries Maximum attempts; zero is treated as one.
+     * @param retry_hook Callback run between failed Gate attempts without holding any Gate.
+     * @return <code>true</code> after all writes publish, <code>false</code> when all attempts meet a busy Gate.
+     * @throws std::invalid_argument For duplicate write targets or a null pointer output.
+     * @throws std::logic_error If State changes while all transaction Gates are held.
+     * @note A failed Gate attempt does not invoke or consume the business Callable. Its
+     *       exception propagates after a successful Gate acquisition and is not retried.
+     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Each read-set and write-set index must identify the same Box throughout an
+     *       attempt; changing its identity has undefined behavior.
+     */
+    template<typename ReadSet, typename WriteSet, typename F, typename RetryHook = std::nullptr_t>
+    requires (detail::valid_from_to<ReadSet, WriteSet, F>()) && detail::valid_retry_hook<RetryHook>
+    bool try_apply_from_to(ReadSet &&reads, WriteSet &&writes, F &&operation,
+                            std::uint16_t retries, RetryHook &&retry_hook = nullptr) {
+        const auto attempts = retries == 0 ? 1U : static_cast<unsigned int>(retries);
+        for (unsigned int i = 0; i < attempts; ++i) {
+            if (apply_from_to(std::forward<ReadSet>(reads), std::forward<WriteSet>(writes),
+                              std::forward<F>(operation))) return true;
+            if (i + 1 < attempts) detail::run_retry_hook(retry_hook, [] {});
+        }
+        return false;
     }
 
 } // namespace jh::conc

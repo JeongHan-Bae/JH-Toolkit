@@ -19,7 +19,7 @@
 `jh::conc::occ_box<T>` is a **single-value container implementing Optimistic Concurrency Control (OCC)**.
 
 ```cpp
-template<typename T, bool MultiCommit = JH_OCC_ENABLE_MULTI_COMMIT>
+template<typename T, bool MultiOperation = JH_OCC_ENABLE_MULTI_OPERATION>
 class occ_box;
 ```
 
@@ -46,7 +46,7 @@ int main() {
     jh::conc::occ_box<int> source(10);
     jh::conc::occ_box<int> destination(20);
 
-    source.write_ptr([](const std::shared_ptr<int>& current) {
+    source.write_ptr([](const std::shared_ptr<const int>& current) {
         return std::make_shared<int>(*current + 2);
     });
 
@@ -73,7 +73,8 @@ state representation and commit protocol against it.
 
 ## Concurrency Model
 
-`occ_box` uses **optimistic concurrency** instead of locks.
+`occ_box` uses optimistic snapshots and a short atomic commit gate when
+multi-box transactions are enabled.
 
 * Readers:
 
@@ -100,6 +101,11 @@ matter for high-frequency writes or latency-sensitive paths. Measure the
 expected read/write ratio, conflict rate, allocation behavior, and state size
 before choosing a different representation.
 
+A failed Gate attempt consumes a bounded retry attempt but retains its candidate
+while the captured State is still current. A failed State CAS discards that
+candidate and repeats the callback. Blocking writes yield while the original
+Gate is busy; no semaphore or FIFO queue is added.
+
 ---
 
 ## ⚙️ Control and Access
@@ -112,14 +118,15 @@ These constraints are intentional and fundamental to the OCC model.
 
 ### 📖 Read Access
 
-#### `read(f, args...)`
+#### `read(f, retry_hook, args...)`
 
 ```cpp
-template<typename F, typename... Args>
+template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
 requires
-    std::invocable<F, const T&, Args...> &&
-    (!std::same_as<std::invoke_result_t<F, const T&, Args...>, void>)
-auto read(F&& f, Args&&... args) const;
+    jh::conc::detail::valid_retry_hook<RetryHook> &&
+    std::invocable<F&, const T&, Args&...> &&
+    (!std::same_as<std::invoke_result_t<F&, const T&, Args&...>, void>)
+auto read(F&& f, RetryHook&& retry_hook = nullptr, Args&&... args) const;
 ```
 
 **Callable signature**
@@ -136,7 +143,8 @@ where:
 
 **Semantics**
 
-* Performs a **load → invoke → validate** sequence
+* Reads Epoch, State, then Epoch again before invoking the callback
+* Validates both State identity and Epoch after the callback
 * Retries internally until:
 
     * the snapshot is consistent
@@ -159,21 +167,25 @@ This is incompatible with OCC.
 
 Only *auxiliary* side effects are tolerated:
 
-* sleep / backoff bookkeeping
-* logging
+* diagnostic bookkeeping that does not alter application state
+* logging that does not depend on a successful read
 
-Even these are acceptable **only because the callable still returns a value**.
+Use the Retry Hook for a pause intended to occur between read attempts. Sleeping
+inside the business callable starts after snapshot capture and extends the
+window in which that snapshot can become stale.
 
 ---
 
-#### `try_read(f, retries, args...)`
+#### `try_read(f, retries, retry_hook, args...)`
 
 ```cpp
-template<typename F, typename... Args>
+template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
 requires
-    std::invocable<F, const T&, Args...> &&
-    (!std::same_as<std::invoke_result_t<F, const T&, Args...>, void>)
-std::optional<R> try_read(F&& f, std::uint16_t retries = 1, Args&&... args) const;
+    jh::conc::detail::valid_retry_hook<RetryHook> &&
+    std::invocable<F&, const T&, Args&...> &&
+    (!std::same_as<std::invoke_result_t<F&, const T&, Args&...>, void>)
+std::optional<R> try_read(F&& f, std::uint16_t retries = 1,
+                          RetryHook&& retry_hook = nullptr, Args&&... args) const;
 ```
 
 **Callable signature**
@@ -202,14 +214,15 @@ As with `read()`, pure side-effect-only callables are forbidden.
 
 ### ✍️ Write Access (Copy-Based)
 
-#### `write(f, args...)`
+#### `write(f, retry_hook, args...)`
 
 ```cpp
-template<typename F, typename... Args>
+template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
 requires
-    std::invocable<F, T&, Args...> &&
-    std::same_as<std::invoke_result_t<F, T&, Args...>, void>
-void write(F&& f, Args&&... args);
+    jh::conc::detail::valid_retry_hook<RetryHook> &&
+    std::invocable<F&, T&, Args&...> &&
+    std::same_as<std::invoke_result_t<F&, T&, Args&...>, void>
+void write(F&& f, RetryHook&& retry_hook = nullptr, Args&&... args);
 ```
 
 **Callable signature**
@@ -223,7 +236,7 @@ void f(T&, Args...)
 * Loads the current state
 * **Deep-copies** the underlying `T`
 * Applies `f` to the copy
-* Attempts to commit via a single CAS
+* Attempts a conditional State replacement after preparing the candidate
 * Retries indefinitely until success
 
 **Key properties**
@@ -234,14 +247,16 @@ void f(T&, Args...)
 
 ---
 
-#### `try_write(f, retries, args...)`
+#### `try_write(f, retries, retry_hook, args...)`
 
 ```cpp
-template<typename F, typename... Args>
+template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
 requires
-    std::invocable<F, T&, Args...> &&
-    std::same_as<std::invoke_result_t<F, T&, Args...>, void>
-bool try_write(F&& f, std::uint16_t retries = 1, Args&&... args);
+    jh::conc::detail::valid_retry_hook<RetryHook> &&
+    std::invocable<F&, T&, Args&...> &&
+    std::same_as<std::invoke_result_t<F&, T&, Args&...>, void>
+bool try_write(F&& f, std::uint16_t retries = 1,
+               RetryHook&& retry_hook = nullptr, Args&&... args);
 ```
 
 **Callable signature**
@@ -261,30 +276,31 @@ void f(T&, Args...)
 
 **Guarantee**
 
-* Cannot livelock
+* Commit attempts are bounded; a caller-supplied Hook can delay return
 * Caller decides fallback or retry strategy
 
 ---
 
 ### 🔁 Write Access (Pointer-Based)
 
-#### `write_ptr(f, args...)`
+#### `write_ptr(f, retry_hook, args...)`
 
 ```cpp
-template<typename F, typename... Args>
+template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
 requires
-    std::invocable<F, const std::shared_ptr<T>&, Args...> &&
-    std::same_as<
-        std::invoke_result_t<F, const std::shared_ptr<T>&, Args...>,
-        std::shared_ptr<T>
+    jh::conc::detail::valid_retry_hook<RetryHook> &&
+    std::invocable<F&, const std::shared_ptr<const T>&, Args&...> &&
+    std::convertible_to<
+        std::invoke_result_t<F&, const std::shared_ptr<const T>&, Args&...>,
+        std::shared_ptr<const T>
     >
-void write_ptr(F&& f, Args&&... args);
+void write_ptr(F&& f, RetryHook&& retry_hook = nullptr, Args&&... args);
 ```
 
 **Callable signature**
 
 ```cpp
-std::shared_ptr<T> f(const std::shared_ptr<T>&, Args...)
+std::shared_ptr<const T> f(const std::shared_ptr<const T>&, Args&...)
 ```
 
 **Semantics**
@@ -302,23 +318,25 @@ std::shared_ptr<T> f(const std::shared_ptr<T>&, Args...)
 
 ---
 
-#### `try_write_ptr(f, retries, args...)`
+#### `try_write_ptr(f, retries, retry_hook, args...)`
 
 ```cpp
-template<typename F, typename... Args>
+template<typename F, typename RetryHook = std::nullptr_t, typename... Args>
 requires
-    std::invocable<F, const std::shared_ptr<T>&, Args...> &&
-    std::same_as<
-        std::invoke_result_t<F, const std::shared_ptr<T>&, Args...>,
-        std::shared_ptr<T>
+    jh::conc::detail::valid_retry_hook<RetryHook> &&
+    std::invocable<F&, const std::shared_ptr<const T>&, Args&...> &&
+    std::convertible_to<
+        std::invoke_result_t<F&, const std::shared_ptr<const T>&, Args&...>,
+        std::shared_ptr<const T>
     >
-bool try_write_ptr(F&& f, std::uint16_t retries = 1, Args&&... args);
+bool try_write_ptr(F&& f, std::uint16_t retries = 1,
+                   RetryHook&& retry_hook = nullptr, Args&&... args);
 ```
 
 **Callable signature**
 
 ```cpp
-std::shared_ptr<T> f(const std::shared_ptr<T>&, Args...)
+std::shared_ptr<const T> f(const std::shared_ptr<const T>&, Args&...)
 ```
 
 **Semantics**
@@ -333,7 +351,47 @@ std::shared_ptr<T> f(const std::shared_ptr<T>&, Args...)
 
 `try_write` and `try_write_ptr` bound the number of attempts and report failure.
 The corresponding `write` operations retry internally. A callback may execute
-more than once, so keep one-time external side effects outside the callback.
+more than once after State invalidation, so keep one-time external side effects
+outside the callback. Retryable callables and arguments are invoked as stable
+lvalues on each execution.
+
+### Retry Hook
+
+All six retrying member APIs accept an optional Hook in a fixed position:
+`read(f, hook, args...)`, `try_read(f, retries, hook, args...)`, and the same
+forms for copy and pointer writes. The default is `nullptr`. The Hook must be
+callable as a stable lvalue with no arguments and return exactly `void`; a
+move-only callable is accepted. Null function pointers and empty
+`std::function<void()>` objects are skipped.
+
+A nonempty Hook runs only after a failed formal attempt when another attempt
+remains. It runs after the attempt releases its Gate and discards its candidate
+and snapshot. The next attempt captures a fresh stable snapshot after the Hook
+finishes. Its exception propagates, with no candidate published. A read attempt
+that consumes a retry slot because stable snapshot acquisition failed can also
+trigger the Hook; internal probes that consume no slot do not. `apply_to()` is
+single-attempt and has no Retry Hook.
+
+The default or an empty Hook retains Gate Busy candidate reuse. A nonempty
+Hook ends the current attempt even when the State has not changed, so the next
+attempt prepares a new candidate. The library adds no sleep or retry policy.
+The existing internal `yield()` calls remain part of the current synchronization
+path.
+
+```cpp
+int delta = 2;
+box.try_write(
+    [](int& value, int& amount) { value += amount; },
+    3,
+    [] { std::this_thread::yield(); },
+    delta);
+```
+
+Business arguments are always after the Hook position. Without a Hook, use
+`nullptr` before those arguments: `box.write(operation, nullptr, delta)` or
+`box.try_write(operation, 3, nullptr, delta)`. This fixed position is an
+intentional source compatibility change; an old business argument that itself
+has a `void()` call operator can otherwise be mistaken for a Hook.
 
 ---
 
@@ -343,50 +401,73 @@ more than once, so keep one-time external side effects outside the callback.
 |------------------------------|----------------------------------------------------------|
 | `read`, `try_read`           | `R(const T&, Args...)`, `R ≠ void`                       |
 | `write`, `try_write`         | `void(T&, Args...)`                                      |
-| `write_ptr`, `try_write_ptr` | `std::shared_ptr<T>(const std::shared_ptr<T>&, Args...)` |
+| `write_ptr`, `try_write_ptr` | result convertible to `std::shared_ptr<const T>` from `(const std::shared_ptr<const T>&, Args&...)` |
 
 These constraints are **not cosmetic** — they encode the OCC model directly into the type system.
 
 ---
 
-## 🔁 Multi-box Transactions — `apply_to`
+## 🔁 Multi-box Transactions — MultiOperation
 
-`occ_box<T>` defaults to `occ_box<T, JH_OCC_ENABLE_MULTI_COMMIT>`. The macro
+`occ_box<T>` defaults to `occ_box<T, JH_OCC_ENABLE_MULTI_OPERATION>`. The macro
 selects the default template argument in each translation unit; the class
 template definition itself is independent of the macro. Explicit
 `occ_box<T, true>` and `occ_box<T, false>` specializations can coexist.
 
-`apply_to` supports **atomic multi-box updates** when every box has
-`MultiCommit == true`:
+Six transaction APIs are available when every participating box has
+`MultiOperation == true`:
 
 ```cpp
-bool apply_to(
-    std::tuple<Boxes&...> boxes,
-    std::tuple<Funcs...>&& funcs
-);
+read_from(reads, operation);                  // one consistent read attempt
+try_read_from(reads, operation, retries, hook); // bounded attempts
+apply_to(writes, operations);                 // one write attempt
+try_apply_to(writes, operations, retries, hook);
+apply_from_to(reads, writes, operation);      // one read-write attempt
+try_apply_from_to(reads, writes, operation, retries, hook);
 ```
+
+Each collection is a nonempty tuple-like object such as `std::tuple`,
+`std::pair`, `std::array`, or a custom type with `tuple_size`, `tuple_element`,
+and ADL `get<I>()`. A collection element must be an lvalue Box reference or
+`std::reference_wrapper` to an existing Box. Read sets may include const Boxes
+and repeat a Box; write sets require mutable Boxes and reject duplicates with
+`std::invalid_argument`. A Box in both the read and write sets is acquired and
+captured once. Empty collections and disabled-policy Boxes are rejected during
+constraint checking.
+
+Every tuple-like `get<I>()` used by these APIs must not throw. Throwing from
+`get<I>()` violates the API contract and has undefined behavior. Business
+Callable and candidate-construction exceptions retain their documented
+propagation behavior.
+Within each transaction attempt, repeated `get<I>()` calls for a read or
+write collection must designate the same Box identity. Changing that identity
+is undefined behavior; the library does not check it dynamically.
 
 > **Note**
 >
-> `JH_OCC_ENABLE_MULTI_COMMIT` selects the default `MultiCommit` template
+> `JH_OCC_ENABLE_MULTI_OPERATION` selects the default `MultiOperation` template
 > argument. It is a compile-time configuration macro.
 >
 > It can be overridden by:
 >
 > * defining it **before including** `<jh/concurrent/occ_box.h>`, or
-> * passing `-DJH_OCC_ENABLE_MULTI_COMMIT=0` to a translation unit's compiler command
+> * passing `-DJH_OCC_ENABLE_MULTI_OPERATION=0` to a translation unit's compiler command
 >
 > When set to `0`, `occ_box<T>` means `occ_box<T, false>` and `apply_to` is
 > unavailable for that specialization. Explicit `occ_box<T, true>` remains
 > available in the same translation unit.
 
-Boxes with different `MultiCommit` values cannot be mixed in an `apply_to`
-call. All boxes in one call must use `MultiCommit == true`. The value-based and
+All participating Boxes must use `MultiOperation == true`. The value-based and
 `shared_ptr`-based operation styles also cannot be mixed in one call.
+
+The former `JH_OCC_ENABLE_MULTI_COMMIT` macro and `multi_commit_enabled`
+member have been replaced by `JH_OCC_ENABLE_MULTI_OPERATION` and
+`multi_operation_enabled`. This is a source and configuration breaking change.
+The old macro is ignored; callers must update compiler definitions and source.
 
 ### Signature Constraints (Strict)
 
-* `sizeof...(Boxes) == sizeof...(Funcs)`
+* the write set and operation collection have the same compile-time extent
 * **exactly one function per box**
 * all functions must be **one of two styles**
 * **mixing styles is a compile-time error**
@@ -418,7 +499,7 @@ void(T&)
 * Functions must be:
 
 ```cpp
-std::shared_ptr<T>(const std::shared_ptr<T>&)
+std::shared_ptr<const T>(const std::shared_ptr<const T>&)
 ```
 
 * Best for:
@@ -431,21 +512,71 @@ std::shared_ptr<T>(const std::shared_ptr<T>&)
 
 ### Transaction Semantics
 
-* All boxes are committed **atomically**
-* If **any conflict occurs**:
+* Write participants publish as one transaction; each read participant is captured consistently with that transaction
+* If a Gate is busy:
 
     * the entire transaction fails
-    * **no retry is performed**
-* Retry policy is **entirely user-controlled**
+    * ordinary APIs do not retry; `try_` APIs make at most `retries` attempts
+* `retries == 0` means one attempt
+* the optional `void()` Retry Hook runs only between failed attempts, without
+  any transaction Gate held; the library adds no default backoff
+* once all Gates are acquired, an unexpected State validation failure throws
+  `std::logic_error` and is not retried
+* Repeating the same Box in one transaction throws `std::invalid_argument`
+
+### Consistent read and read-write
+
+`read_from(reads, f)` calls `f(const T1&, const T2&...)` under every unique
+read Gate and returns `std::optional<U>`. A busy Gate returns `std::nullopt`.
+`U` must be a storable, move-constructible object; `void` and reference
+results, as well as `std::nullopt_t` and `std::in_place_t`, are rejected by
+constraints. Non-owning results such as `string_view`
+do not keep the old State alive after the transaction ends. Reads do not
+change versions or publication Epochs.
+
+`apply_from_to(reads, writes, f)` calls one `f(const R1&, const R2&...)`
+under all unique Gates. It expects a tuple-like value with one non-reference
+element per write Box. Each element constructs a new value or supplies a
+non-null pointer convertible to `std::shared_ptr<const T>`. An element whose
+type is exactly the target Box's `T` selects value mode. Otherwise pointer
+conversion takes priority over value construction. All write outputs in one
+transaction must use the same mode. A null pointer throws
+`std::invalid_argument` before publication.
+The returned tuple-like object must have a non-throwing destructor; an object
+that could throw while being destroyed is rejected by the API constraints.
+
+```cpp
+auto total = jh::conc::read_from(std::tie(a, b),
+    [](const int& x, const int& y) { return x + y; });
+
+bool transferred = jh::conc::apply_from_to(std::tie(a, b), std::tie(a, b),
+    [](const int& x, const int& y) {
+        return std::pair{x - 10, y + 10};
+    });
+```
+
+All transaction APIs obtain every Gate before loading business State or
+invoking a business Callable. A failed Gate attempt never consumes the
+Callable; once the business phase starts it is invoked at most once. Lvalue
+callables keep their lvalue category, and rvalue-only callables are supported.
+Callbacks must not recursively write a participating Box or acquire its Gate
+through another MultiOperation call. External side effects are not rolled back.
 
 ### Commit Coordination
 
-When multi-commit is enabled, each box has a commit gate. A single-box writer
+When multi-operation is enabled, each box has a commit gate. A single-box writer
 reserves the gate only for its state replacement. A multi-box transaction
 reserves every participating gate through validation and commit. Conflicting
-writers retry or return `false`; readers retry while a multi-box commit holds
-the gate. User callbacks must not recursively mutate a box participating in
+writers retry or return `false`; readers validate the publication Epoch and
+State. Gate contention alone does not require the writer to reconstruct its
+candidate. User callbacks must not recursively mutate a box participating in
 their transaction.
+
+Published data is immutable. Callers must stop modifying any external mutable
+alias after publication, including shallow shared resources and `mutable`
+members. Assignments publish a fresh State wrapper with the target's next
+version; the source is unchanged. Null initial and pointer-update candidates
+throw `std::invalid_argument`.
 
 The concurrency unit test pauses a caller-supplied callback after the gates
 are reserved, then runs a conflicting operation at that known point. It checks
@@ -457,50 +588,54 @@ without controlling the interleaving.
 
 ## Usage Guidance
 
-### When `occ_box` Is a Good Fit
+`occ_box` supports versioned immutable snapshots, atomic replacement writes,
+and coordinated multi-box transactions. It is suitable when state updates can
+be prepared as new values or pointers and callers can handle explicit retry
+results under contention.
 
-* read-mostly workloads
-* low-frequency writes
-* write priority matters
-* transactional coordination
-* prototypes and application-level state
-
-### When It Is Not
-
-Do **not** use `occ_box` for:
-
-* tight loops
-* frequent updates
-* data-structure–level concurrency
-* performance-critical subsystems
+Reads perform atomic snapshot loads and validation. Value writes allocate and
+copy a candidate; pointer writes avoid copying the underlying `T`. Multi-box
+operations reserve their participants' Gates during preparation and
+publication. The useful performance measure depends on object size, callback
+cost, read/write mix, and contention, so benchmark the intended workload.
 
 ---
 
 ## Mental Model Advantage
 
-Despite its cost, `occ_box` dramatically simplifies reasoning:
+The API keeps the concurrency rules local:
 
 * no lock ordering
 * no partial states
 * no memory-order juggling
 * retry logic is explicit and local
 
-This makes it especially valuable for:
-
-* early-stage systems
-* correctness-first code
-* coordination logic
-
----
-
 ## Summary
 
 * `occ_box` stores versioned state in `jh::atomic::shared_ptr`
 * reads use consistent atomic snapshots
-* writes are atomic but allocation-heavy
-* multi-box transactions reserve commit gates during validation and publication
-* fragmentation is unavoidable
-* retry and backoff are explicit user responsibilities
+* writes publish newly prepared states atomically
+* multi-box transactions reserve participant Gates during preparation and publication
+* bounded failure handling and optional contention backoff are caller-defined
+
+## Migration notes
+
+The pointer callbacks for `write_ptr`, `try_write_ptr`, and pointer-based
+`apply_to` now receive `const std::shared_ptr<const T>&`. Their result must be
+convertible to `std::shared_ptr<const T>` and must be non-null. A
+`std::shared_ptr<T>` result remains accepted. Published objects must not be
+modified through another mutable alias.
+
+Copy and move assignment can allocate a fresh State wrapper, so they can now
+propagate allocation exceptions. Each assignment advances the destination
+version once and leaves the source unchanged. Retryable callbacks and arguments
+are invoked as stable lvalues on each execution. A bounded retry count applies
+to commit attempts; a busy Gate can reuse a candidate without invoking its
+callback again.
+
+Retry Hook adds the fixed positional argument described above. Existing calls
+that pass business arguments must insert `nullptr` or supply a Hook at that
+position. Calls with no business arguments keep their existing form.
 
 ---
 

@@ -113,13 +113,53 @@ project_static_fail(
         EXPECT_DIAGNOSTIC "atomic_str_ptr"
 )
 project_static_fail(
-        occ_box_rejects_mixed_multi_commit
-        core/occ_box_rejects_mixed_multi_commit.cpp
+        occ_box_rejects_mixed_multi_operation
+        core/occ_box_rejects_mixed_multi_operation.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_read_from_rejects_reference
+        core/occ_box_read_from_rejects_reference.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_read_from_rejects_optional_tag
+        core/occ_box_read_from_rejects_optional_tag.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_apply_from_to_rejects_reference_output
+        core/occ_box_apply_from_to_rejects_reference_output.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_apply_from_to_rejects_throwing_result_destructor
+        core/occ_box_apply_from_to_rejects_throwing_result_destructor.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_apply_from_to_rejects_mixed_modes
+        core/occ_box_apply_from_to_rejects_mixed_modes.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_apply_to_rejects_member_pointer
+        core/occ_box_apply_to_rejects_member_pointer.cpp
         EXPECT_DIAGNOSTIC "constraints not satisfied"
 )
 project_static_fail(
         occ_box_rejects_mixed_apply_operations
         core/occ_box_rejects_mixed_apply_operations.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_rejects_nonvoid_retry_hook
+        core/occ_box_rejects_nonvoid_retry_hook.cpp
+        EXPECT_DIAGNOSTIC "constraints not satisfied"
+)
+project_static_fail(
+        occ_box_requires_fixed_retry_hook_position
+        core/occ_box_requires_fixed_retry_hook_position.cpp
         EXPECT_DIAGNOSTIC "constraints not satisfied"
 )
 project_static_fail(

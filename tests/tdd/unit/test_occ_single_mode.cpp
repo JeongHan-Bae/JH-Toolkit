@@ -6,7 +6,7 @@
 #include <latch>
 #include <thread>
 
-static_assert(!jh::conc::occ_box<int>::multi_commit_enabled);
+static_assert(!jh::conc::occ_box<int>::multi_operation_enabled);
 
 namespace test {
     void occ_single_mode() {
