@@ -435,10 +435,10 @@ and repeat a Box; write sets require mutable Boxes and reject duplicates with
 captured once. Empty collections and disabled-policy Boxes are rejected during
 constraint checking.
 
-Every tuple-like `get<I>()` used by these APIs must not throw. Throwing from
-`get<I>()` violates the API contract and has undefined behavior. Business
-Callable and candidate-construction exceptions retain their documented
-propagation behavior.
+Every tuple-like `get<I>()` used by these APIs must be declared `noexcept` for
+the value category actually forwarded by the API. Otherwise, the call is
+rejected during constraint checking. Business Callable and
+candidate-construction exceptions retain their documented propagation behavior.
 Within each transaction attempt, repeated `get<I>()` calls for a read or
 write collection must designate the same Box identity. Changing that identity
 is undefined behavior; the library does not check it dynamically.

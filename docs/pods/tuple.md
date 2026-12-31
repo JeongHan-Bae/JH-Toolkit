@@ -67,33 +67,49 @@ and stores elements directly without indirection.
 auto t = jh::pod::make_tuple(7, 3.14f);
 ```
 
-Equivalent to:
+With explicit element types, direct aggregate initialization is stable on
+GCC 15+ and upstream LLVM Clang 20+. Recent GCC 13/14 releases also support it,
+including the current Ubuntu 24.04 GCC 13 CI toolchain:
 
 ```cpp
-jh::pod::tuple<int, float> t{{ {7}, {{3.14f}, {}} }};
+jh::pod::tuple<int, float> t{7, 3.14f};
+jh::pod::tuple deduced{7, 3.14f};
+auto another = jh::pod::tuple{7, 3.14f};
 ```
 
 ### 💡 Notes
 
 * Elements are **directly copied**, not reference-wrapped.  
-* Prefer this helper across the supported toolchains instead of relying on direct aggregate initialization.
-* GCC ≤ 13 may reject `tuple<int, float>{7, 3.14f}` — prefer `make_tuple()`.
+* Older GCC 13/14 releases may reject direct aggregate initialization; use `make_tuple()` there.
+* The deduction guide makes both CTAD forms above produce `tuple<int, float>`.
 
 ---
 
 ## 🧩 Accessors
 
-### `get<I>(tuple&)` and `get<I>(const tuple&)`
+### `get<I>` and tuple value categories
 
 ```cpp
 template<std::size_t I, typename... Ts>
 decltype(auto) get(tuple<Ts...>& t) noexcept;
 
 template<std::size_t I, typename... Ts>
-auto get(const tuple<Ts...>& t) noexcept;
+decltype(auto) get(const tuple<Ts...>& t) noexcept;
+
+template<std::size_t I, typename... Ts>
+decltype(auto) get(tuple<Ts...>&& t) noexcept;
+
+template<std::size_t I, typename... Ts>
+decltype(auto) get(const tuple<Ts...>&& t) noexcept;
 ```
 
 Retrieves the `I`-th element by ADL lookup — this replaces the legacy `.get<I>()`.  
+The four overloads return `T&`, `const T&`, `T&&`, and `const T&&`, respectively,
+following the tuple's cv-qualification and value category as with `std::tuple`.
+After the caller uses that element as the source of a move assignment into
+another object, the tuple is valid but in an unspecified state with respect
+to that moved-from element.
+References obtained from a temporary tuple expire with that tuple.
 
 ```cpp
 auto t = jh::pod::make_tuple(42, 3.14f);
@@ -122,7 +138,7 @@ int main() {
 
 | Binding form              | Access type  | Description          |
 |---------------------------|--------------|----------------------|
-| `auto [a, b] = t;`        | by value     | Copies each element. |
+| `auto [a, b] = t;`        | by value     | Copies the tuple; bindings refer to the copy's elements. |
 | `auto& [a, b] = t;`       | by reference | Modifiable elements. |
 | `const auto& [a, b] = t;` | read-only    | Immutable access.    |
 

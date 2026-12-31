@@ -25,6 +25,8 @@ bindings, and `stringify` support for stream output.
 - [`jh::pod::bitflags`](../pods/bits.md)
 - [`jh::pod::bytes_view`](../pods/bytes_view.md)
 - [`jh::pod::optional`](../pods/optional.md)
+- [`jh::pod::optional_value`](../pods/optional.md)
+- [`jh::pod::nullopt`](../pods/optional.md)
 - [`jh::pod::pair`](../pods/pair.md)
 - [`jh::pod::pod_like`](../pods/pod_like.md)
 - [`jh::pod::span`](../pods/span.md)

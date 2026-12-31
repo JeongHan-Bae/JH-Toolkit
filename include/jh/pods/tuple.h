@@ -66,16 +66,17 @@
  * <h4>Value and Reference Unpacking</h4>
  *
  * <ul>
- *   <li>When unpacked as <code>auto</code> or <code>const auto&amp;</code>,
- *       elements are accessed <b>by value</b>. This design prevents unsafe aliasing;
- *       <code>const_cast</code> tricks cannot modify internal data.</li>
- *   <li>When unpacked as <code>auto&amp;</code>, elements are accessed <b>by reference</b>
- *       and can be safely modified.</li>
+ *   <li><code>auto</code> structured bindings own a copy of the tuple and access
+ *       its elements through references to that copy.</li>
+ *   <li><code>auto&amp;</code> bindings reference mutable elements of the original tuple.</li>
+ *   <li><code>const auto&amp;</code> bindings reference const elements of the original tuple.</li>
  * </ul>
  *
  * <p>
- * These semantics provide safe and predictable structured bindings fully aligned
- * with standard tuple-like behavior while maintaining strict POD guarantees.
+ * Indexed access follows the value category of the tuple, as with
+ * <code>std::tuple</code>. After an element is used as the source of a move
+ * assignment into another object, the tuple is valid but in an unspecified
+ * state with respect to that moved-from element.
  * </p>
  *
  * <h4>Example</h4>
@@ -91,22 +92,23 @@
  * @endcode
  *
  *
- * <h4>Important Notes on Initialization</h4>
- * Upstream LLVM Clang accepts this direct aggregate initialization form:
+ * <h4>Initialization</h4>
+ * With explicit element types, direct aggregate initialization is stable on
+ * GCC 15 and later and upstream LLVM Clang 20 and later; recent GCC 13
+ * and 14 releases also accept it:
  * @code
  * jh::pod::tuple&lt;int, float&gt; t{7, 3.14f};
  * @endcode
- * However, GCC may reject the same form with an error such as
- * "too many initializers". This is due to stricter handling of
- * aggregate inheritance.
  *
- * @warning
- * For GCC (especially &le; 13), prefer one of the following forms:
+ * A deduction guide also supports direct initialization without explicit
+ * element types:
  * @code
- * // Explicit nested braces
- * jh::pod::tuple&lt;int, float&gt; t{{ {7}, {{3.14f}, {}} }};
- *
- * // or, recommended portable helper
+ * jh::pod::tuple t{7, 3.14f};
+ * auto other = jh::pod::tuple{7, 3.14f};
+ * @endcode
+ * Older GCC 13 and 14 releases may reject these direct forms; use
+ * <code>make_tuple</code> on those toolchains:
+ * @code
  * auto t = jh::pod::make_tuple(7, 3.14f);
  * @endcode
  *
@@ -159,9 +161,9 @@ namespace jh::pod {
         }
 
         template<std::size_t I, typename IndexSeq, typename... Ts>
-        constexpr auto get(const tuple_impl<IndexSeq, Ts...> &t) noexcept {
+        constexpr decltype(auto) get(const tuple_impl<IndexSeq, Ts...> &t) noexcept {
             if constexpr (I == 0)
-                return t.field.value; // copy elision
+                return (t.field.value);
             else
                 return get<I - 1>(t.rest);
         }
@@ -187,9 +189,8 @@ namespace jh::pod {
      * @tparam Ts Parameter pack of element types; each must satisfy
      *            <code>cv_free_pod_like</code>.
      *
-     * @note
-     * When targeting GCC &le; 13, direct brace initialization may fail;
-     * prefer using <code>jh::pod::make_tuple</code> for portable creation.
+     * @note <code>make_tuple</code> remains available on older GCC 13 and 14
+     *       releases that reject direct aggregate initialization.
      *
      * @see jh::pod::make_tuple
      * @see jh::pod::get
@@ -198,16 +199,40 @@ namespace jh::pod {
     struct tuple final : detail::tuple_impl<std::index_sequence_for<Ts...>, Ts...> {
     };
 
+    /// @brief Deduces POD element types for direct aggregate initialization.
+    template<jh::pod::cv_free_pod_like... Ts>
+    tuple(Ts...) -> tuple<Ts...>;
+
+    /// @brief Returns a mutable reference to the indexed element of a mutable POD tuple.
     template<std::size_t I, typename... Ts>
-    /// @brief Returns the indexed element of a mutable POD tuple.
     constexpr decltype(auto) get(tuple<Ts...> &t) noexcept {
         return get<I>(static_cast<detail::tuple_impl<std::index_sequence_for<Ts...>, Ts...> &>(t));
     }
 
+    /// @brief Returns a const reference to the indexed element of a const POD tuple.
     template<std::size_t I, typename... Ts>
-    /// @brief Returns the indexed element of a const POD tuple.
-    constexpr auto get(const tuple<Ts...> &t) noexcept {
+    constexpr decltype(auto) get(const tuple<Ts...> &t) noexcept {
         return get<I>(static_cast<const detail::tuple_impl<std::index_sequence_for<Ts...>, Ts...> &>(t));
+    }
+
+    /**
+     * @brief Returns an rvalue reference to the indexed element of a mutable POD tuple.
+     * @note After a caller uses the element as the source of a move assignment
+     *       into another object, the tuple is valid but in an unspecified state
+     *       with respect to that element.
+     */
+    template<std::size_t I, typename... Ts>
+    constexpr decltype(auto) get(tuple<Ts...> &&t) noexcept {
+        return std::move(get<I>(t));
+    }
+
+    /**
+     * @brief Returns a const rvalue reference to the indexed element of a const POD tuple.
+     * @note A reference obtained from a temporary tuple expires with that tuple.
+     */
+    template<std::size_t I, typename... Ts>
+    constexpr decltype(auto) get(const tuple<Ts...> &&t) noexcept {
+        return std::move(get<I>(t));
     }
 
     /// @brief Returns the indexed element of a mutable POD pair.
@@ -287,7 +312,7 @@ namespace jh::pod {
      * initialization semantics across compilers.
      *
      * <ul>
-     *   <li>Portable alternative to direct brace initialization</li>
+     *   <li>Deduces element types on toolchains that reject direct aggregate initialization</li>
      *   <li>Preserves POD guarantees of <code>jh::pod::tuple</code></li>
      *   <li>Automatically decays arguments to their underlying types</li>
      * </ul>
@@ -315,8 +340,8 @@ namespace jh::pod {
         return t;
     }
 
-    template<typename... Ts>
     /// @brief Compares two POD tuples element by element for equality.
+    template<typename... Ts>
     constexpr bool operator==(const tuple<Ts...>& lhs, const tuple<Ts...>& rhs) noexcept {
         bool result = true;
         [&]<std::size_t... Is>(std::index_sequence<Is...>) {
@@ -325,8 +350,8 @@ namespace jh::pod {
         return result;
     }
 
-    template<typename... Ts>
     /// @brief Compares two POD tuples element by element for inequality.
+    template<typename... Ts>
     constexpr bool operator!=(const tuple<Ts...>& lhs, const tuple<Ts...>& rhs) noexcept {
         return !(lhs == rhs);
     }

@@ -12,6 +12,18 @@
 
 namespace pod = jh::pod;
 
+template<typename T>
+concept can_hold_pod_optional = requires { typename pod::optional<T>; };
+
+template<typename T>
+concept can_make_pod_optional = requires(const T &value) { pod::make_optional(value); };
+
+static_assert(!can_hold_pod_optional<pod::nullopt_t>);
+static_assert(!can_make_pod_optional<pod::nullopt_t>);
+static_assert(pod::optional_value<int>);
+static_assert(!pod::optional_value<const int>);
+static_assert(!pod::optional_value<pod::nullopt_t>);
+
 namespace test {
     // POD macro struct
     JH_POD_STRUCT(SamplePacket,
@@ -91,6 +103,10 @@ consteval bool check_pod_compile_time_contracts()
     JH_STATIC_REQUIRE(pod::pod_like<pod::bytes_view>);
     JH_STATIC_REQUIRE(pod::pod_like<pod::optional<int>>);
     JH_STATIC_REQUIRE(pod::pod_like<pod::optional<pod::pair<int, float>>>);
+    JH_STATIC_REQUIRE(std::is_convertible_v<decltype(pod::nullopt), pod::optional<int>>);
+    JH_STATIC_REQUIRE(std::is_convertible_v<decltype(pod::nullopt),
+                                            pod::optional<pod::pair<int, float>>>);
+    JH_STATIC_REQUIRE(noexcept(static_cast<pod::optional<int>>(pod::nullopt)));
     JH_STATIC_REQUIRE(pod::pod_like<pod::tuple<int, double, bool>>);
     JH_STATIC_REQUIRE(pod::pod_like<pod::span<int>>);
     JH_STATIC_REQUIRE(pod::pod_like<pod::string_view>);
@@ -168,6 +184,15 @@ consteval bool check_pod_compile_time_contracts()
     constexpr auto maybe = pod::make_optional(17);
     JH_STATIC_REQUIRE(maybe.has());
     JH_STATIC_REQUIRE(maybe.value_or(0) == 17);
+    constexpr auto empty_from_nullopt = [] {
+        pod::optional<int> copied = pod::nullopt;
+        pod::optional<int> braced{pod::nullopt};
+        auto assigned = pod::make_optional(17);
+        assigned = pod::nullopt;
+        const auto returned = []() -> pod::optional<int> { return pod::nullopt; }();
+        return copied.empty() && braced.empty() && assigned.empty() && returned.empty();
+    }();
+    JH_STATIC_REQUIRE(empty_from_nullopt);
     constexpr auto optional_text_a = pod::make_optional("optional"_psv);
     constexpr auto optional_text_b = pod::make_optional("optional"_psv);
     JH_STATIC_REQUIRE(optional_text_a == optional_text_b);
@@ -179,6 +204,25 @@ consteval bool check_pod_compile_time_contracts()
     constexpr auto bad_slice = checked_span.sub(4);
     JH_STATIC_REQUIRE_FALSE(bad_slice);
     JH_STATIC_REQUIRE(bad_slice.error() == pod::span<const int>::error_code::out_of_bounds);
+    constexpr auto empty_prefix = checked_span.first(0);
+    constexpr auto empty_suffix = checked_span.last(0);
+    JH_STATIC_REQUIRE(empty_prefix && empty_prefix.value().data == nullptr && empty_prefix.value().size() == 0);
+    JH_STATIC_REQUIRE(empty_suffix && empty_suffix.value().data == nullptr && empty_suffix.value().size() == 0);
+    constexpr auto full_suffix = checked_span.last(checked_span.size());
+    constexpr auto short_suffix = checked_span.last(1);
+    constexpr auto suffix_out_of_bounds = checked_span.last(4);
+    JH_STATIC_REQUIRE(full_suffix && full_suffix.value() == checked_span);
+    JH_STATIC_REQUIRE(short_suffix && short_suffix.value().data == checked_span.data + 2 &&
+                      short_suffix.value().size() == 1);
+    JH_STATIC_REQUIRE_FALSE(suffix_out_of_bounds);
+    JH_STATIC_REQUIRE(suffix_out_of_bounds.error() == pod::span<const int>::error_code::out_of_bounds);
+    constexpr pod::span<const int> nonnull_empty{checked_span.data, 0};
+    constexpr pod::span<const int> null_empty{nullptr, 0};
+    JH_STATIC_REQUIRE(nonnull_empty.last(0).value().data == nullptr);
+    JH_STATIC_REQUIRE(null_empty.last(0).value().data == nullptr);
+    constexpr pod::span<const int> invalid_span{nullptr, 1};
+    JH_STATIC_REQUIRE(invalid_span.last(0).error() == pod::span<const int>::error_code::null_data);
+    JH_STATIC_REQUIRE(invalid_span.last(2).error() == pod::span<const int>::error_code::out_of_bounds);
 
     constexpr bool copied_at_compile_time = [] {
         char output[4]{};

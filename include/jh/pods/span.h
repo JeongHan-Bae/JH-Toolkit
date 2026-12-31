@@ -248,6 +248,9 @@ namespace jh::pod {
      * </ul>
      *
      * @tparam T Element type. Must satisfy <code>pod_like</code>.
+     * @note A non-null <code>data</code> must designate at least <code>len</code>
+     *       contiguous elements. Checked slicing cannot verify that backing extent;
+     *       violating it has undefined behavior.
      */
     template<pod_like T>
     struct span final {
@@ -322,11 +325,14 @@ namespace jh::pod {
         last(const std::size_t count) const noexcept {
             if (count > len)
                 return jh::meta::unexpected(error_code::out_of_bounds);
-            if (!data && len != 0)
-                return jh::meta::unexpected(error_code::null_data);
+            if (!data) {
+                if (len != 0)
+                    return jh::meta::unexpected(error_code::null_data);
+                return span{nullptr, 0};
+            }
             if (!count) return span{nullptr, 0};
             if (count == len) return *this;
-            return span{data + len - count, count};
+            return span{data + (len - count), count};
         }
 
         /**

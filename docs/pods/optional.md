@@ -29,7 +29,7 @@ protocols must define their own representation and lifetime rules.
 ## 🔹 Definition
 
 ```cpp
-template<cv_free_pod_like T>
+template<optional_value T>
 struct optional final {
     alignas(alignof(T))
     union { T value; std::byte bytes[sizeof(T)]; } storage;
@@ -48,11 +48,16 @@ struct optional final {
 
 Value-initialize with `optional<T> opt{};` to create an empty optional. A plain
 declaration such as `optional<T> opt;` leaves the presence flag uninitialized.
+`jh::pod::nullopt` is an alternative empty-value marker. Its conversion operator
+creates `jh::pod::optional<T>` without adding constructors or storage to
+`optional<T>`; the wrapper remains POD-compatible.
 
-### Why `cv_free_pod_like<T>`?
+### `optional_value<T>` constraint
 
-`cv_free_pod_like` guarantees `T` has **no const/volatile qualifiers**,
-ensuring the optional itself remains *trivially assignable*.
+`jh::pod::optional_value<T>` is the public concept for a stored optional value.
+It requires `cv_free_pod_like<T>` and excludes `nullopt_t`. The unqualified POD
+requirement keeps the optional trivially assignable; reserving `nullopt_t`
+prevents the empty marker from being treated as an engaged value.
 
 If `T` were `const` or `volatile`, the implicit assignment of the optional
 would cease to be trivial, breaking its POD guarantees.
@@ -169,6 +174,7 @@ Instead, construct an empty optional by default:
 
 ```cpp
 jh::pod::optional<MyType> opt{}; // empty
+jh::pod::optional<MyType> other = jh::pod::nullopt;
 ```
 
 and then fill it via `jh::pod::make_optional()` or `.store()`:
@@ -180,6 +186,29 @@ auto b = jh::pod::make_optional<int>(42);
 
 > 🧩 **Note:** `jh::pod::make_optional()` is a function template and deduces
 > `T` from the provided argument.
+
+### 🔹 `jh::pod::nullopt`
+
+`nullopt` is a `nullopt_t` marker with a `constexpr noexcept` conversion
+operator to any valid `jh::pod::optional<T>`. It can initialize an empty
+optional, clear an existing one by assignment, or be returned from a function
+whose return type is `jh::pod::optional<T>`:
+
+```cpp
+jh::pod::optional<int> value = jh::pod::nullopt;
+value = jh::pod::make_optional(42);
+value = jh::pod::nullopt;
+
+auto empty_result() -> jh::pod::optional<int> {
+    return jh::pod::nullopt;
+}
+```
+
+The target `T` must be known from the declaration, assignment target, or
+function return type. `auto value = jh::pod::nullopt;` deduces the marker type.
+The marker is reserved for empty values: `optional<nullopt_t>` and
+`make_optional(nullopt)` are rejected at compile time. Use `nullopt` directly
+when the desired result is empty.
 
 ---
 
@@ -193,6 +222,7 @@ auto b = jh::pod::make_optional<int>(42);
 | `value_or()`      | ✅       | ❌           | Safe fallback                                  |
 | `operator==()`    | ✅       | ❌           | Equal states; present values use `T`'s equality |
 | `make_optional()` | ✅       | ❌           | Factory helper                                 |
+| `nullopt`          | ✅       | ❌           | Converts to an empty `jh::pod::optional<T>`    |
 
 ---
 

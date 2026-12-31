@@ -39,7 +39,7 @@ between GCC/libstdc++ and upstream LLVM Clang/libc++ on each tested platform.
 | [`array<T, N>`](array.md)       | `<jh/pods/array.h>`       | ✅ Stable | Fixed-size POD array — layout-stable and ABI transparent.                                                                            |
 | [`bitflags<N>`](bits.md)        | `<jh/pods/bits.h>`        | ✅ Stable | POD-compatible fixed-size bitfield with constexpr operations.                                                                         |
 | [`bytes_view`](bytes_view.md)   | `<jh/pods/bytes_view.h>`  | ✅ Stable | Zero-copy proxy for trivial memory regions.                                                                                          |
-| [`optional<T>`](optional.md)    | `<jh/pods/optional.h>`    | ✅ Stable | POD-safe optional value wrapper without hidden state or RTTI.                                                                        |
+| [`optional<T>`](optional.md)    | `<jh/pods/optional.h>`    | ✅ Stable | POD-safe optional value wrapper with public `optional_value<T>` constraint and `nullopt` marker.                                     |
 | [`pair<T1, T2>`](pair.md)       | `<jh/pods/pair.h>`        | ✅ Stable | Lightweight POD-compatible pair container.                                                                                           |
 | [`pod_like`](pod_like.md)       | `<jh/pods/pod_like.h>`    | ✅ Stable | Concept defining trivial, standard-layout types — equivalent to the formal POD rule.                                                 |
 | [`span<T>`](span.md)            | `<jh/pods/span.h>`        | ✅ Stable | POD-compatible non-owning view over contiguous memory.                                                                               |
@@ -58,9 +58,9 @@ and which should be constructed using **factory helpers (`make_*`)** for clarity
 | `array<T, N>`  | ✅                                | —                 | —                                                     | Fully aggregate-initializable (`array<int, 3> a{1,2,3};`).                                      |
 | `bitflags<N>`  | ⚠️ (empty only)                  | —                 | `jh::pod::from_bytes(array<std::uint8_t, N / 8> arr)` | Aggregate init possible but not recommended — use byte source for clarity.                      |
 | `bytes_view`   | ⚠️                               | —                 | `jh::pod::bytes_view::from(const T &obj)`             | Aggregate init legal but discouraged; prefer explicit `from()` for lifetime clarity.            |
-| `optional<T>`  | ❌ (value-initialize with `{}`)   | ✅ `make_optional` | `jh::pod::make_optional(const T &value)`              | `optional<T> opt{}` is empty; this is value-initialization, not aggregate initialization. |
+| `optional<T>`  | ❌ (value-initialize with `{}`)   | ✅ `make_optional` | `jh::pod::make_optional(value)` or `jh::pod::nullopt`  | `optional<T> opt{}` and conversion from `nullopt` are empty; neither uses aggregate initialization. |
 | `pair<T1, T2>` | ✅                                | ✅ `make_pair`     | — / `jh::pod::make_pair(a, b)`                        | Pure aggregate type; `make_pair()` provides readable construction.                              |
-| `tuple<Ts...>` | ✅ (upstream LLVM Clang) <br> ⚠️ (GCC ≤ 13) | ✅ `make_tuple`    | `jh::pod::make_tuple(v1, v2, ...)`                    | Direct `{}` initialization can differ by compiler; the helper is the recommended form. |
+| `tuple<Ts...>` | ✅ (GCC 15+; LLVM Clang 20+; recent GCC 13/14) | ✅ `make_tuple`    | `tuple<Ts...>{...}` or `tuple{...}`                    | CTAD is available; older GCC 13/14 may need `make_tuple`. |
 | `span<T>`      | ✅                                | —                 | —                                                     | Aggregate (`{ptr, size}`) or constructed via `to_span()` for containers.                        |
 | `string_view`  | ✅                                | —                 | — / `from_literal()`                                  | Aggregate init valid; `from_literal()` preferred for string literals.                           |
 

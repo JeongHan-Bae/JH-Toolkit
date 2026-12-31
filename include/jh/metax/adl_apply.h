@@ -176,7 +176,9 @@ namespace jh::meta {
      * @return The result of invoking <code>f</code> with the elements of <code>t</code>.
      */
     template<typename F, typename T, size_t... I>
-    constexpr decltype(auto) adl_apply_impl(F&& f, T&& t, std::index_sequence<I...>) {
+    constexpr decltype(auto) adl_apply_impl(F&& f, T&& t, std::index_sequence<I...>)
+    noexcept(noexcept(std::invoke(static_cast<F&&>(f),
+                                  get<I>(static_cast<T&&>(t))...))) {
         return std::invoke(static_cast<F&&>(f),
                            get<I>(static_cast<T&&>(t))...);
     }
@@ -207,6 +209,8 @@ namespace jh::meta {
      * @note
      * ADL lookup ensures correctness for user-defined tuple-like proxies and
      * prevents illegal specialization of <code>std::get</code>.
+     * The exception specification follows the selected <code>get&lt;I&gt;</code>
+     * overloads and the callable invocation for the forwarded argument categories.
      * <br>
      * This approach is fully conforming and generates identical code to
      * <code>std::apply</code> for standard tuple types.

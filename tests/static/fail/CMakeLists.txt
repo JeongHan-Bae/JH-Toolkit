@@ -55,12 +55,6 @@ project_static_fail(
         EXPECT_DIAGNOSTIC "deleted"
 )
 project_static_fail(
-        flatten_proxy_rejects_value_returning_get_ref
-        concepts/flatten_proxy_rejects_value_returning_get_ref.cpp
-        EXPECT_DIAGNOSTIC "constraints not satisfied"
-)
-
-project_static_fail(
         immutable_str_rejects_implicit_c_string
         core/immutable_str_rejects_implicit_c_string.cpp
 )

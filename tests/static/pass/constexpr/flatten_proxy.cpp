@@ -67,7 +67,11 @@ concept has_rvalue_get_ref = requires(Proxy &&proxy) {
     std::move(proxy).template get_ref<I>();
 };
 
-static_assert(!has_lvalue_get_ref<decltype(flattened), 2>);
+static_assert(has_lvalue_get_ref<decltype(flattened), 2>);
+static_assert(std::is_same_v<decltype(flattened.get_ref<2>()), const int &>);
+constexpr auto owned_pod_proxy = jh::meta::flatten_proxy{jh::pod::make_tuple(1, 2)};
+static_assert(std::is_same_v<decltype(owned_pod_proxy.get_ref<0>()), const int &>);
+static_assert(owned_pod_proxy.get_ref<0>() == 1);
 static_assert(!has_rvalue_get_ref<owned_nested_proxy, 0>);
 
 using throwing_access_source = std::tuple<throwing_access_test::tuple, int>;

@@ -1067,7 +1067,7 @@ namespace jh::conc {
 
         template<typename S, std::size_t I, bool Writable>
         concept valid_box_at = requires(S &&set) {
-            { box_ref(get<I>(std::forward<S>(set))) };
+            { box_ref(get<I>(std::forward<S>(set))) } noexcept;
             requires std::is_lvalue_reference_v<std::tuple_element_t<I, std::remove_cvref_t<S>>> ||
                      is_reference_wrapper_v<std::tuple_element_t<I, std::remove_cvref_t<S>>>;
             requires std::is_lvalue_reference_v<box_at_t<S, I>>;
@@ -1083,6 +1083,11 @@ namespace jh::conc {
             else return []<std::size_t... I>(std::index_sequence<I...>) {
                 return (valid_box_at<S, I, Writable> && ...);
             }(std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<S>>>{});
+        }
+
+        template<typename Set, std::size_t... I>
+        consteval bool nothrow_get_set(std::index_sequence<I...>) {
+            return (requires { { get<I>(std::declval<Set>()) } noexcept; } && ...);
         }
 
         template<std::size_t I, typename S>
@@ -1299,8 +1304,9 @@ namespace jh::conc {
                                std::tuple_size_v<std::remove_cvref_t<Operations>>) return false;
             else {
                 using indices = std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<WriteSet>>>;
-                return value_operations<WriteSet, Operations>(indices{}) ||
-                       pointer_operations<WriteSet, Operations>(indices{});
+                return nothrow_get_set<Operations>(indices{}) &&
+                       (value_operations<WriteSet, Operations>(indices{}) ||
+                        pointer_operations<WriteSet, Operations>(indices{}));
             }
         }
 
@@ -1353,8 +1359,8 @@ namespace jh::conc {
      * @note Every box must have <code>MultiOperation == true</code>. Boxes with
      *       different policy values and mixed value/pointer operation styles
      *       are rejected by the constraints.
-     * @note Every tuple-like <code>get&lt;I&gt;</code> used by this API must not throw;
-     *       throwing violates the API contract and has undefined behavior.
+     * @note Tuple-like <code>get&lt;I&gt;</code> on the write and callback collections
+     *       must be declared <code>noexcept</code>; otherwise constraints reject the call.
      * @note Repeated <code>get&lt;I&gt;</code> calls on the write set must identify the same Box
      *       throughout an attempt; changing its identity has undefined behavior.
      */
@@ -1386,7 +1392,8 @@ namespace jh::conc {
      * @throws std::logic_error If State changes while all transaction Gates are held.
      * @note A failed Gate attempt does not consume any business Callable. A Callable may be
      *       invoked once only after all Gates are acquired; its exception propagates.
-     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Tuple-like <code>get&lt;I&gt;</code> on the write and callback collections
+     *       must be declared <code>noexcept</code>; otherwise constraints reject the call.
      * @note Each write-set index must identify the same Box throughout an attempt;
      *       changing its identity has undefined behavior.
      */
@@ -1448,11 +1455,11 @@ namespace jh::conc {
         consteval int output_mode() {
             using result_object = std::remove_cvref_t<Result>;
             if constexpr (!requires { typename std::tuple_element_t<I, result_object>; }) return 0;
-            else if constexpr (!requires { get<I>(std::declval<Result>()); }) return 0;
+            else if constexpr (!requires { { get<I>(std::declval<result_object &&>()) } noexcept; }) return 0;
             else {
                 using element = std::tuple_element_t<I, result_object>;
                 using value = typename std::remove_cvref_t<Box>::value_type;
-                using expression = decltype(get<I>(std::declval<Result>()));
+                using expression = decltype(get<I>(std::declval<result_object &&>()));
                 if constexpr (std::is_reference_v<element>) return 0;
                 else if constexpr (std::same_as<std::remove_cvref_t<element>, value>) return 1;
                 else if constexpr (is_reference_wrapper_v<element>) return 0;
@@ -1564,7 +1571,8 @@ namespace jh::conc {
      * @param operation Business computation invoked once only after all Gates are acquired.
      * @return The computed value, or <code>std::nullopt</code> if a Gate is busy.
      * @note Returned non-owning views may become invalid after the transaction releases its Gates.
-     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Tuple-like <code>get&lt;I&gt;</code> on the read collection must be declared
+     *       <code>noexcept</code>; otherwise constraints reject the call.
      * @note Each read-set index must identify the same Box throughout an attempt;
      *       changing its identity has undefined behavior.
      */
@@ -1587,7 +1595,8 @@ namespace jh::conc {
      * @return The computed value, or <code>std::nullopt</code> when every attempt meets a busy Gate.
      * @note The result must be an optional-storable non-reference object. Non-owning results
      *       do not keep the captured State alive after the transaction ends.
-     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Tuple-like <code>get&lt;I&gt;</code> on the read collection must be declared
+     *       <code>noexcept</code>; otherwise constraints reject the call.
      * @note Each read-set index must identify the same Box throughout an attempt;
      *       changing its identity has undefined behavior.
      */
@@ -1623,7 +1632,8 @@ namespace jh::conc {
      * @throws std::logic_error If State changes while all transaction Gates are held.
      * @note Read and write sets may overlap; the shared Box uses one Gate and one old State.
      *       Outputs are wholly prepared before any publication Epoch becomes odd.
-     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Tuple-like <code>get&lt;I&gt;</code> on the read, write, and result
+     *       collections must be declared <code>noexcept</code> for the categories used.
      * @note Each read-set and write-set index must identify the same Box throughout an
      *       attempt; changing its identity has undefined behavior.
      */
@@ -1656,7 +1666,8 @@ namespace jh::conc {
      * @throws std::logic_error If State changes while all transaction Gates are held.
      * @note A failed Gate attempt does not invoke or consume the business Callable. Its
      *       exception propagates after a successful Gate acquisition and is not retried.
-     * @note Tuple-like <code>get&lt;I&gt;</code> must not throw; throwing has undefined behavior.
+     * @note Tuple-like <code>get&lt;I&gt;</code> on the read, write, and result
+     *       collections must be declared <code>noexcept</code> for the categories used.
      * @note Each read-set and write-set index must identify the same Box throughout an
      *       attempt; changing its identity has undefined behavior.
      */

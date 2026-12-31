@@ -136,11 +136,13 @@ auto tail = sp.last(2);  // check, then read tail.value()
 #### Boundary Behavior
 
 These functions report out-of-range counts instead of silently truncating them.
+For a non-null data pointer, the caller must provide at least `len` contiguous
+elements; checked slicing cannot verify the backing extent.
 
 | Case           | Behavior                                                 |
 |----------------|----------------------------------------------------------|
-| `count == 0`   | Returns `{nullptr, 0}` (empty span).                     |
-| `count == len` | Returns the full span.                                    |
+| `count == 0`   | Returns `{nullptr, 0}`, including when `len == 0` and `data` is non-null. |
+| `count == len` and `len > 0` | Returns the full span.                      |
 | `count < len`  | Returns the corresponding prefix/suffix view.            |
 | `count > len`  | Returns `out_of_bounds`.                                  |
 

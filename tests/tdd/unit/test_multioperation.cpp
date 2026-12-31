@@ -23,19 +23,19 @@ namespace test::tuple_like {
 
 
     template<std::size_t I, typename First, typename Second>
-    decltype(auto) get(duo<First, Second> &value) {
+    decltype(auto) get(duo<First, Second> &value) noexcept {
         if constexpr (I == 0) return (value.first);
         else return (value.second);
     }
 
     template<std::size_t I, typename First, typename Second>
-    decltype(auto) get(const duo<First, Second> &value) {
+    decltype(auto) get(const duo<First, Second> &value) noexcept {
         if constexpr (I == 0) return (value.first);
         else return (value.second);
     }
 
     template<std::size_t I, typename First, typename Second>
-    decltype(auto) get(duo<First, Second> &&value) {
+    decltype(auto) get(duo<First, Second> &&value) noexcept {
         if constexpr (I == 0) return std::forward<First>(value.first);
         else return std::forward<Second>(value.second);
     }

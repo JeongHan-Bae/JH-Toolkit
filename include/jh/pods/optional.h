@@ -41,6 +41,15 @@
 #include <memory>
 
 namespace jh::pod {
+    struct nullopt_t;
+
+    /**
+     * @brief Type accepted as the stored value of a POD optional.
+     * @tparam T Unqualified POD-compatible type other than the empty-value marker.
+     */
+    template<typename T>
+    concept optional_value = cv_free_pod_like<T> && !std::is_same_v<T, nullopt_t>;
+
     /**
      * @brief POD-compatible optional wrapper.
      *
@@ -57,6 +66,7 @@ namespace jh::pod {
      * <h4>Usage Model:</h4>
      * <ul>
      *   <li>Use <code>.store()</code> to assign</li>
+     *   <li>Use <code>jh::pod::nullopt</code> to initialize, return, or assign an empty optional</li>
      *   <li>Check <code>.has()</code> / <code>.empty()</code> before access</li>
      *   <li>Use <code>.ref()</code> / <code>.get()</code> to access value</li>
      *   <li>Use <code>.value_or()</code> for fallback</li>
@@ -66,8 +76,9 @@ namespace jh::pod {
      *           <b>free of const/volatile qualifiers</b> (i.e. satisfy <code>cv_free_pod_like&lt;T&gt;</code>).
      *           Using a cv-qualified type would make the optional itself non-POD due to
      *           loss of trivial assignment and standard layout guarantees.
+     *           <code>nullopt_t</code> is reserved as an empty-value marker, not a stored value.
      */
-    template<cv_free_pod_like T>
+    template<optional_value T>
     struct alignas(alignof(T)) optional final {
         /// @brief Stores either an active value or an empty marker in shared storage.
         union storage_type {
@@ -181,11 +192,30 @@ namespace jh::pod {
     };
 
     /**
+     * @brief Empty-value marker convertible to any POD optional specialization.
+     *
+     * The conversion is defined on this marker, so it does not add a
+     * constructor or change the POD properties of <code>optional&lt;T&gt;</code>.
+     */
+    struct nullopt_t final {
+        /**
+         * @brief Create an empty POD optional for the requested value type.
+         * @tparam T Unqualified POD-compatible value type.
+         * @return Value-initialized, empty <code>optional&lt;T&gt;</code>.
+         */
+        template<optional_value T>
+        [[nodiscard]] constexpr operator optional<T>() const noexcept { return {}; }
+    };
+
+    /// @brief Empty-value marker for POD optional initialization, assignment, and returns.
+    inline constexpr nullopt_t nullopt{};
+
+    /**
      * @brief Construct an <code>optional&lt;T&gt;</code> with a value.
      * @param value Value to copy into optional.
      * @return Filled <code>optional&lt;T&gt;</code> with <code>.has() == true</code>.
      */
-    template<pod_like T>
+    template<optional_value T>
     [[nodiscard]] constexpr optional<T> make_optional(const T &value) noexcept {
         optional<T> o;
         o.store(value);
